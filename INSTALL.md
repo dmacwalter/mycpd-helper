@@ -12,6 +12,27 @@ About 15 minutes. Use a computer if you can.
 3. **Connect it to Claude.** In the Claude app or claude.ai: Settings,
    Connectors, Add custom connector. Name it **CPD**, paste the address, tap
    **Add**, then **Connect**. Sign in with your RACGP username and password.
-4. **Check it works.** Start a new chat and type: **check my CPD helper**.
+4. **Let Claude send evidence to your helper.** On claude.ai (in a web
+   browser): Settings, Capabilities. Make sure **Code execution and file
+   creation** and **Use the internet while making files** are on. Under
+   **Allowed websites**, add your helper's address without `https://` and
+   without `/mcp`, for example `cpd-helper.yourname.workers.dev`. Without this,
+   Claude gives you a link to upload certificates yourself instead.
+5. **Check it works.** Start a new chat and type: **check my CPD helper**.
+
+## Your privacy
+
+Your helper runs in **your own** Cloudflare account. Your RACGP password is
+kept there, encrypted so that only your Claude connection can unlock it, and it
+is only ever sent to RACGP's own sign-in page. Your entries, certificates and
+statements go straight between Claude, your helper and RACGP. Nobody else,
+including Duncan, can see them.
+
+Two things to know:
+- What you type and attach in the chat is seen by Claude, as with any chat.
+- Once a week, your helper fetches the myCPD request formats from Duncan's
+  small server. To prove you're a RACGP member it shows RACGP's sign-in proof,
+  which contains your name, email and member number. That server checks the
+  proof and keeps and logs nothing. It never sees your password or CPD.
 
 Stuck? Send Duncan a photo of the screen. Never give anyone your RACGP password.

@@ -177,7 +177,8 @@ export const TOOLS: Tool[] = [
       const attachments = files ? await m.upload(files.files) : [];
       const res = await m.save({ ...d, ea_hours: d.ea_hours!, rp_hours: d.rp_hours!, mo_hours: d.mo_hours!, program_levels: d.program_levels!, notes: d.notes! }, null, attachments);
       if (files) await files.clear();
-      return { saved: true, key: res.key, title: res.title, date: d.date, hours: check.total_hours, evidence: files?.files.map((f) => f.name) ?? [], warnings: check.warnings, note: "Shows in the CPD statement within about 5 minutes." };
+      const key = await realKey(m, d.date, res.title || d.title, existing.map((x) => x.key));
+      return { saved: true, key: key ?? undefined, ...(key ? {} : { key_note: "Couldn't find the new entry's key yet; call list_activities before attaching anything." }), title: res.title, date: d.date, hours: check.total_hours, evidence: files?.files.map((f) => f.name) ?? [], warnings: check.warnings, note: "Shows in the CPD statement within about 5 minutes." };
     },
   },
   {
@@ -228,7 +229,7 @@ export const TOOLS: Tool[] = [
     inputSchema: obj({}), annotations: { ...WRITE, openWorldHint: false },
     run: async (_a, c) => {
       const id = await newUploadSlot(c.kv, c.memberId);
-      return { upload_id: id, link: `${c.origin}/upload/${id}`, note: `Ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), then tell you when done.` };
+      return { upload_id: id, link: `${c.origin}/upload/${id}`, note: `If the file is in this chat and your code sandbox can reach this address, upload it yourself: POST multipart/form-data with field "files" to the link. Otherwise ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), and tell you when done. If your sandbox is blocked, the user can allow this address once: claude.ai > Settings > Capabilities > Allowed websites, add ${new URL(c.origin).host}.` };
     },
   },
   {
@@ -238,7 +239,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "attach_file",
-    description: "Attaches a small file the user put in this chat (such as an attendance certificate) straight to a Quick Log entry, sent as base64. Shrink photos first if you can (JPEG, about 1500 px on the long edge). Limit 3 MB after decoding; for anything bigger, or if you can't read the file's bytes, use evidence_upload_link instead.",
+    description: "Attaches a small file the user put in this chat (such as an attendance certificate) straight to a Quick Log entry, sent as base64. Shrink photos first if you can (JPEG, about 1500 px on the long edge). Only for tiny files (under about 100 KB), because you must type the base64 out; for anything bigger use evidence_upload_link and upload from your sandbox.",
     inputSchema: obj({
       key: { type: "string" },
       name: { type: "string", description: "File name with extension, e.g. certificate.pdf" },
@@ -364,11 +365,32 @@ export const TOOLS: Tool[] = [
   },
 ];
 
+// saveQuickLogActivity answers with a temporary key ("...#self_recorded").
+// The real key shows in the activity list a moment later: find the new entry there.
+async function realKey(m: MyCpd, date: string, title: string, before: string[]): Promise<string | null> {
+  const old = new Set(before);
+  for (let i = 0; i < 6; i++) {
+    const hit = (await m.list(Number(date.slice(0, 4)))).find((x) => !old.has(x.key) && x.date === date && x.title === title);
+    if (hit) return hit.key;
+    await sleep(2000);
+  }
+  return null;
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Uploads land in KV, which can take up to a minute to show a new write in
+// another location. Wait for the files rather than calling the link empty.
 async function uploadedFiles(c: Ctx, id: string) {
-  const slot = await getUploadSlot(c.kv, id);
+  let slot = await getUploadSlot(c.kv, id);
+  let files: Awaited<ReturnType<typeof takeUploadFiles>> = [];
+  for (let i = 0; i < 14; i++) {
+    if (slot && slot.member !== c.memberId) break;
+    if (slot?.files.length) { files = await takeUploadFiles(c.kv, id, slot); if (files.length === slot.files.length) break; }
+    await sleep(5000);
+    slot = await getUploadSlot(c.kv, id);
+  }
   if (!slot || slot.member !== c.memberId) throw new Error("That upload link has expired or isn't yours. Make a new one with evidence_upload_link.");
-  if (!slot.files.length) throw new Error("Nothing has been uploaded on that link yet. Ask the user to add the files and press Upload.");
-  const files = await takeUploadFiles(c.kv, id, slot);
+  if (!files.length) throw new Error("Nothing has arrived on that link yet (waited about a minute). Ask the user to check the page says the file is ready, then try again. The link still works.");
   return { files, clear: () => clearUploadSlot(c.kv, id, slot) };
 }
 

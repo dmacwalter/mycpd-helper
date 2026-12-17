@@ -12,20 +12,28 @@ Cloudflare account: your RACGP sign-in and your data stay with you.
 
 See [INSTALL.md](INSTALL.md) for the steps.
 
-## What it keeps
+## Privacy
 
-In your own Cloudflare account:
+Your helper runs in **your own** Cloudflare account, and your CPD goes straight
+between Claude, your helper and RACGP. Nobody else, including the maintainer,
+can see it.
 
-- your RACGP sign-in, locked so that only your Claude connection can open it;
+Kept in your Cloudflare account:
+
+- your RACGP password, encrypted so that only your Claude connection can unlock
+  it, and only ever sent to RACGP's sign-in;
 - your profile (name for forms, aviation role, employers) and, for AVMOs, which
   entries you've marked as aviation-related;
-- files for up to an hour: evidence you upload before Claude attaches it, and
-  statements waiting to be downloaded.
+- files for up to an hour: evidence on its way to myCPD, and statements waiting
+  to be downloaded.
 
-To fetch the myCPD request formats, your helper shows the maintainer's store
-the RACGP sign-in proof (id token) it gets when you sign in. That proof holds
-your name, email and member number. The store only checks that it's genuine
-RACGP, and keeps and logs nothing. Your password never leaves your account.
+Two things leave that path:
+
+- What you type and attach in the chat is seen by Claude, as with any chat.
+- Once a week your helper fetches the myCPD request formats from the
+  maintainer's store, showing RACGP's sign-in proof (it holds your name, email
+  and member number). The store checks the proof is genuine and keeps and logs
+  nothing. It never sees your password or your CPD.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.

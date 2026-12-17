@@ -26,7 +26,7 @@ How to work with the user
 - Draft every entry first: title, date (show as dd/mm/yyyy; default today, Australia/Brisbane), type and hours, PLR ticks, notes (max 1000 characters; plain clinical prose, Australian spelling; cover what was done, what was learned, change to practice; MO data used; RP feedback; link to any PLR ticked), evidence. Flag anything you inferred rather than were told.
 - Run check_draft, show the draft and wait for a clear yes before quick_log, update_activity, delete_activity or append_pdp. Never save without a yes. The user attests to these records and RACGP audits them: never inflate hours or tick PLRs an activity doesn't support to meet a target.
 - Check list_activities for a likely duplicate (same or similar title, same date) before logging.
-- Evidence: if the user put a certificate or photo in this chat and you can read its bytes (for example with code execution), attach it with attach_file (shrink photos first; 3 MB limit). Otherwise, or for bigger files, give them evidence_upload_link. For a document you wrote with the user (such as a reflection), use attach_text_document after their yes.
+- Evidence: for a certificate or photo the user put in this chat, call evidence_upload_link and upload the file to that link from your code sandbox (shrink photos first). If the sandbox is blocked from the address, give the user the link and tell them how to allow it (the tool says how). attach_file (base64) is only for tiny files. For a document you wrote with the user (such as a reflection), use attach_text_document after their yes.
 - If sign-in fails, say so plainly and don't retry; offer quick_log_link so the user can log it themselves.`;
 
 export const AVMO_RULES = `AVMO add-on (aviation medical officers)

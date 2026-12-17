@@ -113,7 +113,7 @@ ${d.redirectIsLoopback ? "<p><strong>This sends access to an app on your compute
 <input type="hidden" name="handle" value="${esc(handle)}">
 <label>RACGP username<input name="username" autocomplete="username" required></label>
 <label>RACGP password<input name="password" type="password" autocomplete="current-password" required></label>
-<p class="note">Your RACGP sign-in is kept only in your own Cloudflare account, locked so that only this Claude connection can open it. Nobody else can see it.</p>
+<p class="note">Your password is kept only in your own Cloudflare account, encrypted so that only this Claude connection can unlock it, and is only ever sent to RACGP. Your CPD goes straight between Claude, this helper and RACGP. Nobody else can see it.</p>
 <button name="decision" value="approve">Sign in and connect</button><button name="decision" value="deny" formnovalidate>Cancel</button>
 </form>`;
 }
@@ -169,7 +169,10 @@ const defaultHandler = {
     if (up) return uploadPage(request, env, up[1]);
     if (url.pathname === "/") {
       return page(`<h1>Nearly done</h1><p>Your CPD helper is running. Copy this address and add it in Claude as a custom connector:</p>
-<p><input readonly value="${esc(url.origin + MCP_PATH)}" onclick="this.select()"></p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
+<p><input readonly value="${esc(url.origin + MCP_PATH)}" onclick="this.select()"></p>
+<p>Then, on claude.ai in a web browser, go to Settings, Capabilities, Allowed websites, and add:</p>
+<p><input readonly value="${esc(url.host)}" onclick="this.select()"></p>
+<p class="note">That lets Claude send certificates from the chat straight to your helper.</p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
     }
     return new Response("Not found", { status: 404 });
   },
