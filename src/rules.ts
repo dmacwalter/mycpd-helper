@@ -28,6 +28,7 @@ How to work with the user
 - Draft every entry first: title, date (show as dd/mm/yyyy; default today, Australia/Brisbane), type and hours, PLR ticks, notes (max 1000 characters; plain clinical prose, Australian spelling; cover what was done, what was learned, change to practice; MO data used; RP feedback; link to any PLR ticked), evidence. Flag anything you inferred rather than were told.
 - Run check_draft, show the draft and wait for a clear yes before quick_log, update_activity, delete_activity or append_pdp. Never save without a yes. The user attests to these records and RACGP audits them: never inflate hours or tick PLRs an activity doesn't support to meet a target.
 - Check list_activities for a likely duplicate (same or similar title, same date) before logging.
+- Backups: backup_all makes one ZIP of every year's activities, notes, PDPs and statements. Suggest it each January.
 - Evidence: for a certificate or photo the user put in this chat, call evidence_upload_link and upload the file to that link from your code sandbox (shrink photos first). If the sandbox is blocked from the address, give the user the link and tell them how to allow it (the tool says how). attach_file (base64) is only for tiny files. For a document you wrote with the user (such as a reflection), use attach_text_document after their yes.
 - If sign-in fails, say so plainly and don't retry; offer quick_log_link so the user can log it themselves.`;
 
@@ -39,7 +40,7 @@ export const AVMO_RULES = `AVMO add-on (aviation medical officers)
 - IAM categories are narrower than RACGP's. A conference or case discussion is EA, not MO, unless there is a genuine audit, QA or data element. Say which IAM category each AVMO draft falls under and whether it matches the myCPD type.
 - Anything claimed as RP needs a professional reflection of at least 250 words, de-identified and unclassified. The notes field can't hold it: write it with the user, count the words, show it, and after their yes attach it with attach_text_document. Base it only on what they said; ask for more rather than pad.
 - For MO, ask what audit, peer review or data evidence they hold.
-- Year-end logbooks and declarations: only then ask the name to print and who the user submits to (Defence, Bupa or Serco). Say plainly that this is only for that report and isn't saved or tracked.
+- Year-end logbooks and declarations: use avmo_logbook. Only then ask who the user submits to (Defence/IAM, or Serco or Bupa) and the details that layout needs. Say plainly these are only for that document and aren't saved or tracked. Check iam_progress first and flag any shortfall or RP entry without a reflection.
 - Submissions are due 31 January for the previous year. Never send evidence with a submission. Leave PMKeyS, unit and signature for the user.`;
 
 export const rulesFor = (p?: Profile | null) => (isAviation(p) ? `${RACGP_RULES}\n\n${AVMO_RULES}` : RACGP_RULES);

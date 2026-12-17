@@ -53,7 +53,10 @@ export class MyCpd {
   constructor(private s: Session, private pack: Pack, private ua: string) {}
 
   private async gql(name: keyof Pack["queries"], variables: Record<string, unknown>) {
-    const query = this.pack.queries[name];
+    return this.raw(this.pack.queries[name], variables);
+  }
+
+  private async raw(query: string, variables: Record<string, unknown>) {
     const op = /(?:query|mutation)\s+(\w+)/.exec(query)?.[1];
     const r = await fetch(this.pack.graphql_url, {
       method: "POST",
@@ -93,6 +96,30 @@ export class MyCpd {
       kind: "QUICK_LOG", notes: a.description ?? "", program_levels: a.program_levels ?? [],
       attachments: (a.attachments ?? []).map((x: any) => ({ attachment_name: x.attachment_name, attachment_type: x.attachment_type, retrieval_key: x.retrieval_key })),
     };
+  }
+
+  /** Full details (notes, PLRs, attachment names) for many entries, in a few
+   * requests: the activityByKey query repeated under aliases. Falls back to
+   * one request per entry, up to `max`. */
+  async details(keys: string[], max = 25): Promise<Record<string, any>> {
+    const out: Record<string, any> = {};
+    const q = this.pack.queries.activityByKey;
+    const m = /(\w+)\(memberid: \$memberid, activitykey: \$activitykey\)\s*(\{[\s\S]*\})\s*\}\s*$/.exec(q);
+    if (m) {
+      try {
+        for (let i = 0; i < keys.length; i += 20) {
+          const chunk = keys.slice(i, i + 20);
+          const vars: Record<string, unknown> = {};
+          const body = chunk.map((k, j) => { vars[`k${j}`] = k; return `a${j}: ${m[1]}(memberid: $memberid, activitykey: $k${j}) ${m[2]}`; }).join("\n");
+          const query = `query batchActivities($memberid: String, ${chunk.map((_, j) => `$k${j}: String`).join(", ")}) {\n${body}\n}`;
+          const data = await this.raw(query, vars);
+          chunk.forEach((k, j) => { out[k] = data[`a${j}`] ?? null; });
+        }
+        return out;
+      } catch { /* fall back below */ }
+    }
+    for (const k of keys.slice(0, max)) out[k] = (await this.gql("activityByKey", { activitykey: k })).getMemberActivityByKey ?? null;
+    return out;
   }
 
   /** Upload files the way the web app does: ask for upload URLs, PUT each one. */

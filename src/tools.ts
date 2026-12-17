@@ -11,6 +11,8 @@ import {
 } from "./rules";
 import { getProfile, setProfile, getTags, setTags, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
 import { textPdf, wordCount } from "./pdf";
+import { iamPdf, ahsPdf, totalsOf, type LogRow } from "./logbook";
+import { zip } from "./zip";
 import { VERSION, UPSTREAM } from "./version";
 
 export interface Ctx {
@@ -318,6 +320,42 @@ export const TOOLS: Tool[] = [
     },
   },
 
+  {
+    name: "backup_all",
+    description: "Makes one ZIP download (link valid 1 hour) of everything in the user's myCPD from from_year (default 2023) to this year: every activity with notes, PLRs and attachment names (CSV and JSON), each year's PDP, and each year's CPD statement PDF. Attachments themselves aren't included (their names are). Read-only.",
+    inputSchema: obj({ from_year: { type: "integer" }, statements: { type: "boolean", description: "Include statement PDFs (default true)" } }), annotations: RO,
+    run: async (a, c) => {
+      const m = await api(c);
+      const to = thisYear(), from = Math.max(2023, Math.min(to, Number(a.from_year) || 2023));
+      const files: { name: string; data: ArrayBuffer | string }[] = [];
+      const summary: any[] = [];
+      const csvCell = (v: unknown) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      for (let y = from; y <= to; y++) {
+        const acts = await m.list(y);
+        const det = await m.details(acts.filter((x) => x.kind === "QUICK_LOG").map((x) => x.key));
+        const rows = acts.map((x) => {
+          const d = det[x.key];
+          return { ...x, notes: d?.description ?? "", program_levels: d?.program_levels ?? [], attachments: (d?.attachments ?? []).map((f: any) => decodeURIComponent(f.attachment_name ?? "")) };
+        });
+        files.push({ name: `${y}/activities.json`, data: JSON.stringify(rows, null, 2) });
+        files.push({ name: `${y}/activities.csv`, data: ["date,title,kind,provider,EA,RP,MO,total,PLRs,notes,attachments,key",
+          ...rows.map((r) => [r.date, r.title, r.kind, r.provider, r.types.EA ?? 0, r.types.RP ?? 0, r.types.MO ?? 0, r.hours, r.program_levels.join(" "), r.notes, r.attachments.join("; "), r.key].map(csvCell).join(","))].join("\r\n") });
+        try { files.push({ name: `${y}/pdp.json`, data: JSON.stringify(await m.pdp(y), null, 2) }); } catch { /* none */ }
+        let statement = false;
+        if (a.statements !== false) {
+          try { const st = await m.statement(y === to ? todayBrisbane() : `${y}-12-30`); files.push({ name: `${y}/myCPD statement ${y}.pdf`, data: st.data }); statement = true; } catch { /* none */ }
+        }
+        const missing = rows.filter((r) => r.kind === "QUICK_LOG" && det[r.key] === undefined).length;
+        summary.push({ year: y, activities: rows.length, statement, ...(missing ? { details_missing: missing } : {}) });
+      }
+      files.unshift({ name: "README.txt", data: `myCPD backup made ${todayBrisbane()} by the CPD helper.\r\nOne folder per year: activities.csv (opens in Excel), activities.json, pdp.json and the CPD statement PDF.\r\nAttachments themselves are not included; their names are listed. Keep CPD records for at least 3 years.\r\n` });
+      files.push({ name: "helper-settings.json", data: JSON.stringify({ profile: await getProfile(c.kv, c.memberId), avmo_tags: await getTags(c.kv, c.memberId) }, null, 2) });
+      const name = `myCPD backup ${from}-${to} (${todayBrisbane()}).zip`;
+      const id = await putDownload(c.kv, name, "application/zip", zip(files));
+      return { years: summary, link: `${c.origin}/files/${id}/${encodeURIComponent(name)}`, expires: "in 1 hour", note: "Suggest saving it somewhere safe; RACGP asks you to keep CPD records for 3 years." };
+    },
+  },
+
   // ---------- AVMO add-on ----------
   {
     name: "iam_progress", avmo: true,
@@ -342,6 +380,43 @@ export const TOOLS: Tool[] = [
         avmo_entries: acts.filter(isAvmo).map((x) => ({ date: x.date, title: x.title, key: x.key, types: x.types, kind: x.kind, tagged_locally: tags.has(x.key) && !hasAvmoPrefix(x.title ?? "") })),
         rp_entries_needing_reflection: acts.filter((x) => isAvmo(x) && (x.types.RP ?? 0) > 0).map((x) => ({ title: x.title, key: x.key })),
         maybe_aviation_unprefixed: acts.filter((x) => !isAvmo(x) && x.kind !== "PDP").map((x) => ({ ...x, ...aviationLikelihood(x.title ?? "") })).filter((x) => x.level !== "unlikely").map((x) => ({ date: x.date, title: x.title, key: x.key, level: x.level, matched: x.matched })),
+      };
+    },
+  },
+  {
+    name: "avmo_logbook", avmo: true,
+    description: "Makes the year-end AVMO CPD coversheet, declaration and log as a PDF (link valid 1 hour) from the AVMO entries (AVMO-prefixed or tagged; PDP only if include_pdp). layout 'iam' for Defence (Institute of Aviation Medicine); 'ahs' for Serco or Bupa. Only now ask who they submit to and the details for that layout (IAM: family name, given names, PMKeyS, rank or title, unit; AHS: name), and tell them these are only for this document and aren't saved or tracked. Optional descriptions (by key) add a short description after each title; draft them from the notes if the user wants. Signature and date are left blank unless signed_on is given. Show the totals before or with the link.",
+    inputSchema: obj({
+      year, layout: { type: "string", enum: ["iam", "ahs"] },
+      family_name: { type: "string" }, given_names: { type: "string" }, pmkeys: { type: "string" }, rank: { type: "string" }, unit: { type: "string" },
+      name: { type: "string", description: "AHS layout: name as it should appear" },
+      descriptions: { type: "object", additionalProperties: { type: "string" }, description: "Activity key to short description" },
+      include_pdp: { type: "boolean" }, signed_on: { type: "string", description: "YYYY-MM-DD, optional" },
+    }, ["layout"]),
+    annotations: { ...RO, openWorldHint: true },
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear();
+      const profile = await getProfile(c.kv, c.memberId);
+      const role = profile?.role ?? "AVMO";
+      const tags = new Set(await getTags(c.kv, c.memberId));
+      const acts = await (await api(c)).list(y);
+      const pick = acts.filter((x) => (hasAvmoPrefix(x.title ?? "") || tags.has(x.key)) && (x.kind !== "PDP" || !!a.include_pdp));
+      const rows: LogRow[] = pick.slice().sort((p, q) => p.date.localeCompare(q.date)).map((x) => ({
+        date: x.date, title: withoutAvmoPrefix(x.title ?? ""), description: a.descriptions?.[x.key],
+        EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0,
+      }));
+      if (!rows.length) return { made: false, note: `No AVMO entries in ${y}. Use iam_progress or tag_avmo first.` };
+      const t = totalsOf(rows), min = iamMinimums(role === "MO" ? "AVMO" : role);
+      const short = [t.total < min.total && `total ${t.total}/${min.total}`, t.EA < min.EA && `EA ${t.EA}/${min.EA}`, t.RP < min.RP && `RP ${t.RP}/${min.RP}`, t.MO < min.MO && `MO ${t.MO}/${min.MO}`, t.RP_MO < min.RP_MO && `RP+MO ${t.RP_MO}/${min.RP_MO}`].filter(Boolean);
+      const person = { family_name: a.family_name, given_names: a.given_names, pmkeys: a.pmkeys, rank: a.rank, unit: a.unit };
+      const displayName = String(a.name ?? [a.rank, a.given_names, a.family_name].filter(Boolean).join(" ")).trim();
+      const data = a.layout === "iam" ? iamPdf(y, role, person, rows, a.signed_on) : ahsPdf(y, displayName, rows, a.signed_on);
+      const file = `AVMO CPD ${y} ${a.layout === "iam" ? "IAM" : "Serco-Bupa"} coversheet and log.pdf`;
+      const id = await putDownload(c.kv, file, "application/pdf", data);
+      return {
+        year: y, layout: a.layout, entries: rows.length, totals: t, minimums: min, meets_minimums: short.length === 0, short_of: short,
+        link: `${c.origin}/files/${id}/${encodeURIComponent(file)}`, expires: "in 1 hour",
+        note: "Personal details were used for this document only and not saved. The user signs and dates it. Never attach evidence to the submission.",
       };
     },
   },

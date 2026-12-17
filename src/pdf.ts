@@ -64,3 +64,109 @@ export function textPdf(title: string, body: string): ArrayBuffer {
 }
 
 export const wordCount = (s: string) => (s.trim().match(/\S+/g) ?? []).length;
+
+// ---------- A small layout writer for forms (logbooks, coversheets) ----------
+
+type Op = string;
+export class Doc {
+  private pages: Op[][] = [];
+  private ops: Op[] = [];
+  y = 0;
+  readonly left = 42; readonly right = W - 42;
+  constructor(private footer = "") { this.newPage(); }
+
+  newPage() {
+    if (this.ops.length) this.pages.push(this.ops);
+    this.ops = []; this.y = H - 48;
+  }
+  ensure(h: number) { if (this.y - h < 56) this.newPage(); }
+  text(x: number, y: number, s: string, size = 10, bold = false) {
+    this.ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${esc(ascii(s))}) Tj ET`);
+  }
+  rule(y = this.y, x1 = this.left, x2 = this.right, w = 0.6) { this.ops.push(`${w} w ${x1.toFixed(2)} ${y.toFixed(2)} m ${x2.toFixed(2)} ${y.toFixed(2)} l S`); }
+  box(x: number, y: number, w: number, h: number) { this.ops.push(`0.6 w ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`); }
+  shade(x: number, y: number, w: number, h: number) { this.ops.push(`0.92 g ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f 0 g`); }
+
+  heading(s: string, size = 15) { this.ensure(size + 10); this.y -= size; this.text(this.left, this.y, s, size, true); this.y -= 10; }
+  para(s: string, size = 10, bold = false) {
+    for (const l of wrap(s, size * (bold ? 1.06 : 1), this.right - this.left)) { this.ensure(size + 4); this.y -= size + 3; this.text(this.left, this.y, l, size, bold); }
+    this.y -= 4;
+  }
+  gap(h = 8) { this.y -= h; }
+
+  /** Label/value pairs in a grid of boxes, `cols` per row. */
+  fields(pairs: [string, string][], cols = 2) {
+    const cw = (this.right - this.left) / cols, rh = 30;
+    for (let i = 0; i < pairs.length; i += cols) {
+      this.ensure(rh);
+      pairs.slice(i, i + cols).forEach(([label, value], j) => {
+        const x = this.left + j * cw;
+        this.box(x, this.y - rh, cw, rh);
+        this.text(x + 4, this.y - 10, label, 7.5, true);
+        this.text(x + 4, this.y - 24, value || "", 10);
+      });
+      this.y -= rh;
+    }
+    this.y -= 8;
+  }
+
+  /** A table with wrapped cells; repeats the header on each new page. */
+  table(head: string[], widths: number[], rows: string[][], opts: { size?: number; align?: ("l" | "r")[] } = {}) {
+    const size = opts.size ?? 9, lead = size + 2.5, pad = 3;
+    const total = widths.reduce((a, b) => a + b, 0), scale = (this.right - this.left) / total;
+    const ws = widths.map((w) => w * scale);
+    const drawRow = (cells: string[], bold: boolean, shaded: boolean) => {
+      const lines = cells.map((c, i) => wrap(c ?? "", size * (bold ? 1.06 : 1), ws[i] - 2 * pad));
+      const h = Math.max(...lines.map((l) => l.length)) * lead + 2 * pad;
+      if (this.y - h < 56) { this.newPage(); if (!bold) drawRow(head, true, true); }
+      let x = this.left;
+      cells.forEach((_, i) => {
+        if (shaded) this.shade(x, this.y - h, ws[i], h);
+        this.box(x, this.y - h, ws[i], h);
+        lines[i].forEach((l, k) => {
+          const tx = opts.align?.[i] === "r" && !(bold && cells === head) ? x + ws[i] - pad - width(l, size) * (bold ? 1.06 : 1) : x + pad;
+          this.text(tx, this.y - pad - size - k * lead + 1, l, size, bold);
+        });
+        x += ws[i];
+      });
+      this.y -= h;
+    };
+    drawRow(head, true, true);
+    for (const r of rows) drawRow(r, r[0] === "Total", false);
+    this.y -= 10;
+  }
+
+  /** A blank box for a signature, with a label. */
+  signature(label: string) {
+    this.ensure(48);
+    this.text(this.left, this.y - 12, label, 9, true);
+    this.box(this.left + 110, this.y - 40, 230, 36);
+    this.y -= 48;
+  }
+
+  bytes(): ArrayBuffer {
+    if (this.ops.length) this.pages.push(this.ops);
+    const n = this.pages.length;
+    const objs: string[] = [];
+    const add = (s: string) => { objs.push(s); return objs.length; };
+    const catalog = add(""); const pagesObj = add("");
+    const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    const kids: number[] = [];
+    this.pages.forEach((ops, i) => {
+      const foot = [`BT /F1 8 Tf ${this.left} 30 Td (${esc(ascii(this.footer))}) Tj ET`, `BT /F1 8 Tf ${this.right - 50} 30 Td (Page ${i + 1} of ${n}) Tj ET`];
+      const body = [...ops, ...foot].join("\n");
+      const content = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+      kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${content} 0 R >>`));
+    });
+    objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
+    objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+    let pdf = "%PDF-1.4\n";
+    const offsets: number[] = [];
+    objs.forEach((o, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    return new TextEncoder().encode(pdf).buffer as ArrayBuffer;
+  }
+}

@@ -12,6 +12,27 @@ Cloudflare account: your RACGP sign-in and your data stay with you.
 
 See [INSTALL.md](INSTALL.md) for the steps.
 
+## Other AI apps (untested)
+
+The helper is a standard remote MCP server with OAuth sign-in, so other AI apps
+that accept a custom MCP connector by URL should work. **None of these has been
+tested with the CPD helper.** Plans and availability change often; this was
+checked in December 2026 from public guides, not the apps themselves.
+
+| App | Custom connector? | Plan needed | Notes |
+| --- | --- | --- | --- |
+| Claude (web, desktop, phone) | Yes, tested | Free (one custom connector) or paid | Settings, Connectors, Add custom connector. |
+| ChatGPT | Yes, via Developer Mode on the web | Paid (Plus, Pro, Business, Enterprise, Edu) | Changing entries (write tools) may be limited on personal plans. |
+| Grok | Yes (web, iOS, Android) | Not confirmed | Add a custom connector by URL with OAuth. |
+| Mistral Le Chat | Yes | Reportedly free | Custom MCP connectors. |
+| Perplexity | Yes | Pro or Max | Custom remote connectors. |
+| Gemini app | Limited | Free | US only, 18+, personal Google account, English, Keep Activity on. Not available in Australia. |
+| Meta Muse | Indirectly | Not confirmed | Muse builds its own connection when given the URL; US only. |
+| Microsoft Copilot | No for individuals | - | Only through Copilot Studio (work accounts). |
+| Desktop and coding apps (Cursor, VS Code, Claude Code, Gemini CLI and others) | Yes | Varies | Usually need the address added to a settings file. |
+
+If you try one, tell Duncan what worked so this table can be updated.
+
 ## Privacy
 
 Your helper runs in **your own** Cloudflare account, and your CPD goes straight
