@@ -22,8 +22,15 @@ when you say yes.
 - **Nothing changes without your yes.** Claude always shows you the draft first.
 - **Private.** It runs in your own free Cloudflare account. Your password and
   CPD go only between Claude, your helper and RACGP.
-- **Free.** You need free Cloudflare and GitHub accounts and a Claude account.
-- **15 minutes to set up.** Tap the button, then follow [INSTALL.md](INSTALL.md).
+- **Free to run.** Claude's free plan allows one custom connector.
+
+## Get started (about 15 minutes)
+
+1. **Make three free accounts** (skip any you already have), using your personal email:
+   - Claude: [claude.ai](https://claude.ai)
+   - Cloudflare: [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up)
+   - GitHub: [github.com/signup](https://github.com/signup)
+2. **Tap the button below** and follow [INSTALL.md](INSTALL.md).
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)
 
