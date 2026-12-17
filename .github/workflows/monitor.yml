@@ -1,0 +1,51 @@
+name: RACGP monitor
+# Weekly check of the public RACGP pieces the helper relies on (only in
+# Duncan's repo). A failure fails this run, so GitHub emails him, and opens or
+# updates an issue. A change to the RACGP CPD program page opens an issue with
+# the diff. Never signs in to anyone's account.
+on:
+  schedule:
+    - cron: "41 20 * * 0" # Monday 6:41 am Brisbane time
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/monitor/check.mjs", ".github/workflows/monitor.yml"]
+permissions:
+  contents: write
+  issues: write
+concurrency: monitor
+jobs:
+  check:
+    if: github.repository == 'dmacwalter/mycpd-helper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node .github/monitor/check.mjs
+      - name: Save the page copy (and keep the schedule alive)
+        run: |
+          date -u +%Y-%m-%d > .github/monitor/last-checked.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/monitor/cpd-program.txt .github/monitor/last-checked.txt
+          git diff --cached --quiet || { git commit -qm "Monitor: weekly RACGP check"; git push -q; }
+      - name: Report a change to the CPD program page
+        if: hashFiles('.github/monitor/changed.flag') != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sha=$(git rev-parse HEAD)
+          gh issue create --title "RACGP CPD program page changed ($(date -u +%Y-%m-%d))" --body "The RACGP CPD program overview page changed this week. See what changed: https://github.com/${{ github.repository }}/commit/$sha
+
+          Check whether the helper's rules (src/rules.ts) still match."
+      - name: Report failures
+        if: hashFiles('.github/monitor/failures.md') != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          [ -s .github/monitor/failures.md ] || exit 0
+          body="$(cat .github/monitor/failures.md)
+
+          Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          n=$(gh issue list --state open --search "RACGP monitor: something failed in:title" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "RACGP monitor: something failed" --body "$body"; fi
+          exit 1
