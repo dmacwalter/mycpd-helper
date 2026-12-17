@@ -6,7 +6,7 @@ import type { Session } from "./racgp-auth";
 import { fromMyCpdDate, toMyCpdDate, LIMITS } from "./rules";
 
 export const STORE_URL = "https://mycpd-store.dmacwalter.workers.dev";
-const PACK_KEY = "racgp:query_pack";
+const PACK_KEY = "racgp:query_pack:v2";
 
 export interface Pack {
   version: string;
@@ -24,7 +24,7 @@ export async function getPack(kv: KVNamespace, s: Session, refresh = false): Pro
   }
   let r: Response;
   try {
-    r = await fetch(STORE_URL + "/v1/pack", { headers: { Authorization: "Bearer " + s.idToken } });
+    r = await fetch(STORE_URL + "/v1/pack", { headers: { Authorization: "Bearer " + s.accessToken } });
   } catch {
     throw new StoreError("The CPD helper's query store can't be reached. Try again later.");
   }

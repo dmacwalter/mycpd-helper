@@ -31,9 +31,10 @@ Two things leave that path:
 
 - What you type and attach in the chat is seen by Claude, as with any chat.
 - Once a week your helper fetches the myCPD request formats from the
-  maintainer's store, showing RACGP's sign-in proof (it holds your name, email
-  and member number). The store checks the proof is genuine and keeps and logs
-  nothing. It never sees your password or your CPD.
+  maintainer's store, showing a RACGP sign-in pass that proves you signed in.
+  The pass carries your RACGP username, but not your name, email or member
+  number. The store only checks the pass is genuine; it keeps and logs nothing,
+  and never sees your password or your CPD.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.
