@@ -1,13 +1,13 @@
 # myCPD helper for Home Assistant
 
-The same CPD helper, running inside your own Home Assistant instead of Cloudflare. Use it when Claude (or another AI app) already reaches your Home Assistant, for example through [ha-mcp](https://github.com/homeassistant-ai/ha-mcp), and you don't want to use another connector slot.
+An alternative to the Cloudflare install: the same CPD helper, running inside your own Home Assistant. Use one or the other, not both. Use it when Claude (or another AI app) already reaches your Home Assistant, for example through [ha-mcp](https://github.com/homeassistant-ai/ha-mcp), and you don't want to use another connector slot.
 
-Not made or endorsed by RACGP. **Untested in a real Home Assistant so far**: please report problems as an issue.
+Not made or endorsed by RACGP. Tested on one Home Assistant so far; please report problems as an issue.
 
 ## Install
 
-1. In HACS: three-dot menu, **Custom repositories**, add `https://github.com/dmacwalter/mycpd-helper`, type **Integration**.
-2. Find **myCPD helper (RACGP)** in HACS, download it, and restart Home Assistant.
+1. In Home Assistant, open **Settings, Marketplace** (called HACS before November 2026): three-dot menu, **Custom repositories**, add `https://github.com/dmacwalter/mycpd-helper`, type **Integration**.
+2. Find **myCPD helper (RACGP)** in the Marketplace, download it, and restart Home Assistant.
 3. **Settings, Devices & services, Add integration, myCPD helper**. Sign in with your RACGP username and password, then pick your role (MO, AVMO, SAVMO or RAVMO).
    - The helper tries to sign in once. If RACGP says no, it tells you and never retries, so your account can't be locked.
    - Change the role later under the integration's **Configure**.

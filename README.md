@@ -20,11 +20,15 @@ when you say yes.
 ## Good to know
 
 - **Nothing changes without your yes.** Claude always shows you the draft first.
-- **Private.** It runs in your own free Cloudflare account. Your password and
-  CPD go only between Claude, your helper and RACGP.
+- **Private.** It runs in your own free Cloudflare account (or your own Home
+  Assistant). Your password and CPD go only between Claude, your helper and RACGP.
 - **Free to run.** Claude's free plan allows one custom connector.
 
-## Get started (about 15 minutes)
+## Get started
+
+There are two ways to install it. Pick **one**. Most people want option 1.
+
+### Option 1: Cloudflare (recommended, about 15 minutes)
 
 1. **Make three free accounts** (skip any you already have), using your personal email:
    - Claude: [claude.ai](https://claude.ai)
@@ -33,6 +37,22 @@ when you say yes.
 2. **Tap the button below** and follow [INSTALL.md](INSTALL.md).
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)
+
+### Option 2 (alternative): Home Assistant Marketplace
+
+Only if you already run Home Assistant **and** Claude already connects to it
+(for example through ha-mcp). Handy when your one free Claude connector is
+already used by Home Assistant. No Cloudflare or GitHub account needed.
+
+1. In Home Assistant, open **Settings, Marketplace** (called HACS before
+   November 2026). Three-dot menu, **Custom repositories**, add
+   `https://github.com/dmacwalter/mycpd-helper` as an **Integration**.
+2. Download **myCPD helper (RACGP)** and restart Home Assistant.
+3. **Settings, Devices & services, Add integration, myCPD helper**: sign in
+   with your RACGP details and pick your role.
+4. In Claude: "Use the mycpd actions in Home Assistant, starting with mycpd.get_rules."
+
+Full steps and how evidence files work: [Home Assistant install](custom_components/README.md).
 
 > Test build, shared between colleagues. Not made or endorsed by RACGP.
 
@@ -58,14 +78,6 @@ checked in December 2026 from public guides, not the apps themselves.
 | Desktop and coding apps (Cursor, VS Code, Claude Code, Gemini CLI and others) | Yes | Varies | Usually need the address added to a settings file. |
 
 If you try one, tell Duncan what worked so this table can be updated.
-
-## Already use Home Assistant?
-
-If Claude already reaches your Home Assistant (for example through ha-mcp) and
-your one free connector slot is taken, install the helper inside Home Assistant
-instead, through HACS. No Cloudflare or extra connector needed. See
-[the Home Assistant install steps](custom_components/README.md). Untested in a
-real Home Assistant so far.
 
 ## Privacy
 
