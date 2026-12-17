@@ -8,7 +8,7 @@ Not made or endorsed by RACGP. Tested on one Home Assistant so far; please repor
 
 You need a free GitHub account ([github.com/signup](https://github.com/signup)) connected to the Marketplace, because it adds custom repositories through GitHub. No Cloudflare account is needed.
 
-1. In Home Assistant, open **Settings, Marketplace** (called HACS before November 2026): three-dot menu, **Custom repositories**, add `https://github.com/dmacwalter/mycpd-helper`, type **Integration**.
+1. In Home Assistant, open **Settings, Marketplace** (called HACS before November 2026): choose **Add from link** and enter `https://github.com/dmacwalter/mycpd-helper` (type **Integration**).
 2. Find **myCPD helper (RACGP)** in the Marketplace, download it, and restart Home Assistant.
 3. **Settings, Devices & services, Add integration, myCPD helper**. Sign in with your RACGP username and password, then pick your role (MO, AVMO, SAVMO or RAVMO).
    - The helper tries to sign in once. If RACGP says no, it tells you and never retries, so your account can't be locked.

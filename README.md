@@ -43,12 +43,12 @@ There are two ways to install it. Pick **one**. Most people want option 1.
 Only if you already run Home Assistant **and** Claude already connects to it
 (for example through ha-mcp). Handy when your one free Claude connector is
 already used by Home Assistant. No Cloudflare account needed, but the
-Marketplace needs a free GitHub account connected to add a custom repository
+Marketplace needs a free GitHub account connected (a one-time sign-in on GitHub's site; it can only read public information) to add a repository that isn't in its catalogue
 ([github.com/signup](https://github.com/signup)).
 
 1. In Home Assistant, open **Settings, Marketplace** (called HACS before
-   November 2026). Three-dot menu, **Custom repositories**, add
-   `https://github.com/dmacwalter/mycpd-helper` as an **Integration**.
+   November 2026). Choose **Add from link** and enter
+   `https://github.com/dmacwalter/mycpd-helper` (type **Integration**).
 2. Download **myCPD helper (RACGP)** and restart Home Assistant.
 3. **Settings, Devices & services, Add integration, myCPD helper**: sign in
    with your RACGP details and pick your role.
