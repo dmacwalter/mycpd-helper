@@ -59,6 +59,7 @@ await check("Your query store", async () => {
 
 await check("RACGP CPD program page", async () => {
   const r = await get(PROGRAM_PAGE);
+  if (r.status === 403) return "skipped: RACGP's website turns away automated checks from GitHub, so this page can't be watched from here";
   if (!r.ok) throw new Error(`HTTP ${r.status}: the page may have moved. Find its new address and update PROGRAM_PAGE in .github/monitor/check.mjs`);
   let html = await r.text();
   const main = html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html;
