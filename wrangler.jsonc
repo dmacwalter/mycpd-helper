@@ -1,0 +1,8 @@
+{
+  "name": "mycpd-helper",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Created in your own Cloudflare account when you deploy.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }]
+}

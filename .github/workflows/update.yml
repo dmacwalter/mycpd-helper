@@ -1,0 +1,43 @@
+name: Weekly update
+# Copies the latest tagged release of the CPD helper into this repository.
+# Cloudflare then rebuilds and redeploys your helper automatically.
+on:
+  schedule:
+    - cron: "17 18 * * 0" # Monday 4:17 am Brisbane time
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update
+env:
+  UPSTREAM: dmacwalter/mycpd-helper
+jobs:
+  update:
+    if: github.repository != 'dmacwalter/mycpd-helper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find the latest release
+        id: latest
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          have=$(sed -n 's/.*VERSION = "\(.*\)".*/\1/p' src/version.ts)
+          want=${tag#v}
+          echo "Running $have, latest release $want"
+          newest=$(printf '%s\n%s\n' "$have" "$want" | sort -V | tail -1)
+          if [ "$want" != "$have" ] && [ "$newest" = "$want" ]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Copy the release in
+        if: steps.latest.outputs.tag != ''
+        run: |
+          git clone --quiet --depth 1 --branch "${{ steps.latest.outputs.tag }}" "https://github.com/$UPSTREAM.git" /tmp/upstream
+          # Keep this repository's own workflows and Cloudflare settings
+          # (wrangler.jsonc holds the IDs Cloudflare made for your storage).
+          rsync -a --delete --exclude .git --exclude .github --exclude wrangler.jsonc /tmp/upstream/ ./
+          git config user.name "CPD helper updater"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "Nothing to change"; exit 0; }
+          git commit -m "Update to ${{ steps.latest.outputs.tag }}"
+          git push
