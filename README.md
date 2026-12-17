@@ -40,8 +40,12 @@ There are two ways to install it. Pick **one**. Most people want option 1.
 
 ### Option 2 (alternative): Home Assistant Marketplace
 
-Only if you already run Home Assistant **and** Claude already connects to it
-(for example through ha-mcp). Handy when your one free Claude connector is
+Only if you already run Home Assistant **and** your AI app already connects to
+it (for example through ha-mcp). This works with **any** AI app or agent that
+can run Home Assistant actions and read their answer: Claude, ChatGPT, Gemini,
+a local model and so on (all untested except Claude). Home Assistant's built-in
+MCP Server integration only offers Assist controls, so it can't run these
+actions on its own; ha-mcp can. Handy when your one free Claude connector is
 already used by Home Assistant. No Cloudflare account needed, but the
 Marketplace needs a free GitHub account connected (a one-time sign-in on GitHub's site; it can only read public information) to add a repository that isn't in its catalogue
 ([github.com/signup](https://github.com/signup)).
@@ -52,7 +56,7 @@ Marketplace needs a free GitHub account connected (a one-time sign-in on GitHub'
 2. Download **myCPD helper (RACGP)** and restart Home Assistant.
 3. **Settings, Devices & services, Add integration, myCPD helper**: sign in
    with your RACGP details and pick your role.
-4. In Claude: "Use the mycpd actions in Home Assistant, starting with mycpd.get_rules."
+4. In your AI app: "Use the mycpd actions in Home Assistant, starting with mycpd.get_rules."
 
 Full steps and how evidence files work: [Home Assistant install](custom_components/README.md).
 

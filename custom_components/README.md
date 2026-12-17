@@ -1,6 +1,8 @@
 # myCPD helper for Home Assistant
 
-An alternative to the Cloudflare install: the same CPD helper, running inside your own Home Assistant. Use one or the other, not both. Use it when Claude (or another AI app) already reaches your Home Assistant, for example through [ha-mcp](https://github.com/homeassistant-ai/ha-mcp), and you don't want to use another connector slot.
+An alternative to the Cloudflare install: the same CPD helper, running inside your own Home Assistant. Use one or the other, not both. Use it when your AI app already reaches your Home Assistant, for example through [ha-mcp](https://github.com/homeassistant-ai/ha-mcp), and you don't want another connector.
+
+Any AI app or agent that can run Home Assistant actions and read their answer can use it: Claude, ChatGPT, Gemini, a local model and others. Only Claude has been tested. Home Assistant's built-in MCP Server integration only offers Assist controls, so it can't run these actions by itself; ha-mcp can.
 
 Not made or endorsed by RACGP. Tested on one Home Assistant so far; please report problems as an issue.
 
@@ -13,7 +15,7 @@ You need a free GitHub account ([github.com/signup](https://github.com/signup)) 
 3. **Settings, Devices & services, Add integration, myCPD helper**. Sign in with your RACGP username and password, then pick your role (MO, AVMO, SAVMO or RAVMO).
    - The helper tries to sign in once. If RACGP says no, it tells you and never retries, so your account can't be locked.
    - Change the role later under the integration's **Configure**.
-4. In Claude, say: "Use the mycpd actions in Home Assistant. Start by reading mycpd.get_rules." Then talk as usual: "Log 1 hour of EA for today's hypoxia lecture", "How's my CPD going?".
+4. In your AI app, say: "Use the mycpd actions in Home Assistant. Start by reading mycpd.get_rules." Then talk as usual: "Log 1 hour of EA for today's hypoxia lecture", "How's my CPD going?".
 
 ## How it works
 
