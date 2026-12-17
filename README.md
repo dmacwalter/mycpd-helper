@@ -42,7 +42,9 @@ There are two ways to install it. Pick **one**. Most people want option 1.
 
 Only if you already run Home Assistant **and** Claude already connects to it
 (for example through ha-mcp). Handy when your one free Claude connector is
-already used by Home Assistant. No Cloudflare or GitHub account needed.
+already used by Home Assistant. No Cloudflare account needed, but the
+Marketplace needs a free GitHub account connected to add a custom repository
+([github.com/signup](https://github.com/signup)).
 
 1. In Home Assistant, open **Settings, Marketplace** (called HACS before
    November 2026). Three-dot menu, **Custom repositories**, add
