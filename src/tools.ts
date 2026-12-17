@@ -224,7 +224,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "evidence_upload_link",
-    description: "A link (valid 1 hour) where the user can upload certificates or photos from their phone or computer. Afterwards pass its upload_id to quick_log or update_activity, or call attach_uploads. Use this instead of sending file contents.",
+    description: "A link (valid 1 hour) where the user can upload certificates or photos from their phone or computer. Afterwards pass its upload_id to quick_log or update_activity, or call attach_uploads. Use this for big files, or when you can't read a file's bytes; small files in the chat can go through attach_file.",
     inputSchema: obj({}), annotations: { ...WRITE, openWorldHint: false },
     run: async (_a, c) => {
       const id = await newUploadSlot(c.kv, c.memberId);
@@ -235,6 +235,27 @@ export const TOOLS: Tool[] = [
     name: "attach_uploads", description: "Attaches the files the user uploaded through an evidence_upload_link to an existing Quick Log entry.",
     inputSchema: obj({ key: { type: "string" }, upload_id: { type: "string" } }, ["key", "upload_id"]), annotations: WRITE,
     run: async (a, c) => attachFiles(c, String(a.key), (await uploadedFiles(c, String(a.upload_id)))),
+  },
+  {
+    name: "attach_file",
+    description: "Attaches a small file the user put in this chat (such as an attendance certificate) straight to a Quick Log entry, sent as base64. Shrink photos first if you can (JPEG, about 1500 px on the long edge). Limit 3 MB after decoding; for anything bigger, or if you can't read the file's bytes, use evidence_upload_link instead.",
+    inputSchema: obj({
+      key: { type: "string" },
+      name: { type: "string", description: "File name with extension, e.g. certificate.pdf" },
+      base64: { type: "string", description: "The file's contents, base64" },
+    }, ["key", "name", "base64"]),
+    annotations: WRITE,
+    run: async (a, c) => {
+      let bin: string;
+      try { bin = atob(String(a.base64).replace(/[\s]/g, "").replace(/-/g, "+").replace(/_/g, "/")); }
+      catch { throw new Error("That isn't valid base64. Use evidence_upload_link instead."); }
+      if (bin.length > 3 * 1024 * 1024) throw new Error("That file is over 3 MB. Use evidence_upload_link instead.");
+      const data = Uint8Array.from(bin, (ch) => ch.charCodeAt(0)).buffer;
+      const name = String(a.name).replace(/[^\w .()-]/g, "_").slice(0, 100) || "evidence";
+      const ext = name.split(".").pop()?.toLowerCase() ?? "";
+      const type = ({ pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", doc: "application/msword" } as Record<string, string>)[ext] ?? "application/octet-stream";
+      return attachFiles(c, String(a.key), { files: [{ name, type, data }], clear: async () => {} });
+    },
   },
   {
     name: "attach_text_document",
