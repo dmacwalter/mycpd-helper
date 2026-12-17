@@ -28,8 +28,16 @@ jobs:
         with: { python-version: "3.13" }
       - run: pip install -r requirements-test.txt
       - run: pytest
-      - name: HACS validation
+  hacs:
+    if: github.repository == 'dmacwalter/mycpd-helper'
+    runs-on: ubuntu-latest
+    steps:
+      - name: HACS validation (store-listing checks skipped; custom repository install doesn't need them)
         uses: hacs/action@main
-        with: { category: integration, ignore: "brands topics" }
-      - name: hassfest
-        uses: home-assistant/actions/hassfest@master
+        with: { category: integration, ignore: "brands topics license description" }
+  hassfest:
+    if: github.repository == 'dmacwalter/mycpd-helper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
