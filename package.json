@@ -7,13 +7,6 @@
     "dev": "wrangler dev",
     "check": "tsc --noEmit"
   },
-  "cloudflare": {
-    "bindings": {
-      "RACGP_CLIENT_ID": {
-        "description": "The RACGP sign-in client ID. Duncan sends it to you with the install link; paste it exactly."
-      }
-    }
-  },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "1.4.2"
   },

@@ -7,13 +7,14 @@
 // unwrap. Nothing else is stored. Access tokens live in memory only.
 
 import { OAuthProvider, type ConsentDescription } from "@cloudflare/workers-oauth-provider";
-import { SignInError, signIn, type Session } from "./racgp-auth";
+import { DEFAULT_UA, SignInError, signIn, type Session } from "./racgp-auth";
+import { racgpClientId, forgetClientId } from "./racgp-client-id";
 import { VERSION, UPSTREAM } from "./version";
 
 interface Env {
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: any;
-  RACGP_CLIENT_ID: string;
+  RACGP_CLIENT_ID?: string; // optional override; normally read from the myCPD website
 }
 interface Props { username: string; password: string; memberId: string }
 
@@ -59,10 +60,22 @@ const newer = (a: string, b: string) => {
 
 const sessions = new Map<string, Session>(); // per isolate, in memory only
 
+async function signInWithDiscoveredId(username: string, password: string, env: Env): Promise<Session> {
+  const cid = await racgpClientId(env, DEFAULT_UA);
+  try {
+    return await signIn(username, password, { clientId: cid.id });
+  } catch (e) {
+    // A stale cached ID shows up as a failed last step; forget it so the next
+    // attempt reads the website again. Never retried here (lockout risk).
+    if (e instanceof SignInError && cid.source === "cache" && /last step|didn't complete/.test(e.message)) await forgetClientId(env);
+    throw e;
+  }
+}
+
 async function session(p: Props, env: Env): Promise<Session> {
   const cached = sessions.get(p.username);
   if (cached && cached.expiresAt - 60_000 > Date.now()) return cached;
-  const s = await signIn(p.username, p.password, { clientId: env.RACGP_CLIENT_ID });
+  const s = await signInWithDiscoveredId(p.username, p.password, env);
   sessions.set(p.username, s);
   return s;
 }
@@ -71,7 +84,9 @@ async function callTool(name: string, _args: any, p: Props, env: Env) {
   const text = (o: unknown, isError = false) => ({ content: [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o, null, 2) }], isError });
   if (name === "version") {
     const latest = await latestRelease();
-    return text({ version: VERSION, latest_release: latest ?? "unknown", update_waiting: !!latest && newer(latest, VERSION) });
+    let racgp_client_id: string;
+    try { racgp_client_id = (await racgpClientId(env, DEFAULT_UA)).source; } catch (e) { racgp_client_id = `not found: ${(e as Error).message}`; }
+    return text({ version: VERSION, latest_release: latest ?? "unknown", update_waiting: !!latest && newer(latest, VERSION), racgp_client_id });
   }
   if (name === "check_sign_in") {
     try {
@@ -160,9 +175,9 @@ const defaultHandler = {
       const password = String(f.get("password") ?? "");
       let s: Session;
       try {
-        s = await signIn(username, password, { clientId: env.RACGP_CLIENT_ID }); // one attempt, no retry
+        s = await signInWithDiscoveredId(username, password, env); // one attempt, no retry
       } catch (e) {
-        const msg = e instanceof SignInError ? e.message : "RACGP sign-in isn't working right now. Try again later.";
+        const msg = e instanceof SignInError || (e as Error)?.name === "ClientIdError" ? (e as Error).message : "RACGP sign-in isn't working right now. Try again later.";
         return page(`<h1>Couldn't sign in</h1><p class="err">${esc(msg)}</p><p>Go back to try again, or close this page.</p>`, 400);
       }
       sessions.set(username, s);

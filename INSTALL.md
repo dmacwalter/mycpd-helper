@@ -7,8 +7,7 @@ About 15 minutes. Use a computer if you can.
    confirmation email from each and tap the link. We recommend turning on
    two-step sign-in for both.
 2. **Set up your helper.** Tap the orange **Deploy to Cloudflare** button in the
-   [README](README.md). Sign in when asked. When it asks for `RACGP_CLIENT_ID`,
-   paste the value Duncan sent you. Tap **Deploy** and wait for it to finish.
+   [README](README.md). Sign in when asked, then tap **Deploy** and wait for it to finish.
    Open your new Worker's address and tap **Copy** on the "Nearly done" page.
 3. **Connect it to Claude.** In the Claude app or claude.ai: Settings,
    Connectors, Add custom connector. Name it **CPD**, paste the address, tap
