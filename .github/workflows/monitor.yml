@@ -31,7 +31,7 @@ jobs:
           git add -A .github/monitor
           git diff --cached --quiet || { git commit -qm "Monitor: weekly RACGP check"; git push -q; }
       - name: Report a change to the CPD program page
-        if: hashFiles('.github/monitor/changed.flag') != ''
+        if: always() && hashFiles('.github/monitor/changed.flag') != ''
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           sha=$(git rev-parse HEAD)
@@ -39,7 +39,7 @@ jobs:
 
           Check whether the helper's rules (src/rules.ts) still match."
       - name: Report failures
-        if: hashFiles('.github/monitor/failures.md') != ''
+        if: always() && hashFiles('.github/monitor/failures.md') != ''
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           [ -s .github/monitor/failures.md ] || exit 0
