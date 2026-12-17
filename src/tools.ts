@@ -1,0 +1,428 @@
+// The helper's tools. Read tools are marked read-only; write tools are marked
+// so Claude asks first, and the rules text tells Claude to show a draft and
+// wait for a clear yes.
+
+import { MyCpd, getPack, StoreError, type Activity } from "./mycpd";
+import { SignInError, type Session } from "./racgp-auth";
+import {
+  checkDraft, rulesFor, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
+  iamMinimums, RACGP_MIN, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
+  type Profile, type Role, type Employer, type Draft,
+} from "./rules";
+import { getProfile, setProfile, getTags, setTags, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
+import { textPdf, wordCount } from "./pdf";
+import { VERSION, UPSTREAM } from "./version";
+
+export interface Ctx {
+  kv: KVNamespace;
+  origin: string;
+  ua: string;
+  memberId: string;
+  session: () => Promise<Session>; // signs in (or reuses) only when called
+}
+
+type Json = Record<string, unknown>;
+const RO = { readOnlyHint: true, openWorldHint: true };
+const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
+const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
+const obj = (properties: Json, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
+const year = { type: "integer", description: "CPD year, default this year" };
+const draftProps = {
+  title: { type: "string" },
+  date: { type: "string", description: "YYYY-MM-DD (Australia/Brisbane)" },
+  ea_hours: { type: "number", description: "0.5 h steps" },
+  rp_hours: { type: "number", description: "0.5 h steps" },
+  mo_hours: { type: "number", description: "0.5 h steps" },
+  program_levels: { type: "array", items: { type: "string", enum: [...PLRS] } },
+  notes: { type: "string", description: `At most ${LIMITS.notes} characters` },
+};
+
+interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
+
+async function api(c: Ctx) {
+  const s = await c.session();
+  return new MyCpd(s, await getPack(c.kv, s), c.ua);
+}
+const thisYear = () => Number(todayBrisbane().slice(0, 4));
+
+function summarise(acts: Activity[], include: (a: Activity) => boolean) {
+  const t = { EA: 0, RP: 0, MO: 0 };
+  for (const a of acts) if (include(a)) for (const k of ["EA", "RP", "MO"] as const) t[k] += a.types[k] ?? 0;
+  return { ...t, total: t.EA + t.RP + t.MO };
+}
+
+function draftFrom(a: any): Draft {
+  return {
+    title: String(a.title ?? "").trim(), date: String(a.date ?? todayBrisbane()),
+    ea_hours: Number(a.ea_hours ?? 0), rp_hours: Number(a.rp_hours ?? 0), mo_hours: Number(a.mo_hours ?? 0),
+    program_levels: a.program_levels ?? [], notes: String(a.notes ?? ""),
+  };
+}
+const normaliseTitle = (t: string) => (hasAvmoPrefix(t) ? withAvmoPrefix(t) : t.trim());
+
+export const TOOLS: Tool[] = [
+  // ---------- profile and rules ----------
+  {
+    name: "get_profile", description: "The user's name for forms, aviation role (none, AVMO, SAVMO, RAVMO) and AVMO employers.",
+    inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
+    run: async (_a, c) => (await getProfile(c.kv, c.memberId)) ?? { note: "No profile yet. Ask the three setup questions and call set_profile." },
+  },
+  {
+    name: "set_profile",
+    description: "Saves the user's profile: name for forms; aviation role (none if they don't hold ADF aviation medical officer credentials); employers in an AVMO role (any of Defence, Bupa, Serco; empty if none). Changes which tools and rules apply.",
+    inputSchema: obj({
+      name: { type: "string" },
+      role: { type: "string", enum: ["none", "AVMO", "SAVMO", "RAVMO"] },
+      employers: { type: "array", items: { type: "string", enum: ["Defence", "Bupa", "Serco"] } },
+    }, ["name", "role"]),
+    annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
+    run: async (a, c) => {
+      const p: Profile = { name: String(a.name).trim(), role: a.role as Role, employers: a.role === "none" ? [] : ((a.employers ?? []) as Employer[]) };
+      await setProfile(c.kv, c.memberId, p);
+      return { saved: p, note: "Start a new chat for the tool list to update." };
+    },
+  },
+  {
+    name: "get_rules", description: "The CPD rules and working method that apply to this user. Read before drafting if you haven't been given them.",
+    inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
+    run: async (_a, c) => ({ version: RULES_VERSION, rules: rulesFor(await getProfile(c.kv, c.memberId)) }),
+  },
+  {
+    name: "version", description: "The helper's version, the latest release, whether an update is waiting, and whether RACGP sign-in works. Use for 'check my CPD helper'.",
+    inputSchema: obj({}), annotations: RO,
+    run: async (_a, c) => {
+      let latest: string | null = null;
+      try {
+        const r = await fetch(`https://api.github.com/repos/${UPSTREAM}/releases/latest`, { headers: { "User-Agent": "mycpd-helper", Accept: "application/vnd.github+json" } });
+        if (r.ok) latest = String(((await r.json()) as any).tag_name ?? "").replace(/^v/, "") || null;
+      } catch { /* unknown */ }
+      const newer = !!latest && latest.split(".").map(Number).some((n, i, arr) => {
+        const mine = VERSION.split(".").map(Number);
+        return arr.slice(0, i).every((m, j) => m === mine[j]) && n > (mine[i] ?? 0);
+      });
+      let sign_in = "works";
+      try { await c.session(); } catch (e) { sign_in = (e as Error).message; }
+      return { version: VERSION, latest_release: latest ?? "unknown", update_waiting: newer, racgp_sign_in: sign_in, profile_set: !!(await getProfile(c.kv, c.memberId)) };
+    },
+  },
+
+  // ---------- reading ----------
+  {
+    name: "progress", description: "RACGP myCPD progress for a year: hours by type against the minimums, requirement groups, PLRs, CPR (BLS), PDP status and what's outstanding.",
+    inputSchema: obj({ year }), annotations: RO,
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear();
+      const m = await api(c);
+      const sum: any = await m.requirements(y);
+      const groups: any[] = [], outstanding: string[] = [];
+      for (const req of sum.requirements ?? []) for (const g of req.category_group_requirements ?? []) {
+        groups.push({ code: g.category_group_code, name: g.description, hours: g.hours, minimum: g.minimum, completed: g.completed,
+          parts: (g.category_requirements ?? []).map((x: any) => ({ code: x.category_code, name: x.description, hours: x.hours, minimum: x.minimum, completed: x.completed })) });
+        if (!g.completed) outstanding.push(g.description || g.category_group_code);
+      }
+      let pdp_status: string | null = null;
+      try { pdp_status = (await m.pdp(y))?.pdp_status ?? null; } catch { /* left unknown */ }
+      return { year: y, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, pdp_status, minimums: RACGP_MIN, groups };
+    },
+  },
+  {
+    name: "list_activities", description: "Activities for a year (newest first): date, title, key, hours, types and kind (QUICK_LOG, SELF_DIR_LOG, PDP, PROV_ACT). Optional title filter.",
+    inputSchema: obj({ year, title_contains: { type: "string" } }), annotations: RO,
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear();
+      let acts = await (await api(c)).list(y);
+      if (a.title_contains) acts = acts.filter((x) => x.title?.toLowerCase().includes(String(a.title_contains).toLowerCase()));
+      return { year: y, count: acts.length, activities: acts };
+    },
+  },
+  {
+    name: "get_activity", description: "One Quick Log activity in full: notes, PLR ticks and attachment names.",
+    inputSchema: obj({ key: { type: "string" } }, ["key"]), annotations: RO,
+    run: async (a, c) => {
+      const x = await (await api(c)).get(String(a.key));
+      if (!x) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be opened this way.");
+      const { raw_date: _r, ...rest } = x;
+      return { ...rest, attachments: x.attachments.map((f) => decodeURIComponent(f.attachment_name)) };
+    },
+  },
+  {
+    name: "check_draft", description: "Checks a draft entry against the rules and looks for duplicates. Never saves. Run before showing a draft.",
+    inputSchema: obj(draftProps, ["title", "date"]), annotations: RO,
+    run: async (a, c) => {
+      const d = draftFrom(a);
+      let existing: Activity[] = [];
+      try { existing = await (await api(c)).list(Number(d.date.slice(0, 4)) || thisYear()); } catch { /* checked without duplicates */ }
+      return { ...checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing }), title_as_saved: normaliseTitle(d.title) };
+    },
+  },
+  {
+    name: "quick_log_link", description: "A prefilled myCPD Quick Log link the user can tap to log an entry themselves (fallback when sign-in or saving fails).",
+    inputSchema: obj(draftProps, ["title", "date"]), annotations: { ...RO, openWorldHint: false },
+    run: async (a) => ({ link: quickLogLink(draftFrom(a)) }),
+  },
+
+  // ---------- writing ----------
+  {
+    name: "quick_log", description: "Saves a new Quick Log entry after the user said yes to the draft. Refuses if check_draft finds errors. Optionally attaches files from an upload_id.",
+    inputSchema: obj({ ...draftProps, upload_id: { type: "string" } }, ["title", "date"]), annotations: WRITE,
+    run: async (a, c) => {
+      const d = draftFrom(a);
+      d.title = normaliseTitle(d.title);
+      const m = await api(c);
+      const existing = await m.list(Number(d.date.slice(0, 4)));
+      const check = checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing });
+      if (!check.ok) return { saved: false, errors: check.errors };
+      const files = a.upload_id ? await uploadedFiles(c, String(a.upload_id)) : null;
+      if (files && files.files.length > LIMITS.attachments) return { saved: false, errors: [`At most ${LIMITS.attachments} files per entry.`] };
+      const attachments = files ? await m.upload(files.files) : [];
+      const res = await m.save({ ...d, ea_hours: d.ea_hours!, rp_hours: d.rp_hours!, mo_hours: d.mo_hours!, program_levels: d.program_levels!, notes: d.notes! }, null, attachments);
+      if (files) await files.clear();
+      return { saved: true, key: res.key, title: res.title, date: d.date, hours: check.total_hours, evidence: files?.files.map((f) => f.name) ?? [], warnings: check.warnings, note: "Shows in the CPD statement within about 5 minutes." };
+    },
+  },
+  {
+    name: "update_activity",
+    description: "Changes a Quick Log entry after the user said yes. Fields left out keep their values. add_program_levels adds ticks; append_notes adds text below the notes (use these rather than replacing). Returns before and after.",
+    inputSchema: obj({ key: { type: "string" }, ...draftProps, add_program_levels: { type: "array", items: { type: "string", enum: [...PLRS] } }, append_notes: { type: "string" }, upload_id: { type: "string" } }, ["key"]),
+    annotations: WRITE,
+    run: async (a, c) => {
+      const m = await api(c);
+      const cur = await m.get(String(a.key));
+      if (!cur) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be changed.");
+      const before = { title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes };
+      const after = { ...before };
+      for (const k of ["title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes"] as const) if (a[k] !== undefined) (after as any)[k] = a[k];
+      after.title = normaliseTitle(after.title);
+      if (a.add_program_levels?.length) after.program_levels = [...new Set([...after.program_levels, ...a.add_program_levels])];
+      if (a.append_notes) {
+        const extra = String(a.append_notes).trim();
+        if (after.notes.includes(extra)) return { saved: false, errors: ["That text is already in the notes."] };
+        after.notes = after.notes.trim() ? `${after.notes.trimEnd()}\n\n${extra}` : extra;
+      }
+      const check = checkDraft(after, { profile: await getProfile(c.kv, c.memberId), today: after.date === before.date ? "9999-12-31" : undefined });
+      if (!check.ok) return { saved: false, errors: check.errors };
+      const files = a.upload_id ? await uploadedFiles(c, String(a.upload_id)) : null;
+      if (cur.attachments.length + (files?.files.length ?? 0) > LIMITS.attachments) return { saved: false, errors: [`At most ${LIMITS.attachments} files per entry.`] };
+      const attachments = [...cur.attachments, ...(files ? await m.upload(files.files) : [])];
+      await m.save(after, cur.key, attachments, after.date === before.date ? cur.raw_date : undefined);
+      if (files) await files.clear();
+      const check2 = await m.get(cur.key);
+      return { saved: true, key: cur.key, before, after: check2 ? { title: check2.title, date: check2.date, types: check2.types, program_levels: check2.program_levels, notes: check2.notes, attachments: check2.attachments.map((f) => decodeURIComponent(f.attachment_name)) } : after, warnings: check.warnings };
+    },
+  },
+  {
+    name: "delete_activity", description: "Deletes a Quick Log entry after the user confirmed. title must be the entry's exact current title, as a guard against deleting the wrong one.",
+    inputSchema: obj({ key: { type: "string" }, title: { type: "string" } }, ["key", "title"]), annotations: DESTRUCTIVE,
+    run: async (a, c) => {
+      const m = await api(c);
+      const cur = await m.get(String(a.key));
+      if (!cur) throw new Error("No Quick Log entry with that key.");
+      if (cur.title.trim() !== String(a.title).trim()) return { deleted: false, error: `The title doesn't match the entry ("${cur.title}"). Nothing deleted.` };
+      await m.remove(cur.key);
+      return { deleted: true, title: cur.title, date: cur.date };
+    },
+  },
+  {
+    name: "evidence_upload_link",
+    description: "A link (valid 1 hour) where the user can upload certificates or photos from their phone or computer. Afterwards pass its upload_id to quick_log or update_activity, or call attach_uploads. Use this instead of sending file contents.",
+    inputSchema: obj({}), annotations: { ...WRITE, openWorldHint: false },
+    run: async (_a, c) => {
+      const id = await newUploadSlot(c.kv, c.memberId);
+      return { upload_id: id, link: `${c.origin}/upload/${id}`, note: `Ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), then tell you when done.` };
+    },
+  },
+  {
+    name: "attach_uploads", description: "Attaches the files the user uploaded through an evidence_upload_link to an existing Quick Log entry.",
+    inputSchema: obj({ key: { type: "string" }, upload_id: { type: "string" } }, ["key", "upload_id"]), annotations: WRITE,
+    run: async (a, c) => attachFiles(c, String(a.key), (await uploadedFiles(c, String(a.upload_id)))),
+  },
+  {
+    name: "attach_text_document",
+    description: "Turns text written with the user (such as a 250-word reflection) into a PDF and attaches it to a Quick Log entry, after the user approved the text.",
+    inputSchema: obj({ key: { type: "string" }, title: { type: "string", description: "Heading and file name" }, text: { type: "string" } }, ["key", "title", "text"]),
+    annotations: WRITE,
+    run: async (a, c) => {
+      const name = String(a.title).replace(/[^\w .()-]/g, "").slice(0, 80).trim() || "Document";
+      const data = textPdf(String(a.title), String(a.text));
+      const res: any = await attachFiles(c, String(a.key), { files: [{ name: `${name}.pdf`, type: "application/pdf", data }], clear: async () => {} });
+      return { ...res, words: wordCount(String(a.text)) };
+    },
+  },
+  {
+    name: "get_pdp", description: "Reads the PDP for a year: status, goals, planned activities and the annual review and reflection.",
+    inputSchema: obj({ year }), annotations: RO,
+    run: async (a, c) => {
+      const p: any = await (await api(c)).pdp(Number(a.year) || thisYear());
+      if (!p) return { found: false };
+      const { attachments, ...rest } = p;
+      return { found: true, ...rest, attachments: (attachments ?? []).map((x: any) => x.attachment_name) };
+    },
+  },
+  {
+    name: "append_pdp", description: "Adds text to the PDP's annual review and reflection after the user said yes. Nothing else in the PDP changes. Refuses on uploaded-document PDPs or PDPs with attachments.",
+    inputSchema: obj({ text: { type: "string" }, year }, ["text"]), annotations: WRITE,
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear();
+      const text = String(a.text).trim();
+      const m = await api(c);
+      const cur: any = await m.pdp(y);
+      if (!cur) return { saved: false, error: `No PDP found for ${y}.` };
+      if (cur.pdp_type !== "template") return { saved: false, error: "This PDP is an uploaded document. Edit it in myCPD." };
+      if (cur.attachments?.length) return { saved: false, error: "This PDP has attachments that saving would drop. Edit it in myCPD." };
+      const review = cur.annual_review_and_reflection ?? "";
+      if (review.includes(text)) return { saved: false, error: "That text is already in the annual review." };
+      // Mirrors the myCPD PDP editor's save payload.
+      const details = {
+        scope_of_practice: "", goals: cur.goals ?? "", general_comments: "", quick_log_reflection_comments: "",
+        annual_review_and_reflection: review.trim() ? `${review.trimEnd()}\n\n${text}` : text,
+        commented_activities: [], cpd_activity_key: "",
+        cpdActivityPlans: (cur.cpdActivityPlans ?? []).map((p: any) => ({ type: p.type, tags: p.tags ?? [], hours: p.hours ?? 0 })),
+        attachments: [], pdp_type: "template", exempt: false, current_situation: cur.current_situation ?? "",
+        reflection_culturally_save_practice: cur.reflection_culturally_save_practice ?? "",
+        reflection_professionalism_ethical_practice: cur.reflection_professionalism_ethical_practice ?? "",
+        reflection_health_inequities: cur.reflection_health_inequities ?? "",
+        hours_spent: cur.hours_spent ?? 0,
+      };
+      const res: any = await m.savePdp(y, details);
+      return { saved: true, year: y, status_before: cur.pdp_status, status_after: res.pdp_status, text_saved: String(res.annual_review_and_reflection ?? "").includes(text) };
+    },
+  },
+  {
+    name: "statement", description: "Fetches the RACGP CPD statement PDF for a year and returns a download link valid for 1 hour.",
+    inputSchema: obj({ year }), annotations: RO,
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear();
+      const asAt = y === thisYear() ? todayBrisbane() : `${y}-12-30`;
+      const st = await (await api(c)).statement(asAt);
+      const name = `myCPD statement ${y} as at ${asAt}.pdf`;
+      const id = await putDownload(c.kv, name, "application/pdf", st.data);
+      return { year: y, as_at: asAt, link: `${c.origin}/files/${id}/${encodeURIComponent(name)}`, expires: "in 1 hour" };
+    },
+  },
+
+  // ---------- AVMO add-on ----------
+  {
+    name: "iam_progress", avmo: true,
+    description: "IAM AVMO CPD totals for a year from AVMO-prefixed and locally tagged entries, against the minimums for the user's role. Also lists AVMO RP entries (which need a 250-word reflection) and unprefixed entries that look aviation-related.",
+    inputSchema: obj({ year, include_pdp: { type: "boolean" } }), annotations: RO,
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear();
+      const profile = await getProfile(c.kv, c.memberId);
+      const tags = new Set(await getTags(c.kv, c.memberId));
+      const acts = await (await api(c)).list(y);
+      const isAvmo = (x: Activity) => (hasAvmoPrefix(x.title ?? "") || tags.has(x.key)) && (x.kind !== "PDP" || !!a.include_pdp);
+      const totals = summarise(acts, isAvmo);
+      const min = iamMinimums(profile?.role ?? "AVMO");
+      const gaps = [
+        totals.total < min.total && `total ${totals.total}/${min.total} h`, totals.EA < min.EA && `EA ${totals.EA}/${min.EA} h`,
+        totals.RP < min.RP && `RP ${totals.RP}/${min.RP} h`, totals.MO < min.MO && `MO ${totals.MO}/${min.MO} h`,
+        totals.RP + totals.MO < min.RP_MO && `RP + MO ${totals.RP + totals.MO}/${min.RP_MO} h`,
+      ].filter(Boolean);
+      return {
+        year: y, role: profile?.role ?? "unknown (assumed AVMO)", minimums: min, totals, met: gaps.length === 0, short_of: gaps,
+        ...(profile?.role === "RAVMO" ? { assumption: "RAVMOs share the AVMO 15 h minimum; the AVMO split is assumed." } : {}),
+        avmo_entries: acts.filter(isAvmo).map((x) => ({ date: x.date, title: x.title, key: x.key, types: x.types, kind: x.kind, tagged_locally: tags.has(x.key) && !hasAvmoPrefix(x.title ?? "") })),
+        rp_entries_needing_reflection: acts.filter((x) => isAvmo(x) && (x.types.RP ?? 0) > 0).map((x) => ({ title: x.title, key: x.key })),
+        maybe_aviation_unprefixed: acts.filter((x) => !isAvmo(x) && x.kind !== "PDP").map((x) => ({ ...x, ...aviationLikelihood(x.title ?? "") })).filter((x) => x.level !== "unlikely").map((x) => ({ date: x.date, title: x.title, key: x.key, level: x.level, matched: x.matched })),
+      };
+    },
+  },
+  {
+    name: "tag_avmo", avmo: true,
+    description: "Adds the AVMO prefix to past activities. mode=preview (default) lists unprefixed activities with likely/possible/unlikely and why; changes nothing. mode=apply takes the keys the user confirmed: Quick Log titles become 'AVMO: <title>' with everything else unchanged; provider, PDP and self-directed entries are tagged locally instead. Safe to repeat.",
+    inputSchema: obj({ mode: { type: "string", enum: ["preview", "apply"] }, year, keys: { type: "array", items: { type: "string" } } }),
+    annotations: WRITE,
+    run: async (a, c) => tagRun(a, c, true),
+  },
+  {
+    name: "untag_avmo", avmo: true,
+    description: "Removes the AVMO prefix or local tag, for mistakes. mode=preview lists AVMO entries; mode=apply takes confirmed keys.",
+    inputSchema: obj({ mode: { type: "string", enum: ["preview", "apply"] }, year, keys: { type: "array", items: { type: "string" } } }),
+    annotations: WRITE,
+    run: async (a, c) => tagRun(a, c, false),
+  },
+];
+
+async function uploadedFiles(c: Ctx, id: string) {
+  const slot = await getUploadSlot(c.kv, id);
+  if (!slot || slot.member !== c.memberId) throw new Error("That upload link has expired or isn't yours. Make a new one with evidence_upload_link.");
+  if (!slot.files.length) throw new Error("Nothing has been uploaded on that link yet. Ask the user to add the files and press Upload.");
+  const files = await takeUploadFiles(c.kv, id, slot);
+  return { files, clear: () => clearUploadSlot(c.kv, id, slot) };
+}
+
+async function attachFiles(c: Ctx, key: string, f: { files: { name: string; type: string; data: ArrayBuffer }[]; clear: () => Promise<void> }) {
+  const m = await api(c);
+  const cur = await m.get(key);
+  if (!cur) throw new Error("No Quick Log entry with that key.");
+  if (cur.attachments.length + f.files.length > LIMITS.attachments) return { attached: false, error: `That would make ${cur.attachments.length + f.files.length} files; myCPD allows ${LIMITS.attachments}.` };
+  const added = await m.upload(f.files);
+  await m.save({ title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, cur.key, [...cur.attachments, ...added], cur.raw_date);
+  await f.clear();
+  const after = await m.get(cur.key);
+  return { attached: true, title: cur.title, files: f.files.map((x) => x.name), attachments_now: after?.attachments.map((x) => decodeURIComponent(x.attachment_name)) };
+}
+
+async function tagRun(a: any, c: Ctx, adding: boolean) {
+  const y = Number(a.year) || thisYear();
+  const m = await api(c);
+  const acts = await m.list(y);
+  const tags = new Set(await getTags(c.kv, c.memberId));
+  const tagged = (x: Activity) => hasAvmoPrefix(x.title ?? "") || tags.has(x.key);
+  if ((a.mode ?? "preview") === "preview") {
+    if (adding) {
+      const items = acts.filter((x) => !tagged(x) && x.kind !== "PDP").map((x) => ({ date: x.date, title: x.title, key: x.key, kind: x.kind, ...aviationLikelihood(x.title ?? ""), how: x.kind === "QUICK_LOG" ? "rename" : "local tag" }));
+      const order = { likely: 0, possible: 1, unlikely: 2 } as const;
+      items.sort((p, q) => order[p.level] - order[q.level]);
+      return { year: y, changes_nothing: true, already_avmo: acts.filter(tagged).length, candidates: items };
+    }
+    return { year: y, changes_nothing: true, avmo_entries: acts.filter(tagged).map((x) => ({ date: x.date, title: x.title, key: x.key, kind: x.kind, how: hasAvmoPrefix(x.title ?? "") ? (x.kind === "QUICK_LOG" ? "rename" : "can't rename (title from provider)") : "local tag" })) };
+  }
+  const keys: string[] = a.keys ?? [];
+  if (!keys.length) return { error: "Give the keys the user confirmed." };
+  const results = [];
+  for (const key of keys) {
+    const x = acts.find((q) => q.key === key);
+    if (!x) { results.push({ key, result: "skipped", reason: `not found in ${y}` }); continue; }
+    if (adding && tagged(x)) { results.push({ key, title: x.title, result: "skipped", reason: "already AVMO" }); continue; }
+    if (!adding && !tagged(x)) { results.push({ key, title: x.title, result: "skipped", reason: "not AVMO" }); continue; }
+    if (x.kind !== "QUICK_LOG" || (!adding && tags.has(key) && !hasAvmoPrefix(x.title ?? ""))) {
+      if (adding) tags.add(key); else tags.delete(key);
+      if (!adding && hasAvmoPrefix(x.title ?? "") && x.kind !== "QUICK_LOG") { results.push({ key, title: x.title, result: "failed", reason: "title comes from the provider and can't be changed" }); continue; }
+      results.push({ key, title: x.title, result: "done", how: adding ? "tagged locally" : "local tag removed" });
+      continue;
+    }
+    try {
+      const cur = await m.get(key);
+      if (!cur) throw new Error("couldn't read the entry");
+      const title = adding ? withAvmoPrefix(cur.title) : withoutAvmoPrefix(cur.title);
+      await m.save({ title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, key, cur.attachments, cur.raw_date);
+      const back = await m.get(key);
+      const intact = !!back && back.title === title && back.notes === cur.notes && back.hours === cur.hours && back.attachments.length === cur.attachments.length && back.program_levels.join() === cur.program_levels.join();
+      results.push({ key, title_before: cur.title, title_after: back?.title, result: intact ? "done" : "check", ...(intact ? {} : { reason: "read-back differs; check the entry" }) });
+    } catch (e) {
+      if (e instanceof SignInError) { results.push({ key, result: "failed", reason: e.message }); break; } // stop at the first sign-in error
+      results.push({ key, result: "failed", reason: (e as Error).message });
+    }
+  }
+  await setTags(c.kv, c.memberId, [...tags]);
+  return { year: y, results };
+}
+
+export async function toolsFor(c: Ctx) {
+  const p = await getProfile(c.kv, c.memberId);
+  return TOOLS.filter((t) => !t.avmo || isAviation(p));
+}
+
+export async function instructionsFor(c: Ctx) {
+  const p = await getProfile(c.kv, c.memberId);
+  const intro = "CPD helper: logs and manages the user's RACGP myCPD. Follow these rules.";
+  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask the three setup questions (name for forms; whether they hold ADF aviation medical officer credentials and which: AVMO, SAVMO, RAVMO or none; if yes, who employs or contracts them in an AVMO role: Defence, Bupa, Serco or none) and call set_profile.";
+  return `${intro}${setup}\n\n${rulesFor(p)}`;
+}
+
+export function friendlyError(e: unknown): string {
+  if (e instanceof SignInError) return `${e.message} If your RACGP password changed, tap Reconnect on this connector in Claude's settings.`;
+  if (e instanceof StoreError) return e.message;
+  return (e as Error)?.message || String(e);
+}

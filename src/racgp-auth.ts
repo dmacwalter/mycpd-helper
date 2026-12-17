@@ -18,7 +18,7 @@ const IDX = {
 /** A sign-in problem to show a person, with one next step. Never retried. */
 export class SignInError extends Error {}
 
-export interface Session { accessToken: string; memberId: string; expiresAt: number }
+export interface Session { accessToken: string; idToken: string; memberId: string; expiresAt: number }
 export interface Config { clientId: string; userAgent?: string }
 
 const b64url = (buf: ArrayBuffer | Uint8Array) =>
@@ -51,7 +51,7 @@ export async function signIn(username: string, password: string, cfg: Config): P
     if (!r.ok) throw new SignInError(`RACGP sign-in failed at the last step (${j.error || r.status}).`);
     const member = String(claims(j.id_token || "").memberid ?? "");
     if (!/^\d+$/.test(member)) throw new SignInError("RACGP signed you in but didn't give a member number.");
-    return { accessToken: j.access_token as string, memberId: member, expiresAt: Date.now() + (j.expires_in ?? 3600) * 1000 };
+    return { accessToken: j.access_token as string, idToken: j.id_token as string, memberId: member, expiresAt: Date.now() + (j.expires_in ?? 3600) * 1000 };
   };
 
   const a = await fetch(OKTA + "/api/v1/authn", {

@@ -1,6 +1,6 @@
 // CPD helper: a Claude custom connector you run on your own Cloudflare account.
-// OAuth 2.1 with a RACGP sign-in page, and an MCP server. This early test build
-// has two read-only tools: version and check_sign_in.
+// OAuth 2.1 with a RACGP sign-in page, and an MCP server. This build
+// has the myCPD tools in tools.ts, plus download and evidence upload pages.
 //
 // The RACGP username and password are kept only in the OAuth grant's props,
 // which workers-oauth-provider encrypts with a key only the token holder can
@@ -9,7 +9,10 @@
 import { OAuthProvider, type ConsentDescription } from "@cloudflare/workers-oauth-provider";
 import { DEFAULT_UA, SignInError, signIn, type Session } from "./racgp-auth";
 import { racgpClientId, forgetClientId } from "./racgp-client-id";
-import { VERSION, UPSTREAM } from "./version";
+import { VERSION } from "./version";
+import { toolsFor, instructionsFor, friendlyError, type Ctx } from "./tools";
+import { getDownload, getUploadSlot, addUploadFile } from "./store";
+import { LIMITS } from "./rules";
 
 interface Env {
   OAUTH_KV: KVNamespace;
@@ -22,41 +25,6 @@ const MCP_PATH = "/mcp";
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // ---------- MCP door (minimal JSON-RPC over Streamable HTTP, JSON responses) ----------
-
-const INSTRUCTIONS =
-  "CPD helper (early test build). Tools are read-only. When the user says 'check my CPD helper', call version " +
-  "and check_sign_in and answer in plain words: whether it is up to date and whether RACGP sign-in works.";
-
-const TOOLS = [
-  {
-    name: "version",
-    description: "The CPD helper's running version, the latest release, and whether an update is waiting.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  },
-  {
-    name: "check_sign_in",
-    description: "Checks that the helper can still sign in to RACGP with the saved sign-in. Read-only; changes nothing.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true, openWorldHint: true },
-  },
-];
-
-async function latestRelease(): Promise<string | null> {
-  try {
-    const r = await fetch(`https://api.github.com/repos/${UPSTREAM}/releases/latest`, {
-      headers: { "User-Agent": "mycpd-helper", Accept: "application/vnd.github+json" },
-      cf: { cacheTtl: 3600 },
-    } as RequestInit);
-    if (!r.ok) return null;
-    return String(((await r.json()) as any).tag_name ?? "").replace(/^v/, "") || null;
-  } catch { return null; }
-}
-const newer = (a: string, b: string) => {
-  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
-  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
-  return false;
-};
 
 const sessions = new Map<string, Session>(); // per isolate, in memory only
 
@@ -80,24 +48,19 @@ async function session(p: Props, env: Env): Promise<Session> {
   return s;
 }
 
-async function callTool(name: string, _args: any, p: Props, env: Env) {
-  const text = (o: unknown, isError = false) => ({ content: [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o, null, 2) }], isError });
-  if (name === "version") {
-    const latest = await latestRelease();
-    let racgp_client_id: string;
-    try { racgp_client_id = (await racgpClientId(env, DEFAULT_UA)).source; } catch (e) { racgp_client_id = `not found: ${(e as Error).message}`; }
-    return text({ version: VERSION, latest_release: latest ?? "unknown", update_waiting: !!latest && newer(latest, VERSION), racgp_client_id });
+function ctxFor(p: Props, env: Env, origin: string): Ctx {
+  return { kv: env.OAUTH_KV, origin, ua: DEFAULT_UA, memberId: p.memberId, session: () => session(p, env) };
+}
+
+async function callTool(name: string, args: any, c: Ctx) {
+  const tool = (await toolsFor(c)).find((t) => t.name === name);
+  if (!tool) throw Object.assign(new Error(`Unknown tool ${name}`), { code: -32602 });
+  try {
+    const out = await tool.run(args ?? {}, c);
+    return { content: [{ type: "text", text: typeof out === "string" ? out : JSON.stringify(out, null, 2) }], isError: false };
+  } catch (e) {
+    return { content: [{ type: "text", text: friendlyError(e) }], isError: true };
   }
-  if (name === "check_sign_in") {
-    try {
-      const s = await session(p, env);
-      return text({ signed_in: true, minutes_left_on_this_sign_in: Math.round((s.expiresAt - Date.now()) / 60000) });
-    } catch (e) {
-      if (e instanceof SignInError) return text(`${e.message} If your RACGP password changed, tap Reconnect on this connector in Claude's settings.`, true);
-      return text(String((e as Error).message || e), true);
-    }
-  }
-  throw Object.assign(new Error(`Unknown tool ${name}`), { code: -32602 });
 }
 
 const mcpHandler = {
@@ -107,6 +70,7 @@ const mcpHandler = {
     if (!msg || Array.isArray(msg)) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400 });
     if (msg.id === undefined) return new Response(null, { status: 202 }); // notification
     const ok = (result: unknown) => Response.json({ jsonrpc: "2.0", id: msg.id, result });
+    const c = ctxFor(ctx.props, env, new URL(request.url).origin);
     try {
       switch (msg.method) {
         case "initialize":
@@ -114,11 +78,11 @@ const mcpHandler = {
             protocolVersion: msg.params?.protocolVersion ?? "2025-06-18",
             capabilities: { tools: { listChanged: false } },
             serverInfo: { name: "mycpd-helper", version: VERSION },
-            instructions: INSTRUCTIONS,
+            instructions: await instructionsFor(c),
           });
         case "ping": return ok({});
-        case "tools/list": return ok({ tools: TOOLS });
-        case "tools/call": return ok(await callTool(msg.params?.name, msg.params?.arguments, ctx.props, env));
+        case "tools/list": return ok({ tools: (await toolsFor(c)).map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, annotations })) });
+        case "tools/call": return ok(await callTool(msg.params?.name, msg.params?.arguments, c));
         default:
           return Response.json({ jsonrpc: "2.0", id: msg.id, error: { code: -32601, message: `Method not found: ${msg.method}` } });
       }
@@ -192,13 +156,57 @@ const defaultHandler = {
       approved.headers.set("Location", redirectTo);
       return new Response(null, { status: 302, headers: approved.headers });
     }
+    const file = url.pathname.match(/^\/files\/([\w-]+)\/[^/]+$/);
+    if (file && request.method === "GET") {
+      const f = await getDownload(env.OAUTH_KV, file[1]);
+      if (!f) return page("<h1>Link expired</h1><p>This download link has expired. Ask Claude for a new one.</p>", 404);
+      return new Response(f.data, { headers: {
+        "Content-Type": f.type, "Cache-Control": "no-store",
+        "Content-Disposition": `attachment; filename="${f.name.replace(/[^\w .()-]/g, "_")}"`,
+      } });
+    }
+    const up = url.pathname.match(/^\/upload\/([\w-]+)$/);
+    if (up) return uploadPage(request, env, up[1]);
     if (url.pathname === "/") {
       return page(`<h1>Nearly done</h1><p>Your CPD helper is running. Copy this address and add it in Claude as a custom connector:</p>
-<p><input readonly value="${esc(url.origin + MCP_PATH)}" onclick="this.select()"></p><p class="note">Version ${VERSION}. Early test build.</p>`);
+<p><input readonly value="${esc(url.origin + MCP_PATH)}" onclick="this.select()"></p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
     }
     return new Response("Not found", { status: 404 });
   },
 };
+
+// ---------- Evidence upload page (link from evidence_upload_link; expires in an hour) ----------
+
+async function uploadPage(request: Request, env: Env, id: string) {
+  const slot = await getUploadSlot(env.OAUTH_KV, id);
+  if (!slot) return page("<h1>Link expired</h1><p>This upload link has expired or was already used. Ask Claude for a new one.</p>", 404);
+  const left = LIMITS.attachments - slot.files.length;
+  const mb = Math.round(LIMITS.attachmentBytes / 1048576);
+  let msg = "";
+  if (request.method === "POST") {
+    const form = await request.formData().catch(() => null);
+    const files = (form?.getAll("files") ?? []).filter((f): f is File => typeof f === "object" && f !== null && (f as File).size > 0);
+    const added: string[] = [], skipped: string[] = [];
+    for (const f of files) {
+      if (slot.files.length >= LIMITS.attachments) { skipped.push(`${f.name} (limit of ${LIMITS.attachments} files)`); continue; }
+      if (f.size > LIMITS.attachmentBytes) { skipped.push(`${f.name} (over ${mb} MB)`); continue; }
+      await addUploadFile(env.OAUTH_KV, id, slot, { name: f.name, type: f.type || "application/octet-stream", data: await f.arrayBuffer() });
+      added.push(f.name);
+    }
+    msg = (added.length ? `<p>Added: ${added.map(esc).join(", ")}.</p>` : "<p>No files added.</p>") +
+      (skipped.length ? `<p class="err">Skipped: ${skipped.map(esc).join(", ")}.</p>` : "");
+  }
+  const list = slot.files.length
+    ? `<p>Ready to attach:</p><ul>${slot.files.map((f) => `<li>${esc(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)</li>`).join("")}</ul>`
+    : "";
+  const room = LIMITS.attachments - slot.files.length;
+  const form = room > 0
+    ? `<form method="post" enctype="multipart/form-data"><input type="file" name="files" multiple required><button>Upload</button></form>
+<p class="note">Up to ${room} more file${room === 1 ? "" : "s"}, ${mb} MB each. PDF, Word or pictures work best.</p>`
+    : "";
+  return page(`<h1>Add evidence</h1>${msg}${list}${form}<p>When you're done, go back to Claude and say the files are uploaded.</p>
+<p class="note">Files are kept in your own Cloudflare account for an hour, then deleted.</p>`);
+}
 
 // ---------- OAuth provider, built per origin (the workers.dev address isn't known until deploy) ----------
 
