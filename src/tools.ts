@@ -198,7 +198,7 @@ export const TOOLS: Tool[] = [
         if (after.notes.includes(extra)) return { saved: false, errors: ["That text is already in the notes."] };
         after.notes = after.notes.trim() ? `${after.notes.trimEnd()}\n\n${extra}` : extra;
       }
-      const check = checkDraft(after, { profile: await getProfile(c.kv, c.memberId), today: after.date === before.date ? "9999-12-31" : undefined });
+      const check = checkDraft(after, { profile: await getProfile(c.kv, c.memberId), keepDate: after.date === before.date });
       if (!check.ok) return { saved: false, errors: check.errors };
       const files = a.upload_id ? await uploadedFiles(c, String(a.upload_id)) : null;
       if (cur.attachments.length + (files?.files.length ?? 0) > LIMITS.attachments) return { saved: false, errors: [`At most ${LIMITS.attachments} files per entry.`] };

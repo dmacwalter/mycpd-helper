@@ -1,0 +1,570 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to RACGP myCPD",
+        "description": "Your RACGP username and password. They're kept only in this Home Assistant and used only to sign in to RACGP. One sign-in attempt is made; a wrong password is never retried, so your account can't be locked.",
+        "data": {
+          "username": "RACGP username",
+          "password": "RACGP password"
+        }
+      },
+      "role": {
+        "title": "Your role",
+        "description": "Which CPD rules apply. Your name and employer aren't asked now; year-end logbooks ask for them then and don't keep them.",
+        "data": {
+          "role": "Role"
+        }
+      },
+      "reauth_confirm": {
+        "title": "RACGP password",
+        "description": "RACGP didn't accept the saved password for {username}. Enter the current one.",
+        "data": {
+          "password": "RACGP password"
+        }
+      }
+    },
+    "error": {
+      "sign_in": "{error}"
+    },
+    "abort": {
+      "already_configured": "This RACGP account is already set up.",
+      "reauth_successful": "Password updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Your role",
+        "description": "Which CPD rules apply.",
+        "data": {
+          "role": "Role"
+        }
+      }
+    }
+  },
+  "selector": {
+    "role": {
+      "options": {
+        "MO": "MO (medical officer, no aviation credential)",
+        "AVMO": "AVMO",
+        "SAVMO": "SAVMO (senior AVMO)",
+        "RAVMO": "RAVMO"
+      }
+    }
+  },
+  "services": {
+    "get_rules": {
+      "name": "Get rules",
+      "description": "The CPD rules and working method for this user. Read before drafting.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "set_role": {
+      "name": "Set role",
+      "description": "Saves the user's role (MO, AVMO, SAVMO or RAVMO). Nothing else about them is kept.",
+      "fields": {
+        "role": {
+          "name": "Role",
+          "description": "MO has no aviation credential."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "version": {
+      "name": "Version",
+      "description": "Helper version, latest release, and whether RACGP sign-in works.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "progress": {
+      "name": "Progress",
+      "description": "myCPD progress for a year against the minimums, PDP status and what's outstanding.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "list_activities": {
+      "name": "List activities",
+      "description": "Activities for a year, newest first, with keys, hours and types.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "title_contains": {
+          "name": "Title contains",
+          "description": "Optional filter."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "get_activity": {
+      "name": "Get activity",
+      "description": "One Quick Log entry in full: notes, PLR ticks and attachment names.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "check_draft": {
+      "name": "Check draft",
+      "description": "Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Activity title. Aviation entries start with 'AVMO: '."
+        },
+        "date": {
+          "name": "Date",
+          "description": "YYYY-MM-DD (Brisbane time)."
+        },
+        "ea_hours": {
+          "name": "EA hours",
+          "description": "Educational activity hours, 0.5 h steps."
+        },
+        "rp_hours": {
+          "name": "RP hours",
+          "description": "Reviewing performance hours, 0.5 h steps."
+        },
+        "mo_hours": {
+          "name": "MO hours",
+          "description": "Measuring outcomes hours, 0.5 h steps."
+        },
+        "program_levels": {
+          "name": "Program level requirements",
+          "description": "CSP, HI and/or EP ticks."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "At most 1000 characters."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "quick_log_link": {
+      "name": "Quick Log link",
+      "description": "A prefilled myCPD Quick Log link the user can tap to log it themselves.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Activity title. Aviation entries start with 'AVMO: '."
+        },
+        "date": {
+          "name": "Date",
+          "description": "YYYY-MM-DD (Brisbane time)."
+        },
+        "ea_hours": {
+          "name": "EA hours",
+          "description": "Educational activity hours, 0.5 h steps."
+        },
+        "rp_hours": {
+          "name": "RP hours",
+          "description": "Reviewing performance hours, 0.5 h steps."
+        },
+        "mo_hours": {
+          "name": "MO hours",
+          "description": "Measuring outcomes hours, 0.5 h steps."
+        },
+        "program_levels": {
+          "name": "Program level requirements",
+          "description": "CSP, HI and/or EP ticks."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "At most 1000 characters."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "quick_log": {
+      "name": "Log CPD (Quick Log)",
+      "description": "Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Activity title. Aviation entries start with 'AVMO: '."
+        },
+        "date": {
+          "name": "Date",
+          "description": "YYYY-MM-DD (Brisbane time)."
+        },
+        "ea_hours": {
+          "name": "EA hours",
+          "description": "Educational activity hours, 0.5 h steps."
+        },
+        "rp_hours": {
+          "name": "RP hours",
+          "description": "Reviewing performance hours, 0.5 h steps."
+        },
+        "mo_hours": {
+          "name": "MO hours",
+          "description": "Measuring outcomes hours, 0.5 h steps."
+        },
+        "program_levels": {
+          "name": "Program level requirements",
+          "description": "CSP, HI and/or EP ticks."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "At most 1000 characters."
+        },
+        "paths": {
+          "name": "Evidence files",
+          "description": "File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded)."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "update_activity": {
+      "name": "Update activity",
+      "description": "Changes a Quick Log entry after the user said yes. Fields left out keep their values.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Activity title. Aviation entries start with 'AVMO: '."
+        },
+        "date": {
+          "name": "Date",
+          "description": "YYYY-MM-DD (Brisbane time)."
+        },
+        "ea_hours": {
+          "name": "EA hours",
+          "description": "Educational activity hours, 0.5 h steps."
+        },
+        "rp_hours": {
+          "name": "RP hours",
+          "description": "Reviewing performance hours, 0.5 h steps."
+        },
+        "mo_hours": {
+          "name": "MO hours",
+          "description": "Measuring outcomes hours, 0.5 h steps."
+        },
+        "program_levels": {
+          "name": "Program level requirements",
+          "description": "CSP, HI and/or EP ticks."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "At most 1000 characters."
+        },
+        "add_program_levels": {
+          "name": "Add program levels",
+          "description": "Ticks to add."
+        },
+        "append_notes": {
+          "name": "Append notes",
+          "description": "Text added below the notes."
+        },
+        "paths": {
+          "name": "Evidence files",
+          "description": "File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded)."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "delete_activity": {
+      "name": "Delete activity",
+      "description": "Deletes a Quick Log entry after the user confirmed. The title must match exactly.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Activity title. Aviation entries start with 'AVMO: '."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "attach_files": {
+      "name": "Attach files",
+      "description": "Attaches files the user put in Home Assistant Media (or config/mycpd/evidence) to a Quick Log entry.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "paths": {
+          "name": "Evidence files",
+          "description": "File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded)."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "attach_file": {
+      "name": "Attach small file",
+      "description": "Attaches a small file from the chat, sent as base64 (under about 100 KB).",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "name": {
+          "name": "File name",
+          "description": "With extension, e.g. certificate.pdf."
+        },
+        "base64": {
+          "name": "Base64",
+          "description": "The file's contents."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "attach_text_document": {
+      "name": "Attach text as PDF",
+      "description": "Turns approved text (such as a reflection) into a PDF and attaches it.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Heading and file name."
+        },
+        "text": {
+          "name": "Text",
+          "description": "The approved text."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "get_pdp": {
+      "name": "Get PDP",
+      "description": "Reads the PDP for a year.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "append_pdp": {
+      "name": "Add to PDP review",
+      "description": "Adds text to the PDP's annual review and reflection after the user said yes.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Text to add."
+        },
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "statement": {
+      "name": "CPD statement",
+      "description": "Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder).",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "backup_all": {
+      "name": "Back up everything",
+      "description": "Saves one ZIP of all myCPD activities, PDPs and statements from from_year to now, in Media (mycpd folder). Read-only.",
+      "fields": {
+        "from_year": {
+          "name": "From year",
+          "description": "Default 2023."
+        },
+        "statements": {
+          "name": "Statements",
+          "description": "Include statement PDFs (default yes)."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "iam_progress": {
+      "name": "IAM AVMO progress",
+      "description": "AVMO CPD totals against the IAM minimums for the user's role. Aviation roles only.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "include_pdp": {
+          "name": "Include PDP",
+          "description": "Count the PDP entry."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "avmo_logbook": {
+      "name": "AVMO logbook",
+      "description": "Year-end AVMO coversheet, declaration and log PDF. Ask the details only now; they aren't saved. Aviation roles only.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "layout": {
+          "name": "Layout",
+          "description": "iam for Defence (IAM); ahs for Serco or Bupa."
+        },
+        "family_name": {
+          "name": "Family name",
+          "description": "For this document only; not saved."
+        },
+        "given_names": {
+          "name": "Given names",
+          "description": "For this document only; not saved."
+        },
+        "pmkeys": {
+          "name": "PMKeyS",
+          "description": "For this document only; not saved."
+        },
+        "rank": {
+          "name": "Rank or title",
+          "description": "For this document only; not saved."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "For this document only; not saved."
+        },
+        "name": {
+          "name": "Name (AHS layout)",
+          "description": "For this document only; not saved."
+        },
+        "descriptions": {
+          "name": "Descriptions",
+          "description": "Activity key to a short description."
+        },
+        "include_pdp": {
+          "name": "Include PDP",
+          "description": "Count the PDP entry."
+        },
+        "signed_on": {
+          "name": "Signed on",
+          "description": "YYYY-MM-DD, optional."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "tag_avmo": {
+      "name": "Mark as AVMO",
+      "description": "Preview, then apply: adds 'AVMO: ' to Quick Log titles or tags other entries locally. Aviation roles only.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "preview changes nothing; apply needs keys the user confirmed."
+        },
+        "keys": {
+          "name": "Keys",
+          "description": "Activity keys."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "untag_avmo": {
+      "name": "Unmark AVMO",
+      "description": "Preview, then apply: removes the AVMO prefix or local tag. Aviation roles only.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "preview changes nothing; apply needs keys."
+        },
+        "keys": {
+          "name": "Keys",
+          "description": "Activity keys."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    }
+  }
+}

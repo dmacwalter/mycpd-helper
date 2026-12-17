@@ -52,8 +52,8 @@ export const hasAvmoPrefix = (t: string) => PREFIX_RE.test(t);
 export const withAvmoPrefix = (t: string) => "AVMO: " + t.replace(PREFIX_RE, "").trim();
 export const withoutAvmoPrefix = (t: string) => t.replace(PREFIX_RE, "").trim();
 
-const LIKELY = ["aviation", "aviator", "aircrew", "pilot", "flying", "flight", "aeromedical", "aerospace", "avmo", "savmo", "casa", "dame", "atc", "air traffic", "raaf", "g-force", "g force", "hypoxia", "altitude", "ejection", "centrifuge", "huet", "airworthiness", "asam", "asma", "iam "];
-const POSSIBLE = ["adf", "defence", "military", "aircraft", "helicopter", "airline", "fitness to work", "fitness-to-work", "medically downgraded", "mec ", "occupational", "fatigue", "vision", "hearing", "vestibular"];
+export const LIKELY = ["aviation", "aviator", "aircrew", "pilot", "flying", "flight", "aeromedical", "aerospace", "avmo", "savmo", "casa", "dame", "atc", "air traffic", "raaf", "g-force", "g force", "hypoxia", "altitude", "ejection", "centrifuge", "huet", "airworthiness", "asam", "asma", "iam "];
+export const POSSIBLE = ["adf", "defence", "military", "aircraft", "helicopter", "airline", "fitness to work", "fitness-to-work", "medically downgraded", "mec ", "occupational", "fatigue", "vision", "hearing", "vestibular"];
 
 export function aviationLikelihood(title: string): { level: "likely" | "possible" | "unlikely"; matched: string[] } {
   const t = ` ${title.toLowerCase()} `;
@@ -106,13 +106,13 @@ function similar(a: string, b: string) {
   return common / Math.max(1, Math.min(wa.size, wb.size)) >= 0.6;
 }
 
-export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?: Existing[]; today?: string } = {}) {
+export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?: Existing[]; today?: string; keepDate?: boolean } = {}) {
   const errors: string[] = [], warnings: string[] = [];
   const today = opts.today ?? todayBrisbane();
   const title = (d.title ?? "").trim();
   if (!title) errors.push("A title is needed.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date ?? "") || Number.isNaN(Date.parse(d.date + "T00:00:00Z"))) errors.push("The date must be a real date, YYYY-MM-DD.");
-  else {
+  else if (!opts.keepDate) { // an edit that keeps the entry's date isn't re-checked against the logging window
     if (d.date > today) errors.push("The date is in the future.");
     const [ty, tm, td] = today.split("-").map(Number);
     const y = Number(d.date.slice(0, 4));

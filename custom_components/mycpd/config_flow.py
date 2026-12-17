@@ -1,0 +1,89 @@
+"""Setup screen: RACGP username and password (one sign-in attempt, never
+retried), then the role. The role can be changed later under Configure."""
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector, TextSelectorConfig, TextSelectorType
+
+from .auth import SignInError, find_client_id, sign_in
+from .const import CONF_ROLE, DOMAIN, ROLES
+
+ROLE_SCHEMA = vol.Schema({vol.Required(CONF_ROLE, default="MO"): SelectSelector(SelectSelectorConfig(
+    options=ROLES, translation_key="role", mode=SelectSelectorMode.LIST))})
+
+
+async def _try_sign_in(hass, username: str, password: str) -> str | None:
+    """One attempt. Returns an error message, or None when it worked."""
+    try:
+        cid = await find_client_id(async_get_clientsession(hass))
+        await sign_in(username, password, cid)
+    except SignInError as e:
+        return str(e)
+    except Exception as e:  # noqa: BLE001
+        return f"Couldn't reach RACGP ({type(e).__name__}). Try again later."
+    return None
+
+
+class MyCpdConfigFlow(ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    def __init__(self) -> None:
+        self._creds: dict[str, str] = {}
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors, placeholders = {}, {"error": ""}
+        if user_input is not None:
+            username = user_input[CONF_USERNAME].strip()
+            await self.async_set_unique_id(username.lower())
+            self._abort_if_unique_id_configured()
+            problem = await _try_sign_in(self.hass, username, user_input[CONF_PASSWORD])
+            if problem is None:
+                self._creds = {CONF_USERNAME: username, CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                return await self.async_step_role()
+            errors["base"] = "sign_in"
+            placeholders["error"] = problem
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({
+            vol.Required(CONF_USERNAME): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT, autocomplete="username")),
+            vol.Required(CONF_PASSWORD): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")),
+        }), errors=errors, description_placeholders=placeholders)
+
+    async def async_step_role(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(title=f"myCPD ({self._creds[CONF_USERNAME]})", data=self._creds,
+                                           options={CONF_ROLE: user_input[CONF_ROLE]})
+        return self.async_show_form(step_id="role", data_schema=ROLE_SCHEMA)
+
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self._get_reauth_entry()
+        errors, placeholders = {}, {"error": "", "username": entry.data[CONF_USERNAME]}
+        if user_input is not None:
+            problem = await _try_sign_in(self.hass, entry.data[CONF_USERNAME], user_input[CONF_PASSWORD])
+            if problem is None:
+                return self.async_update_reload_and_abort(entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]})
+            errors["base"] = "sign_in"
+            placeholders["error"] = problem
+        return self.async_show_form(step_id="reauth_confirm", data_schema=vol.Schema({
+            vol.Required(CONF_PASSWORD): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")),
+        }), errors=errors, description_placeholders=placeholders)
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return MyCpdOptionsFlow()
+
+
+class MyCpdOptionsFlow(OptionsFlow):
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data={CONF_ROLE: user_input[CONF_ROLE]})
+        return self.async_show_form(step_id="init", data_schema=self.add_suggested_values_to_schema(
+            ROLE_SCHEMA, {CONF_ROLE: self.config_entry.options.get(CONF_ROLE, "MO")}))

@@ -59,6 +59,14 @@ checked in December 2026 from public guides, not the apps themselves.
 
 If you try one, tell Duncan what worked so this table can be updated.
 
+## Already use Home Assistant?
+
+If Claude already reaches your Home Assistant (for example through ha-mcp) and
+your one free connector slot is taken, install the helper inside Home Assistant
+instead, through HACS. No Cloudflare or extra connector needed. See
+[the Home Assistant install steps](custom_components/README.md). Untested in a
+real Home Assistant so far.
+
 ## Privacy
 
 Your helper runs in **your own** Cloudflare account, and your CPD goes straight

@@ -1,0 +1,35 @@
+name: Home Assistant integration checks
+on:
+  push:
+    paths: ["custom_components/**", "src/rules.ts", "scripts/**", "tests_ha/**", ".github/workflows/ha-checks.yml"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.repository == 'dmacwalter/mycpd-helper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: rules.json matches src/rules.ts
+        run: |
+          npx --yes tsx scripts/export-rules.mts
+          git diff --exit-code custom_components/mycpd/rules.json || (echo "::error::Run 'npx tsx scripts/export-rules.mts' and commit rules.json" && exit 1)
+      - name: versions match
+        run: |
+          ts=$(grep -oP 'VERSION = "\K[^"]+' src/version.ts)
+          py=$(grep -oP 'VERSION = "\K[^"]+' custom_components/mycpd/const.py)
+          mf=$(grep -oP '"version": "\K[^"]+' custom_components/mycpd/manifest.json)
+          test "$ts" = "$py" && test "$ts" = "$mf" || (echo "::error::versions differ: $ts $py $mf" && exit 1)
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r requirements-test.txt
+      - run: pytest
+      - name: HACS validation
+        uses: hacs/action@main
+        with: { category: integration, ignore: "brands topics" }
+      - name: hassfest
+        uses: home-assistant/actions/hassfest@master

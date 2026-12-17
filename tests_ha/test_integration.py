@@ -1,0 +1,193 @@
+"""Integration tests with a fake myCPD client: no RACGP calls are made."""
+import io
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.mycpd.auth import SignInError
+from custom_components.mycpd.client import today
+
+DOMAIN = "mycpd"
+Y = int(today()[:4])
+D = today()
+
+
+class FakeMyCpd:
+    def __init__(self, http, username, password, cache):
+        self.cache = cache
+        self.acts = {
+            "k1": {"key": "k1", "date": D, "title": "AVMO: Aircrew medical refresher", "hours": 3, "types": {"EA": 2, "RP": 1}, "kind": "QUICK_LOG", "provider": None,
+                   "notes": "Reviewed my cases with a peer.", "program_levels": ["EP"], "attachments": [], "raw_date": "RAW1"},
+            "k2": {"key": "k2", "date": D, "title": "Hypoxia lecture", "hours": 1, "types": {"EA": 1}, "kind": "QUICK_LOG", "provider": None,
+                   "notes": "", "program_levels": [], "attachments": [], "raw_date": "RAW2"},
+        }
+        self.saved, self.uploaded, self.signins = [], [], 0
+
+    async def session(self):
+        self.signins += 1
+        if self.cache.get("fail"):
+            raise SignInError("Your RACGP username or password wasn't accepted. Check them and try again.")
+        return {"access_token": "t", "member_id": "m", "expires_at": 9e9}
+
+    async def list(self, year):
+        await self.session()
+        return [{k: v for k, v in a.items() if k not in ("notes", "program_levels", "attachments", "raw_date")} for a in self.acts.values()]
+
+    async def get(self, key):
+        a = self.acts.get(key)
+        return dict(a) if a else None
+
+    async def details(self, keys):
+        return {k: {"description": self.acts[k]["notes"], "program_levels": [], "attachments": []} for k in keys}
+
+    async def requirements(self, year):
+        return {"cycle": str(year), "requirements": [{"category_group_requirements": [{"category_group_code": "G", "description": "Total", "hours": 4, "minimum": 50, "completed": False}]}]}
+
+    async def pdp(self, year):
+        return {"pdp_status": "In progress", "pdp_type": "template", "annual_review_and_reflection": "", "attachments": []}
+
+    async def statement(self, as_at):
+        return "s.pdf", b"%PDF-1.4 fake"
+
+    async def upload(self, files):
+        self.uploaded += files
+        return [{"attachment_name": n, "attachment_type": "x", "retrieval_key": "r"} for n, _, _ in files]
+
+    async def save(self, f, key, attachments, raw_date=None):
+        self.saved.append((dict(f), key, list(attachments), raw_date))
+        if key:
+            a = self.acts[key]
+            a.update(title=f["title"], notes=f["notes"], program_levels=f["program_levels"], attachments=list(attachments))
+            return {"key": key, "title": f["title"]}
+        self.acts["k9"] = {"key": "k9", "date": f["date"], "title": f["title"], "hours": 1, "types": {"EA": f["ea_hours"]}, "kind": "QUICK_LOG",
+                           "provider": None, "notes": f["notes"], "program_levels": f["program_levels"], "attachments": attachments, "raw_date": "R9"}
+        return {"key": "tmp#self_recorded", "title": f["title"]}
+
+    async def real_key(self, date, title, before):
+        return next((k for k, a in self.acts.items() if k not in before and a["title"] == title), None)
+
+    async def remove(self, key):
+        self.acts.pop(key)
+
+    async def save_pdp(self, year, details):
+        return {"pdp_status": "Complete", "annual_review_and_reflection": details["annual_review_and_reflection"]}
+
+
+@pytest.fixture
+async def entry(hass: HomeAssistant, tmp_path):
+    hass.config.media_dirs = {"local": str(tmp_path / "media")}
+    e = MockConfigEntry(domain=DOMAIN, data={"username": "u", "password": "p"}, options={"role": "AVMO"}, unique_id="u")
+    e.add_to_hass(hass)
+    with patch("custom_components.mycpd.MyCpd", FakeMyCpd):
+        assert await hass.config_entries.async_setup(e.entry_id)
+        await hass.async_block_till_done()
+    return e
+
+
+async def call(hass, svc, **data):
+    return await hass.services.async_call(DOMAIN, svc, data, blocking=True, return_response=True)
+
+
+async def test_config_flow(hass: HomeAssistant):
+    with patch("custom_components.mycpd.config_flow.find_client_id", return_value="0oa"), \
+         patch("custom_components.mycpd.config_flow.sign_in", side_effect=SignInError("Your RACGP username or password wasn't accepted.")) as si:
+        r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        r = await hass.config_entries.flow.async_configure(r["flow_id"], {"username": "u", "password": "bad"})
+        assert r["errors"] == {"base": "sign_in"} and "wasn't accepted" in r["description_placeholders"]["error"]
+        assert si.call_count == 1
+    with patch("custom_components.mycpd.config_flow.find_client_id", return_value="0oa"), \
+         patch("custom_components.mycpd.config_flow.sign_in", return_value={}), \
+         patch("custom_components.mycpd.MyCpd", FakeMyCpd):
+        r = await hass.config_entries.flow.async_configure(r["flow_id"], {"username": "u", "password": "good"})
+        assert r["step_id"] == "role"
+        r = await hass.config_entries.flow.async_configure(r["flow_id"], {"role": "SAVMO"})
+        assert r["type"] is FlowResultType.CREATE_ENTRY and r["options"] == {"role": "SAVMO"}
+        assert set(r["data"]) == {"username", "password"}
+
+
+async def test_read_and_rules(hass, entry):
+    assert "AVMO" in (await call(hass, "get_rules"))["rules"]
+    p = await call(hass, "progress")
+    assert p["state"] == "1 outstanding" and p["pdp_status"] == "In progress"
+    assert (await call(hass, "list_activities", title_contains="hypoxia"))["count"] == 1
+    c = await call(hass, "check_draft", title="Hypoxia lecture", date=D, ea_hours=1)
+    assert c["ok"] and any("duplicate" in w for w in c["warnings"])
+    assert "logName=" in (await call(hass, "quick_log_link", title="X", date=D, ea_hours=1))["link"]
+
+
+async def test_write_flow(hass, entry, tmp_path):
+    fake = entry.runtime_data.client
+    r = await call(hass, "quick_log", title="avmo: New thing", date=D, ea_hours=1)
+    assert r["saved"] and r["key"] == "k9" and r["title"] == "AVMO: New thing"
+    bad = await call(hass, "quick_log", title="Future", date="2999-01-01", ea_hours=1)
+    assert not bad["saved"]
+    u = await call(hass, "update_activity", key="k2", append_notes="Discussed with a colleague.")
+    assert u["saved"] and "colleague" in u["after"]["notes"] and fake.saved[-1][3] == "RAW2"
+    ev = Path(hass.config.media_dirs["local"]) / "cert.pdf"
+    ev.parent.mkdir(parents=True, exist_ok=True)
+    ev.write_bytes(b"%PDF cert")
+    a = await call(hass, "attach_files", key="k2", paths=["cert.pdf"])
+    assert a["attached"] and a["attachments_now"] == ["cert.pdf"]
+    with pytest.raises(HomeAssistantError):
+        await call(hass, "attach_files", key="k2", paths=["/etc/passwd"])
+    b = await call(hass, "attach_file", key="k2", name="tiny.png", base64="iVBORw0KGgo=")
+    assert b["attached"] and len(b["attachments_now"]) == 2
+    t = await call(hass, "attach_text_document", key="k2", title="Reflection", text="word " * 260)
+    assert t["words"] == 260 and fake.uploaded[-1][2].startswith(b"%PDF")
+    d = await call(hass, "delete_activity", key="k2", title="Wrong")
+    assert not d["deleted"]
+    assert (await call(hass, "delete_activity", key="k2", title="Hypoxia lecture"))["deleted"]
+    assert (await call(hass, "append_pdp", text="Reflection text"))["saved"]
+
+
+async def test_outputs(hass, entry):
+    s = await call(hass, "statement")
+    assert Path(s["file"]).read_bytes().startswith(b"%PDF") and "Media" in s["find_it"]
+    b = await call(hass, "backup_all", from_year=Y)
+    z = zipfile.ZipFile(Path(b["file"]))
+    assert z.testzip() is None and f"{Y}/activities.csv" in z.namelist()
+    lg = await call(hass, "avmo_logbook", layout="iam", family_name="Smith", given_names="Jo")
+    assert lg["made"] and lg["totals"]["EA"] == 2 and Path(lg["file"]).read_bytes().startswith(b"%PDF")
+    lg2 = await call(hass, "avmo_logbook", layout="ahs", name="Dr Jo Smith")
+    assert lg2["made"]
+    i = await call(hass, "iam_progress")
+    assert i["totals"]["total"] == 3 and any(x["key"] == "k2" for x in i["maybe_aviation_unprefixed"])
+
+
+async def test_tags_and_role(hass, entry):
+    pv = await call(hass, "tag_avmo")
+    assert pv["changes_nothing"] and pv["candidates"][0]["key"] == "k2"
+    ap = await call(hass, "tag_avmo", mode="apply", keys=["k2"])
+    assert ap["results"][0]["result"] == "done" and entry.runtime_data.client.acts["k2"]["title"] == "AVMO: Hypoxia lecture"
+    await call(hass, "set_role", role="MO")
+    assert entry.options["role"] == "MO"
+    assert "note" in await call(hass, "iam_progress")
+
+
+async def test_bad_password_pauses_sign_in(hass, entry):
+    fake = entry.runtime_data.client
+    fake.cache["fail"] = True
+    with pytest.raises(HomeAssistantError):
+        await call(hass, "list_activities")
+    n = fake.signins
+    with pytest.raises(HomeAssistantError, match="paused"):
+        await call(hass, "list_activities")
+    assert fake.signins == n
+    flows = hass.config_entries.flow.async_progress()
+    assert any(f["context"]["source"] == "reauth" for f in flows)
+
+
+async def test_descriptions_and_translations(hass, entry):
+    from homeassistant.helpers.service import async_get_all_descriptions
+    from homeassistant.helpers.translation import async_get_translations
+    desc = (await async_get_all_descriptions(hass))[DOMAIN]
+    assert len(desc) == 22 and desc["quick_log"]["fields"]["title"]["required"]
+    tr = await async_get_translations(hass, "en", "config", [DOMAIN])
+    assert any("Sign in to RACGP" in v for v in tr.values())

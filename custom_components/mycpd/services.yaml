@@ -1,0 +1,464 @@
+get_rules:
+  name: Get rules
+  description: The CPD rules and working method for this user. Read before drafting.
+  fields:
+    config_entry_id: &id001
+      name: Account
+      description: Only needed if more than one myCPD account is set up.
+      required: false
+      selector:
+        config_entry:
+          integration: mycpd
+set_role:
+  name: Set role
+  description: Saves the user's role (MO, AVMO, SAVMO or RAVMO). Nothing else about them is kept.
+  fields:
+    role:
+      name: Role
+      description: MO has no aviation credential.
+      required: true
+      selector:
+        select:
+          options:
+          - MO
+          - AVMO
+          - SAVMO
+          - RAVMO
+    config_entry_id: *id001
+version:
+  name: Version
+  description: Helper version, latest release, and whether RACGP sign-in works.
+  fields:
+    config_entry_id: *id001
+progress:
+  name: Progress
+  description: myCPD progress for a year against the minimums, PDP status and what's outstanding.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: &id002
+        number:
+          min: 2023
+          max: 2100
+          mode: box
+    config_entry_id: *id001
+list_activities:
+  name: List activities
+  description: Activities for a year, newest first, with keys, hours and types.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    title_contains:
+      name: Title contains
+      description: Optional filter.
+      required: false
+      selector: &id003
+        text: null
+    config_entry_id: *id001
+get_activity:
+  name: Get activity
+  description: 'One Quick Log entry in full: notes, PLR ticks and attachment names.'
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id003
+    config_entry_id: *id001
+check_draft:
+  name: Check draft
+  description: Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft.
+  fields:
+    title: &id005
+      name: Title
+      description: 'Activity title. Aviation entries start with ''AVMO: ''.'
+      required: true
+      selector: *id003
+    date: &id006
+      name: Date
+      description: YYYY-MM-DD (Brisbane time).
+      required: true
+      selector: &id012
+        text: null
+    ea_hours: &id007
+      name: EA hours
+      description: Educational activity hours, 0.5 h steps.
+      required: false
+      selector: &id004
+        number:
+          min: 0
+          max: 24
+          step: 0.5
+          mode: box
+    rp_hours: &id008
+      name: RP hours
+      description: Reviewing performance hours, 0.5 h steps.
+      required: false
+      selector: *id004
+    mo_hours: &id009
+      name: MO hours
+      description: Measuring outcomes hours, 0.5 h steps.
+      required: false
+      selector: *id004
+    program_levels: &id010
+      name: Program level requirements
+      description: CSP, HI and/or EP ticks.
+      required: false
+      selector: &id013
+        select:
+          options:
+          - CSP
+          - HI
+          - EP
+          multiple: true
+    notes: &id011
+      name: Notes
+      description: At most 1000 characters.
+      required: false
+      selector: &id014
+        text:
+          multiline: true
+    config_entry_id: *id001
+quick_log_link:
+  name: Quick Log link
+  description: A prefilled myCPD Quick Log link the user can tap to log it themselves.
+  fields:
+    title: *id005
+    date: *id006
+    ea_hours: *id007
+    rp_hours: *id008
+    mo_hours: *id009
+    program_levels: *id010
+    notes: *id011
+    config_entry_id: *id001
+quick_log:
+  name: Log CPD (Quick Log)
+  description: Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.
+  fields:
+    title: *id005
+    date: *id006
+    ea_hours: *id007
+    rp_hours: *id008
+    mo_hours: *id009
+    program_levels: *id010
+    notes: *id011
+    paths:
+      name: Evidence files
+      description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
+      required: false
+      selector: &id015
+        text:
+          multiple: true
+    config_entry_id: *id001
+update_activity:
+  name: Update activity
+  description: Changes a Quick Log entry after the user said yes. Fields left out keep their values.
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id003
+    title:
+      name: Title
+      description: 'Activity title. Aviation entries start with ''AVMO: ''.'
+      required: false
+      selector: *id003
+    date:
+      name: Date
+      description: YYYY-MM-DD (Brisbane time).
+      required: false
+      selector: *id012
+    ea_hours:
+      name: EA hours
+      description: Educational activity hours, 0.5 h steps.
+      required: false
+      selector: *id004
+    rp_hours:
+      name: RP hours
+      description: Reviewing performance hours, 0.5 h steps.
+      required: false
+      selector: *id004
+    mo_hours:
+      name: MO hours
+      description: Measuring outcomes hours, 0.5 h steps.
+      required: false
+      selector: *id004
+    program_levels:
+      name: Program level requirements
+      description: CSP, HI and/or EP ticks.
+      required: false
+      selector: *id013
+    notes:
+      name: Notes
+      description: At most 1000 characters.
+      required: false
+      selector: *id014
+    add_program_levels:
+      name: Add program levels
+      description: Ticks to add.
+      required: false
+      selector: *id013
+    append_notes:
+      name: Append notes
+      description: Text added below the notes.
+      required: false
+      selector: *id014
+    paths:
+      name: Evidence files
+      description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
+      required: false
+      selector: *id015
+    config_entry_id: *id001
+delete_activity:
+  name: Delete activity
+  description: Deletes a Quick Log entry after the user confirmed. The title must match exactly.
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id003
+    title:
+      name: Title
+      description: 'Activity title. Aviation entries start with ''AVMO: ''.'
+      required: true
+      selector: *id003
+    config_entry_id: *id001
+attach_files:
+  name: Attach files
+  description: Attaches files the user put in Home Assistant Media (or config/mycpd/evidence) to a Quick Log entry.
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id003
+    paths:
+      name: Evidence files
+      description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
+      required: true
+      selector: *id015
+    config_entry_id: *id001
+attach_file:
+  name: Attach small file
+  description: Attaches a small file from the chat, sent as base64 (under about 100 KB).
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id003
+    name:
+      name: File name
+      description: With extension, e.g. certificate.pdf.
+      required: true
+      selector: *id003
+    base64:
+      name: Base64
+      description: The file's contents.
+      required: true
+      selector: *id014
+    config_entry_id: *id001
+attach_text_document:
+  name: Attach text as PDF
+  description: Turns approved text (such as a reflection) into a PDF and attaches it.
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id003
+    title:
+      name: Title
+      description: Heading and file name.
+      required: true
+      selector: *id003
+    text:
+      name: Text
+      description: The approved text.
+      required: true
+      selector: *id014
+    config_entry_id: *id001
+get_pdp:
+  name: Get PDP
+  description: Reads the PDP for a year.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    config_entry_id: *id001
+append_pdp:
+  name: Add to PDP review
+  description: Adds text to the PDP's annual review and reflection after the user said yes.
+  fields:
+    text:
+      name: Text
+      description: Text to add.
+      required: true
+      selector: *id014
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    config_entry_id: *id001
+statement:
+  name: CPD statement
+  description: Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder).
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    config_entry_id: *id001
+backup_all:
+  name: Back up everything
+  description: Saves one ZIP of all myCPD activities, PDPs and statements from from_year to now, in Media (mycpd folder). Read-only.
+  fields:
+    from_year:
+      name: From year
+      description: Default 2023.
+      required: false
+      selector: *id002
+    statements:
+      name: Statements
+      description: Include statement PDFs (default yes).
+      required: false
+      selector: &id016
+        boolean: null
+    config_entry_id: *id001
+iam_progress:
+  name: IAM AVMO progress
+  description: AVMO CPD totals against the IAM minimums for the user's role. Aviation roles only.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    include_pdp:
+      name: Include PDP
+      description: Count the PDP entry.
+      required: false
+      selector: *id016
+    config_entry_id: *id001
+avmo_logbook:
+  name: AVMO logbook
+  description: Year-end AVMO coversheet, declaration and log PDF. Ask the details only now; they aren't saved. Aviation roles only.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    layout:
+      name: Layout
+      description: iam for Defence (IAM); ahs for Serco or Bupa.
+      required: true
+      selector:
+        select:
+          options:
+          - iam
+          - ahs
+    family_name:
+      name: Family name
+      description: For this document only; not saved.
+      required: false
+      selector: *id003
+    given_names:
+      name: Given names
+      description: For this document only; not saved.
+      required: false
+      selector: *id003
+    pmkeys:
+      name: PMKeyS
+      description: For this document only; not saved.
+      required: false
+      selector: *id003
+    rank:
+      name: Rank or title
+      description: For this document only; not saved.
+      required: false
+      selector: *id003
+    unit:
+      name: Unit
+      description: For this document only; not saved.
+      required: false
+      selector: *id003
+    name:
+      name: Name (AHS layout)
+      description: For this document only; not saved.
+      required: false
+      selector: *id003
+    descriptions:
+      name: Descriptions
+      description: Activity key to a short description.
+      required: false
+      selector:
+        object: null
+    include_pdp:
+      name: Include PDP
+      description: Count the PDP entry.
+      required: false
+      selector: *id016
+    signed_on:
+      name: Signed on
+      description: YYYY-MM-DD, optional.
+      required: false
+      selector: *id012
+    config_entry_id: *id001
+tag_avmo:
+  name: Mark as AVMO
+  description: 'Preview, then apply: adds ''AVMO: '' to Quick Log titles or tags other entries locally. Aviation roles only.'
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    mode:
+      name: Mode
+      description: preview changes nothing; apply needs keys the user confirmed.
+      required: false
+      selector: &id017
+        select:
+          options:
+          - preview
+          - apply
+    keys:
+      name: Keys
+      description: Activity keys.
+      required: false
+      selector: &id018
+        text:
+          multiple: true
+    config_entry_id: *id001
+untag_avmo:
+  name: Unmark AVMO
+  description: 'Preview, then apply: removes the AVMO prefix or local tag. Aviation roles only.'
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    mode:
+      name: Mode
+      description: preview changes nothing; apply needs keys.
+      required: false
+      selector: *id017
+    keys:
+      name: Keys
+      description: Activity keys.
+      required: false
+      selector: *id018
+    config_entry_id: *id001

@@ -1,0 +1,12 @@
+{
+  "domain": "mycpd",
+  "name": "myCPD helper (RACGP)",
+  "codeowners": ["@dmacwalter"],
+  "config_flow": true,
+  "documentation": "https://github.com/dmacwalter/mycpd-helper/blob/main/custom_components/README.md",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/dmacwalter/mycpd-helper/issues",
+  "requirements": [],
+  "version": "0.2.1"
+}

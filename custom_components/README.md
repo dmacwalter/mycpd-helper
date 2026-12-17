@@ -1,0 +1,27 @@
+# myCPD helper for Home Assistant
+
+The same CPD helper, running inside your own Home Assistant instead of Cloudflare. Use it when Claude (or another AI app) already reaches your Home Assistant, for example through [ha-mcp](https://github.com/homeassistant-ai/ha-mcp), and you don't want to use another connector slot.
+
+Not made or endorsed by RACGP. **Untested in a real Home Assistant so far**: please report problems as an issue.
+
+## Install
+
+1. In HACS: three-dot menu, **Custom repositories**, add `https://github.com/dmacwalter/mycpd-helper`, type **Integration**.
+2. Find **myCPD helper (RACGP)** in HACS, download it, and restart Home Assistant.
+3. **Settings, Devices & services, Add integration, myCPD helper**. Sign in with your RACGP username and password, then pick your role (MO, AVMO, SAVMO or RAVMO).
+   - The helper tries to sign in once. If RACGP says no, it tells you and never retries, so your account can't be locked.
+   - Change the role later under the integration's **Configure**.
+4. In Claude, say: "Use the mycpd actions in Home Assistant. Start by reading mycpd.get_rules." Then talk as usual: "Log 1 hour of EA for today's hypoxia lecture", "How's my CPD going?".
+
+## How it works
+
+- Every action is in the `mycpd` domain (`mycpd.progress`, `mycpd.check_draft`, `mycpd.quick_log` and so on) and hands its answer back when called with `return_response`. ha-mcp's call-service tool does that.
+- **Evidence**: small files from the chat go through `mycpd.attach_file`. For bigger ones (certificates, photos), upload them in Home Assistant (**Media, My media, Upload**), then ask Claude to attach them; it passes the file name to `mycpd.attach_files`. Only files in Media or the config folder's `mycpd/evidence` folder can be attached.
+- **Statements, logbooks and backups** are saved in **Media, My media, mycpd**. Download them from there.
+
+## Privacy
+
+- Your RACGP username and password stay in this Home Assistant and are only sent to RACGP.
+- Your CPD data goes only between Home Assistant and RACGP.
+- To get the myCPD query texts, the helper shows its RACGP access token to the maintainer's store, which checks it's a genuine RACGP sign-in and reads nothing else from it.
+- Your role is the only thing saved about you. Names and service numbers for year-end logbooks are used for that one document and not kept.
