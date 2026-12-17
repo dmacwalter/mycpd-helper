@@ -1,0 +1,30 @@
+name: Release
+# Publishes a GitHub release whenever the version in src/version.ts changes on
+# main, so installs (Deploy-button copies and HACS) pick it up. No manual step.
+on:
+  push:
+    branches: [main]
+    paths: ["src/version.ts", "custom_components/mycpd/manifest.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'dmacwalter/mycpd-helper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Read and check version
+        id: v
+        run: |
+          ts=$(grep -oP 'VERSION = "\K[^"]+' src/version.ts)
+          py=$(grep -oP 'VERSION = "\K[^"]+' custom_components/mycpd/const.py)
+          mf=$(grep -oP '"version": "\K[^"]+' custom_components/mycpd/manifest.json)
+          test "$ts" = "$py" && test "$ts" = "$mf" || { echo "::error::versions differ: $ts $py $mf"; exit 1; }
+          echo "tag=v$ts" >> "$GITHUB_OUTPUT"
+      - name: Publish if new
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ steps.v.outputs.tag }}" }
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG already released"; exit 0; fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
