@@ -79,7 +79,7 @@ export const TOOLS: Tool[] = [
     run: async (a, c) => {
       const p: Profile = { name: String(a.name).trim(), role: a.role as Role, employers: a.role === "none" ? [] : ((a.employers ?? []) as Employer[]) };
       await setProfile(c.kv, c.memberId, p);
-      return { saved: p, note: "Start a new chat for the tool list to update." };
+      return { saved: p, rules: rulesFor(p), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
     },
   },
   {
@@ -409,9 +409,13 @@ async function tagRun(a: any, c: Ctx, adding: boolean) {
   return { year: y, results };
 }
 
-export async function toolsFor(c: Ctx) {
-  const p = await getProfile(c.kv, c.memberId);
-  return TOOLS.filter((t) => !t.avmo || isAviation(p));
+// Every tool is always listed, so a profile change never needs a new chat.
+// AVMO tools explain themselves if the profile has no aviation role.
+export async function toolsFor(_c: Ctx) {
+  return TOOLS.map((t) => (t.avmo ? { ...t, description: `${t.description} For aviation medical officers only.`, run: async (a: any, c: Ctx) => {
+    if (!isAviation(await getProfile(c.kv, c.memberId))) return { note: "This is for aviation medical officers. The user's profile has no AVMO role; if they hold one, call set_profile first." };
+    return t.run(a, c);
+  } } : t));
 }
 
 export async function instructionsFor(c: Ctx) {
