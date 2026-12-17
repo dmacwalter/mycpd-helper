@@ -9,13 +9,14 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector, TextSelectorConfig, TextSelectorType
 
 from .auth import SignInError, find_client_id, sign_in
 from .const import CONF_ROLE, DOMAIN, ROLES
 
+ROLE_LABELS = {"MO": "MO (medical officer, no aviation credential)", "SAVMO": "SAVMO (senior AVMO)"}
 ROLE_SCHEMA = vol.Schema({vol.Required(CONF_ROLE, default="MO"): SelectSelector(SelectSelectorConfig(
-    options=ROLES, translation_key="role", mode=SelectSelectorMode.LIST))})
+    options=[SelectOptionDict(value=r, label=ROLE_LABELS.get(r, r)) for r in ROLES], mode=SelectSelectorMode.LIST))})
 
 
 async def _try_sign_in(hass, username: str, password: str) -> str | None:

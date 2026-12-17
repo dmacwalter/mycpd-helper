@@ -43,16 +43,6 @@
       }
     }
   },
-  "selector": {
-    "role": {
-      "options": {
-        "MO": "MO (medical officer, no aviation credential)",
-        "AVMO": "AVMO",
-        "SAVMO": "SAVMO (senior AVMO)",
-        "RAVMO": "RAVMO"
-      }
-    }
-  },
   "services": {
     "get_rules": {
       "name": "Get rules",
