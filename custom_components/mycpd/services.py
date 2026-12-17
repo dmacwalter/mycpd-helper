@@ -77,6 +77,7 @@ class Ctx:
         self.hass, self.entry = hass, entries[0]
         self.data = self.entry.runtime_data
         self.m = self.data.client
+        self.used_files: list[Path] = []
 
     @property
     def role(self) -> str:
@@ -239,6 +240,7 @@ async def _read_evidence(c: Ctx, paths: list[str]) -> list[tuple[str, str, bytes
             if f.stat().st_size > MAX_BYTES * 1.4:
                 raise HomeAssistantError(f"{f.name} is over 15 MB.")
             data, name = f.read_bytes(), f.name
+            c.used_files.append(f)
             if name.lower().endswith(".b64"):
                 try:
                     data = base64.b64decode(re.sub(rb"\s", b"", data), validate=False)
@@ -248,6 +250,20 @@ async def _read_evidence(c: Ctx, paths: list[str]) -> list[tuple[str, str, bytes
             out.append((name, TYPES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream"), data))
         return out
     return await c.hass.async_add_executor_job(load)
+
+
+async def _remove_used(c: Ctx) -> list[str]:
+    """Evidence isn't kept in Home Assistant once it's safely in myCPD."""
+    def rm() -> list[str]:
+        gone = []
+        for f in c.used_files:
+            try:
+                f.unlink()
+                gone.append(f.name)
+            except OSError:
+                pass
+        return gone
+    return await c.hass.async_add_executor_job(rm)
 
 
 async def _attach(c: Ctx, key: str, files: list[tuple[str, str, bytes]]) -> dict:
@@ -263,7 +279,10 @@ async def _attach(c: Ctx, key: str, files: list[tuple[str, str, bytes]]) -> dict
 
 
 async def attach_files(c: Ctx, call: ServiceCall) -> dict:
-    return await _attach(c, call.data["key"], await _read_evidence(c, call.data["paths"]))
+    res = await _attach(c, call.data["key"], await _read_evidence(c, call.data["paths"]))
+    if res.get("attached"):
+        res["removed_from_home_assistant"] = await _remove_used(c)
+    return res
 
 
 async def attach_file(c: Ctx, call: ServiceCall) -> dict:
@@ -298,9 +317,10 @@ async def quick_log(c: Ctx, call: ServiceCall) -> dict:
         return {"saved": False, "errors": [f"At most {MAX_ATTACHMENTS} files per entry."]}
     attachments = await c.m.upload(files)
     res = await c.m.save(d, None, attachments)
+    removed = await _remove_used(c)
     key = await c.m.real_key(d["date"], res["title"] or d["title"], {x["key"] for x in existing})
     out = {"saved": True, "key": key, "title": res["title"], "date": d["date"], "hours": check["total_hours"],
-           "evidence": [f[0] for f in files], "warnings": check["warnings"], "note": "Shows in the CPD statement within about 5 minutes."}
+           "evidence": [f[0] for f in files], "removed_from_home_assistant": removed, "warnings": check["warnings"], "note": "Shows in the CPD statement within about 5 minutes."}
     if not key:
         out["key_note"] = "Couldn't find the new entry's key yet; call mycpd.list_activities before attaching anything."
     return out
@@ -332,10 +352,12 @@ async def update_activity(c: Ctx, call: ServiceCall) -> dict:
         return {"saved": False, "errors": [f"At most {MAX_ATTACHMENTS} files per entry."]}
     attachments = cur["attachments"] + await c.m.upload(files)
     await c.m.save(after, cur["key"], attachments, cur["raw_date"] if same_date else None)
+    removed = await _remove_used(c)
     back = await c.m.get(cur["key"])
     return {"saved": True, "key": cur["key"], "before": before,
             "after": {"title": back["title"], "date": back["date"], "types": back["types"], "program_levels": back["program_levels"],
-                      "notes": back["notes"], "attachments": attachment_names(back)} if back else after, "warnings": check["warnings"]}
+                      "notes": back["notes"], "attachments": attachment_names(back)} if back else after,
+            "removed_from_home_assistant": removed, "warnings": check["warnings"]}
 
 
 async def delete_activity(c: Ctx, call: ServiceCall) -> dict:

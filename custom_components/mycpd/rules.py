@@ -18,7 +18,7 @@ LIKELY, POSSIBLE = _R["aviation_likely"], _R["aviation_possible"]
 
 HA_NOTES = """Using this helper in Home Assistant
 - The tools above are Home Assistant actions in the mycpd domain (mycpd.check_draft, mycpd.quick_log and so on). Call them with return_response. Where the rules name evidence_upload_link or attach_uploads, use mycpd.attach_files instead; attach_file is mycpd.attach_file.
-- Evidence: for a small file in the chat (under about 100 KB as base64), use mycpd.attach_file. For anything bigger, ask the user to upload it in Home Assistant (Media, My media, Upload; or the config folder's mycpd/evidence folder) and pass its path or file name to mycpd.attach_files. For a document you wrote with the user (such as a reflection), use mycpd.attach_text_document after their yes.
+- Evidence: for a small file in the chat (under about 100 KB as base64), use mycpd.attach_file. For anything bigger, ask the user to upload it in Home Assistant (Media, My media, Upload; or the config folder's mycpd/evidence folder) and pass its path or file name to mycpd.attach_files. Attached files are deleted from Home Assistant once they're in myCPD. For a document you wrote with the user (such as a reflection), use mycpd.attach_text_document after their yes.
 - Statements, logbooks and backups are saved in Home Assistant (Media, My media, the mycpd folder, or the config folder's mycpd/files). Tell the user where; they download from there. Nothing is sent anywhere else."""
 
 RACGP_MIN = {"total": 50, "EA": 12.5, "RP": 5, "MO": 5, "RP_MO": 25}

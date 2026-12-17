@@ -56,6 +56,21 @@ Marketplace needs a free GitHub account connected (a one-time sign-in on GitHub'
 
 Full steps and how evidence files work: [Home Assistant install](custom_components/README.md).
 
+### After installing: make Claude use it every time (optional)
+
+Ask Claude once to make a skill, so every chat (and Claude Duet) uses the
+helper for CPD without you naming it. Paste the line for your option:
+
+- **Cloudflare:** "Make me a skill called log-cpd: whenever I talk about RACGP
+  CPD, use my CPD helper connector and follow its rules."
+- **Home Assistant:** "Make me a skill called log-cpd: whenever I talk about
+  RACGP CPD, use the mycpd actions in Home Assistant with return_response,
+  starting with mycpd.get_rules, and follow those rules."
+
+Claude shows the skill on a card; tap **Save**. Skills come with your Claude
+account settings (Settings, Capabilities); if you can't save one, say the line
+at the start of a chat instead.
+
 > Test build, shared between colleagues. Not made or endorsed by RACGP.
 
 ---

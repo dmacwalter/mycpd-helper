@@ -134,7 +134,7 @@ async def test_write_flow(hass, entry, tmp_path):
     ev.parent.mkdir(parents=True, exist_ok=True)
     ev.write_bytes(b"%PDF cert")
     a = await call(hass, "attach_files", key="k2", paths=["cert.pdf"])
-    assert a["attached"] and a["attachments_now"] == ["cert.pdf"]
+    assert a["attached"] and a["attachments_now"] == ["cert.pdf"] and not ev.exists()
     with pytest.raises(HomeAssistantError):
         await call(hass, "attach_files", key="k2", paths=["/etc/passwd"])
     b = await call(hass, "attach_file", key="k2", name="tiny.png", base64="iVBORw0KGgo=")

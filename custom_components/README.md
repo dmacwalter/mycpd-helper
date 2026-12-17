@@ -18,7 +18,7 @@ You need a free GitHub account ([github.com/signup](https://github.com/signup)) 
 ## How it works
 
 - Every action is in the `mycpd` domain (`mycpd.progress`, `mycpd.check_draft`, `mycpd.quick_log` and so on) and hands its answer back when called with `return_response`. ha-mcp's call-service tool does that.
-- **Evidence**: small files from the chat go through `mycpd.attach_file`. For bigger ones (certificates, photos), upload them in Home Assistant (**Media, My media, Upload**), then ask Claude to attach them; it passes the file name to `mycpd.attach_files`. Only files in Media or the config folder's `mycpd/evidence` folder can be attached.
+- **Evidence**: small files from the chat go through `mycpd.attach_file`. For bigger ones (certificates, photos), upload them in Home Assistant (**Media, My media, Upload**), then ask Claude to attach them; it passes the file name to `mycpd.attach_files`. Only files in Media or the config folder's `mycpd/evidence` folder can be attached. Once a file is safely in myCPD it's deleted from Home Assistant.
 - **Statements, logbooks and backups** are saved in **Media, My media, mycpd**. Download them from there.
 
 ## Privacy
