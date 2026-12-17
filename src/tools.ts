@@ -7,7 +7,7 @@ import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
   iamMinimums, RACGP_MIN, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
-  type Profile, type Role, type Employer, type Draft,
+  type Profile, type Role, type Draft,
 } from "./rules";
 import { getProfile, setProfile, getTags, setTags, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
 import { textPdf, wordCount } from "./pdf";
@@ -63,21 +63,17 @@ const normaliseTitle = (t: string) => (hasAvmoPrefix(t) ? withAvmoPrefix(t) : t.
 export const TOOLS: Tool[] = [
   // ---------- profile and rules ----------
   {
-    name: "get_profile", description: "The user's name for forms, aviation role (none, AVMO, SAVMO, RAVMO) and AVMO employers.",
+    name: "get_profile", description: "The user's role: MO, AVMO, SAVMO or RAVMO. Nothing else about them is kept.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
     run: async (_a, c) => (await getProfile(c.kv, c.memberId)) ?? { note: "No profile yet. Ask the three setup questions and call set_profile." },
   },
   {
     name: "set_profile",
-    description: "Saves the user's profile: name for forms; aviation role (none if they don't hold ADF aviation medical officer credentials); employers in an AVMO role (any of Defence, Bupa, Serco; empty if none). Changes which tools and rules apply.",
-    inputSchema: obj({
-      name: { type: "string" },
-      role: { type: "string", enum: ["none", "AVMO", "SAVMO", "RAVMO"] },
-      employers: { type: "array", items: { type: "string", enum: ["Defence", "Bupa", "Serco"] } },
-    }, ["name", "role"]),
+    description: "Saves the user's role: MO (medical officer, no aviation credential), AVMO, SAVMO or RAVMO. This is all that's kept; it decides which rules and minimums apply.",
+    inputSchema: obj({ role: { type: "string", enum: ["MO", "AVMO", "SAVMO", "RAVMO"] } }, ["role"]),
     annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
     run: async (a, c) => {
-      const p: Profile = { name: String(a.name).trim(), role: a.role as Role, employers: a.role === "none" ? [] : ((a.employers ?? []) as Employer[]) };
+      const p: Profile = { role: a.role as Role };
       await setProfile(c.kv, c.memberId, p);
       return { saved: p, rules: rulesFor(p), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
     },
@@ -464,7 +460,7 @@ export async function toolsFor(_c: Ctx) {
 export async function instructionsFor(c: Ctx) {
   const p = await getProfile(c.kv, c.memberId);
   const intro = "CPD helper: logs and manages the user's RACGP myCPD. Follow these rules.";
-  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask the three setup questions (name for forms; whether they hold ADF aviation medical officer credentials and which: AVMO, SAVMO, RAVMO or none; if yes, who employs or contracts them in an AVMO role: Defence, Bupa, Serco or none) and call set_profile.";
+  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? Then call set_profile. Don't ask for their name or employer now.";
   return `${intro}${setup}\n\n${rulesFor(p)}`;
 }
 

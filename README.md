@@ -22,8 +22,9 @@ Kept in your Cloudflare account:
 
 - your RACGP password, encrypted so that only your Claude connection can unlock
   it, and only ever sent to RACGP's sign-in;
-- your profile (name for forms, aviation role, employers) and, for AVMOs, which
-  entries you've marked as aviation-related;
+- your role (MO, AVMO, SAVMO or RAVMO) and, for AVMOs, which entries you've
+  marked as aviation-related. Your name and employer are asked only when you
+  make year-end reports, and are never saved;
 - files for up to an hour: evidence on its way to myCPD, and statements waiting
   to be downloaded.
 

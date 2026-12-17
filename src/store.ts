@@ -7,7 +7,12 @@ import type { Profile } from "./rules";
 const rand = (n = 18) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export async function getProfile(kv: KVNamespace, member: string): Promise<Profile | null> {
-  return (await kv.get(`profile:${member}`, "json")) as Profile | null;
+  const raw = (await kv.get(`profile:${member}`, "json")) as any;
+  if (!raw) return null;
+  const p: Profile = { role: raw.role === "none" ? "MO" : raw.role };
+  // Older builds also kept name and employers: drop them.
+  if (Object.keys(raw).length > 1 || raw.role === "none") await setProfile(kv, member, p);
+  return p;
 }
 export async function setProfile(kv: KVNamespace, member: string, p: Profile) {
   await kv.put(`profile:${member}`, JSON.stringify(p));

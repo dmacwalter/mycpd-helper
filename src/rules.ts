@@ -5,10 +5,12 @@
 
 export const RULES_VERSION = "2026.12.18";
 
-export type Role = "none" | "AVMO" | "SAVMO" | "RAVMO";
-export type Employer = "Defence" | "Bupa" | "Serco";
-export interface Profile { name: string; role: Role; employers: Employer[] }
-export const isAviation = (p?: Profile | null) => !!p && p.role !== "none";
+// The only thing kept about the user: their role. MO = medical officer with no
+// aviation credential. Name and employer are asked only when making year-end
+// reports and are never stored.
+export type Role = "MO" | "AVMO" | "SAVMO" | "RAVMO";
+export interface Profile { role: Role }
+export const isAviation = (p?: { role?: string } | null) => !!p && ["AVMO", "SAVMO", "RAVMO"].includes(String(p.role));
 
 export const RACGP_RULES = `RACGP myCPD rules (everyone)
 
@@ -37,6 +39,7 @@ export const AVMO_RULES = `AVMO add-on (aviation medical officers)
 - IAM categories are narrower than RACGP's. A conference or case discussion is EA, not MO, unless there is a genuine audit, QA or data element. Say which IAM category each AVMO draft falls under and whether it matches the myCPD type.
 - Anything claimed as RP needs a professional reflection of at least 250 words, de-identified and unclassified. The notes field can't hold it: write it with the user, count the words, show it, and after their yes attach it with attach_text_document. Base it only on what they said; ask for more rather than pad.
 - For MO, ask what audit, peer review or data evidence they hold.
+- Year-end logbooks and declarations: only then ask the name to print and who the user submits to (Defence, Bupa or Serco). Say plainly that this is only for that report and isn't saved or tracked.
 - Submissions are due 31 January for the previous year. Never send evidence with a submission. Leave PMKeyS, unit and signature for the user.`;
 
 export const rulesFor = (p?: Profile | null) => (isAviation(p) ? `${RACGP_RULES}\n\n${AVMO_RULES}` : RACGP_RULES);
