@@ -1,16 +1,35 @@
 # CPD helper
 
-Log and manage your RACGP myCPD by talking to Claude. It runs on your own free
-Cloudflare account: your RACGP sign-in and your data stay with you.
+**Log your RACGP CPD by talking to Claude.**
 
-> Test build for colleagues. Claude can read your progress and activities,
-> check drafts against the rules, log and fix Quick Log entries, attach
-> evidence, add to your PDP and fetch your statement. It always shows you a
-> draft and waits for your yes before changing anything in myCPD.
+Tell Claude what you did, or drop in a certificate. It writes the entry,
+checks it against the RACGP rules, shows it to you, and saves it to myCPD
+when you say yes.
+
+## What you can say
+
+- "Log yesterday's 1 h practice meeting on asthma updates."
+- *(attach a certificate)* "Log this course and attach the certificate."
+- "Where am I up to for 2026? What's missing?"
+- "Fix the date on my diabetes audit entry."
+- "Add a paragraph to my PDP reflection."
+- "Download my CPD statement."
+- "Back up all my CPD."
+- AVMOs: "How am I going against the IAM minimums?" and "Make my 2026 AVMO logbook for Bupa."
+
+## Good to know
+
+- **Nothing changes without your yes.** Claude always shows you the draft first.
+- **Private.** It runs in your own free Cloudflare account. Your password and
+  CPD go only between Claude, your helper and RACGP.
+- **Free.** You need free Cloudflare and GitHub accounts and a Claude account.
+- **15 minutes to set up.** Tap the button, then follow [INSTALL.md](INSTALL.md).
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)
 
-See [INSTALL.md](INSTALL.md) for the steps.
+> Test build, shared between colleagues. Not made or endorsed by RACGP.
+
+---
 
 ## Other AI apps (untested)
 
