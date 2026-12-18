@@ -34,6 +34,16 @@ There are two ways to install it. Pick **one**. Most people want option 1.
    - Claude: [claude.ai](https://claude.ai)
    - Cloudflare: [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up)
    - GitHub: [github.com/signup](https://github.com/signup)
+
+   **Quickest:** on each sign-up page choose **Continue with Google** or
+   **Continue with Apple**. All three accept both, so there are no new
+   passwords. Your Google or Apple account then lists all three in one place
+   (Google: [myaccount.google.com/connections](https://myaccount.google.com/connections);
+   Apple: Settings, your name, Sign-In & Security, Sign in with Apple), so you
+   can see them and stop them later. Stopping that sign-in doesn't delete the
+   accounts; delete them in each service if you want them gone.
+   With Apple, choose **Share My Email** rather than Hide My Email: Cloudflare
+   can't recover an account made with a hidden email.
 2. **Tap the button below** and follow [INSTALL.md](INSTALL.md).
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)
