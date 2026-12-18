@@ -48,7 +48,8 @@ class FakeMyCpd:
         return {k: {"description": self.acts[k]["notes"], "program_levels": [], "attachments": []} for k in keys}
 
     async def requirements(self, year):
-        return {"cycle": str(year), "requirements": [{"category_group_requirements": [{"category_group_code": "G", "description": "Total", "hours": 4, "minimum": 50, "completed": False}]}]}
+        return {"cycle": str(year), "requirements": [{"category_group_requirements": [{"category_group_code": "G", "description": "Total", "hours": 4, "minimum": 50, "completed": False},
+                                                                                {"category_group_code": "ALS2", "description": "Advanced Life Support 2", "hours": 0, "minimum": 1, "completed": False}]}]}
 
     async def pdp(self, year):
         return {"pdp_status": "In progress", "pdp_type": "template", "annual_review_and_reflection": "", "attachments": []}
@@ -116,6 +117,7 @@ async def test_read_and_rules(hass, entry):
     assert "AVMO" in (await call(hass, "get_rules"))["rules"]
     p = await call(hass, "progress")
     assert p["state"] == "1 outstanding" and p["pdp_status"] == "In progress"
+    assert p["outstanding"] == ["Total"] and p["optional"] == ["Advanced Life Support 2"]
     assert (await call(hass, "list_activities", title_contains="hypoxia"))["count"] == 1
     c = await call(hass, "check_draft", title="Hypoxia lecture", date=D, ea_hours=1)
     assert c["ok"] and any("duplicate" in w for w in c["warnings"])

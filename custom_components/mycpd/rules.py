@@ -21,6 +21,16 @@ HA_NOTES = """Using this helper in Home Assistant
 - Evidence: for a small file in the chat (under about 100 KB as base64), use mycpd.attach_file. For anything bigger, ask the user to upload it in Home Assistant (Media, My media, Upload; or the config folder's mycpd/evidence folder) and pass its path or file name to mycpd.attach_files. Attached files are deleted from Home Assistant once they're in myCPD. For a document you wrote with the user (such as a reflection), use mycpd.attach_text_document after their yes.
 - Statements, logbooks and backups are saved in Home Assistant (Media, My media, the mycpd folder, or the config folder's mycpd/files). Tell the user where; they download from there. Nothing is sent anywhere else."""
 
+# Requirements myCPD may show that GPs don't need: listed as optional, never as
+# outstanding. Same pattern as rules.ts.
+_OPTIONAL_RE = re.compile(r"advanced\s+life\s+support\s*(2|ii)\b|\bals\s*-?\s*(2|ii)\b", re.I)
+OPTIONAL_NOTE = "Optional for GPs: not needed to meet the RACGP requirements, so not counted as outstanding."
+
+
+def is_optional_requirement(code: str | None, name: str | None) -> bool:
+    return bool(_OPTIONAL_RE.search(str(name or "")) or _OPTIONAL_RE.search(str(code or "")))
+
+
 RACGP_MIN = {"total": 50, "EA": 12.5, "RP": 5, "MO": 5, "RP_MO": 25}
 
 

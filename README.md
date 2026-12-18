@@ -14,7 +14,7 @@ when you say yes.
 - "Fix the date on my diabetes audit entry."
 - "Add a paragraph to my PDP reflection."
 - "Download my CPD statement."
-- "Back up all my CPD."
+- "Back up all my CPD." (do this before you first change anything)
 - AVMOs: "How am I going against the IAM minimums?" and "Make my 2026 AVMO logbook for Bupa."
 
 ## Good to know
@@ -69,6 +69,19 @@ Marketplace needs a free GitHub account connected (a one-time sign-in on GitHub'
 4. In your AI app: "Use the mycpd actions in Home Assistant, starting with mycpd.get_rules."
 
 Full steps and how evidence files work: [Home Assistant install](custom_components/README.md).
+
+### Before you start: back up this year's CPD
+
+The first time you use the helper, before you log or change anything, say
+**"Back up this year's CPD"** (or "Back up all my CPD"). Claude gives you a ZIP
+of your activities, notes, PDP and statement. Keep it somewhere safe, such as
+your email or cloud storage. Claude will offer this anyway the first time.
+
+### Easiest: one prompt that does it all (works on the free plan)
+
+[PROMPT.md](PROMPT.md) has one block of text to paste into a new Claude chat.
+Claude then walks you through setup step by step, backs up your CPD and helps
+you log activities.
 
 ### After installing: make Claude use it every time (optional)
 

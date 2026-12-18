@@ -16,6 +16,7 @@ You need a free GitHub account ([github.com/signup](https://github.com/signup)) 
    - The helper tries to sign in once. If RACGP says no, it tells you and never retries, so your account can't be locked.
    - Change the role later under the integration's **Configure**.
 4. In your AI app, say: "Use the mycpd actions in Home Assistant. Start by reading mycpd.get_rules." Then talk as usual: "Log 1 hour of EA for today's hypoxia lecture", "How's my CPD going?".
+5. Before you log or change anything for the first time, say "Back up this year's CPD" (`mycpd.backup_all`) and download the ZIP from **Media, My media, mycpd**.
 
 ## How it works
 

@@ -7,6 +7,7 @@ import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
   iamMinimums, RACGP_MIN, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
+  isOptionalRequirement, OPTIONAL_NOTE,
   type Profile, type Role, type Draft,
 } from "./rules";
 import { getProfile, setProfile, getTags, setTags, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
@@ -112,15 +113,21 @@ export const TOOLS: Tool[] = [
       const y = Number(a.year) || thisYear();
       const m = await api(c);
       const sum: any = await m.requirements(y);
-      const groups: any[] = [], outstanding: string[] = [];
+      const groups: any[] = [], outstanding: string[] = [], optional: string[] = [];
       for (const req of sum.requirements ?? []) for (const g of req.category_group_requirements ?? []) {
-        groups.push({ code: g.category_group_code, name: g.description, hours: g.hours, minimum: g.minimum, completed: g.completed,
-          parts: (g.category_requirements ?? []).map((x: any) => ({ code: x.category_code, name: x.description, hours: x.hours, minimum: x.minimum, completed: x.completed })) });
-        if (!g.completed) outstanding.push(g.description || g.category_group_code);
+        const opt = isOptionalRequirement(g.category_group_code, g.description);
+        const parts = (g.category_requirements ?? []).map((x: any) => {
+          const o = isOptionalRequirement(x.category_code, x.description);
+          if (o && !opt) optional.push(x.description || x.category_code);
+          return { code: x.category_code, name: x.description, hours: x.hours, minimum: x.minimum, completed: x.completed, ...(o ? { optional: true } : {}) };
+        });
+        groups.push({ code: g.category_group_code, name: g.description, hours: g.hours, minimum: g.minimum, completed: g.completed, ...(opt ? { optional: true } : {}), parts });
+        if (opt) optional.push(g.description || g.category_group_code);
+        else if (!g.completed) outstanding.push(g.description || g.category_group_code);
       }
       let pdp_status: string | null = null;
       try { pdp_status = (await m.pdp(y))?.pdp_status ?? null; } catch { /* left unknown */ }
-      return { year: y, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, pdp_status, minimums: RACGP_MIN, groups };
+      return { year: y, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, ...(optional.length ? { optional, optional_note: OPTIONAL_NOTE } : {}), pdp_status, minimums: RACGP_MIN, groups };
     },
   },
   {
