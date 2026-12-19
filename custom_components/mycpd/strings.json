@@ -94,7 +94,7 @@
     },
     "list_activities": {
       "name": "List activities",
-      "description": "Activities for a year, newest first, with keys, hours and types.",
+      "description": "Activities for a year, newest first, with keys, hours and types. Optional title filter, since date and limit.",
       "fields": {
         "year": {
           "name": "Year",
@@ -103,6 +103,14 @@
         "title_contains": {
           "name": "Title contains",
           "description": "Optional filter."
+        },
+        "since": {
+          "name": "Since",
+          "description": "Optional: only activities on or after this date (YYYY-MM-DD)."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Optional: only the newest N. The count still covers every match."
         },
         "config_entry_id": {
           "name": "Account",

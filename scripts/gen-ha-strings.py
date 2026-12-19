@@ -5,7 +5,7 @@ T = {"text": {"text": None}, "multi": {"text": {"multiline": True}}, "num": {"nu
      "year": {"number": {"min": 2023, "max": 2100, "mode": "box"}}, "bool": {"boolean": None}, "obj": {"object": None},
      "date": {"text": None}, "plr": {"select": {"options": ["CSP", "HI", "EP"], "multiple": True}},
      "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}},
-     "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "ahs"]}}, "keys": {"text": {"multiple": True}}}
+     "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "ahs"]}}, "keys": {"text": {"multiple": True}}, "count": {"number": {"min": 1, "max": 500, "mode": "box"}}}
 F = {
  "key": ("Activity key", "The activity's key, from list_activities.", "text", True),
  "year": ("Year", "CPD year; default this year.", "year", False),
@@ -29,7 +29,9 @@ S = {
  "set_role": ("Set role", "Saves the user's role (MO, AVMO, SAVMO or RAVMO). Nothing else about them is kept.", {"role": x("Role", "MO has no aviation credential.", "role", True)}),
  "version": ("Version", "Helper version, latest release, and whether RACGP sign-in works.", {}),
  "progress": ("Progress", "myCPD progress for a year against the minimums, PDP status and what's outstanding.", {"year": f("year")}),
- "list_activities": ("List activities", "Activities for a year, newest first, with keys, hours and types.", {"year": f("year"), "title_contains": x("Title contains", "Optional filter.", "text")}),
+ "list_activities": ("List activities", "Activities for a year, newest first, with keys, hours and types. Optional title filter, since date and limit.", {"year": f("year"), "title_contains": x("Title contains", "Optional filter.", "text"),
+    "since": x("Since", "Optional: only activities on or after this date (YYYY-MM-DD).", "date"),
+    "limit": x("Limit", "Optional: only the newest N. The count still covers every match.", "count")}),
  "get_activity": ("Get activity", "One Quick Log entry in full: notes, PLR ticks and attachment names.", {"key": f("key")}),
  "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft.", DRAFT),
  "quick_log_link": ("Quick Log link", "A prefilled myCPD Quick Log link the user can tap to log it themselves.", DRAFT),

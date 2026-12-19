@@ -193,3 +193,27 @@ async def test_descriptions_and_translations(hass, entry):
     assert len(desc) == 22 and desc["quick_log"]["fields"]["title"]["required"]
     tr = await async_get_translations(hass, "en", "config", [DOMAIN])
     assert any("Sign in to RACGP" in v for v in tr.values())
+
+
+async def test_list_activities_shorter_but_same(hass, entry):
+    full = await call(hass, "list_activities")
+    assert full["count"] == 2 and "more" not in full
+    # Same activities and values as before; only the empty provider field is left out.
+    fake = entry.runtime_data.client
+    raw = {a["key"]: {k: v for k, v in a.items() if k not in ("notes", "program_levels", "attachments", "raw_date")} for a in fake.acts.values()}
+    assert len(full["activities"]) == len(raw)
+    for a in full["activities"]:
+        assert "provider" not in a and {**a, "provider": None} == raw[a["key"]]
+    lim = await call(hass, "list_activities", limit=1)
+    assert len(lim["activities"]) == 1 and lim["count"] == 2 and lim["more"] == 1
+    assert (await call(hass, "list_activities", since="2000-01-01"))["count"] == 2
+    assert (await call(hass, "list_activities", since="2999-01-01"))["count"] == 0
+
+
+async def test_what_goes_to_racgp_is_unchanged(hass, entry):
+    fake = entry.runtime_data.client
+    await call(hass, "list_activities", limit=1, since="2000-01-01")
+    r = await call(hass, "quick_log", title="Diabetes audit", date=D, rp_hours=1.5, mo_hours=2, program_levels=["HI"], notes="Audited 40 records. “Quotes”, émigré.")
+    assert r["saved"]
+    assert fake.saved[-1] == ({"title": "Diabetes audit", "date": D, "ea_hours": 0.0, "rp_hours": 1.5, "mo_hours": 2.0, "program_levels": ["HI"],
+                               "notes": "Audited 40 records. “Quotes”, émigré."}, None, [], None)

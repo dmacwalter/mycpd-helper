@@ -206,7 +206,16 @@ async def list_activities(c: Ctx, call: ServiceCall) -> dict:
     if call.data.get("title_contains"):
         want = call.data["title_contains"].lower()
         acts = [a for a in acts if want in (a["title"] or "").lower()]
-    return {"year": y, "count": len(acts), "activities": acts}
+    if call.data.get("since"):
+        acts = [a for a in acts if str(a["date"]) >= str(call.data["since"])]
+    count, limit = len(acts), call.data.get("limit") or 0
+    if limit and count > limit:
+        acts = acts[:limit]
+    # Fields with no value (such as provider on your own entries) are left out: they only cost tokens.
+    out = {"year": y, "count": count, "activities": [{k: v for k, v in a.items() if v is not None} for a in acts]}
+    if len(acts) < count:
+        out["more"] = count - len(acts)
+    return out
 
 
 async def get_activity(c: Ctx, call: ServiceCall) -> dict:
@@ -628,7 +637,7 @@ SERVICES: dict[str, tuple[Callable, dict, bool]] = {
     "set_role": (set_role, {vol.Required("role"): vol.In(ROLES)}, False),
     "version": (version, {}, False),
     "progress": (progress, {YEAR: vol.Coerce(int)}, False),
-    "list_activities": (list_activities, {YEAR: vol.Coerce(int), vol.Optional("title_contains"): cv.string}, False),
+    "list_activities": (list_activities, {YEAR: vol.Coerce(int), vol.Optional("title_contains"): cv.string, vol.Optional("since"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"), vol.Optional("limit"): vol.All(vol.Coerce(int), vol.Range(min=1))}, False),
     "get_activity": (get_activity, KEY, False),
     "check_draft": (check_draft_svc, DRAFT, False),
     "quick_log_link": (quick_log_link_svc, DRAFT, False),

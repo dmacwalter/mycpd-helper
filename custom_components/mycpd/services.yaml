@@ -46,7 +46,7 @@ progress:
     config_entry_id: *id001
 list_activities:
   name: List activities
-  description: Activities for a year, newest first, with keys, hours and types.
+  description: Activities for a year, newest first, with keys, hours and types. Optional title filter, since date and limit.
   fields:
     year:
       name: Year
@@ -59,6 +59,21 @@ list_activities:
       required: false
       selector: &id003
         text: null
+    since:
+      name: Since
+      description: 'Optional: only activities on or after this date (YYYY-MM-DD).'
+      required: false
+      selector: &id004
+        text: null
+    limit:
+      name: Limit
+      description: 'Optional: only the newest N. The count still covers every match.'
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
     config_entry_id: *id001
 get_activity:
   name: Get activity
@@ -74,38 +89,37 @@ check_draft:
   name: Check draft
   description: Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft.
   fields:
-    title: &id005
+    title: &id006
       name: Title
       description: 'Activity title. Aviation entries start with ''AVMO: ''.'
       required: true
       selector: *id003
-    date: &id006
+    date: &id007
       name: Date
       description: YYYY-MM-DD (Brisbane time).
       required: true
-      selector: &id012
-        text: null
-    ea_hours: &id007
+      selector: *id004
+    ea_hours: &id008
       name: EA hours
       description: Educational activity hours, 0.5 h steps.
       required: false
-      selector: &id004
+      selector: &id005
         number:
           min: 0
           max: 24
           step: 0.5
           mode: box
-    rp_hours: &id008
+    rp_hours: &id009
       name: RP hours
       description: Reviewing performance hours, 0.5 h steps.
       required: false
-      selector: *id004
-    mo_hours: &id009
+      selector: *id005
+    mo_hours: &id010
       name: MO hours
       description: Measuring outcomes hours, 0.5 h steps.
       required: false
-      selector: *id004
-    program_levels: &id010
+      selector: *id005
+    program_levels: &id011
       name: Program level requirements
       description: CSP, HI and/or EP ticks.
       required: false
@@ -116,7 +130,7 @@ check_draft:
           - HI
           - EP
           multiple: true
-    notes: &id011
+    notes: &id012
       name: Notes
       description: At most 1000 characters.
       required: false
@@ -128,25 +142,25 @@ quick_log_link:
   name: Quick Log link
   description: A prefilled myCPD Quick Log link the user can tap to log it themselves.
   fields:
-    title: *id005
-    date: *id006
-    ea_hours: *id007
-    rp_hours: *id008
-    mo_hours: *id009
-    program_levels: *id010
-    notes: *id011
+    title: *id006
+    date: *id007
+    ea_hours: *id008
+    rp_hours: *id009
+    mo_hours: *id010
+    program_levels: *id011
+    notes: *id012
     config_entry_id: *id001
 quick_log:
   name: Log CPD (Quick Log)
   description: Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.
   fields:
-    title: *id005
-    date: *id006
-    ea_hours: *id007
-    rp_hours: *id008
-    mo_hours: *id009
-    program_levels: *id010
-    notes: *id011
+    title: *id006
+    date: *id007
+    ea_hours: *id008
+    rp_hours: *id009
+    mo_hours: *id010
+    program_levels: *id011
+    notes: *id012
     paths:
       name: Evidence files
       description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
@@ -173,22 +187,22 @@ update_activity:
       name: Date
       description: YYYY-MM-DD (Brisbane time).
       required: false
-      selector: *id012
+      selector: *id004
     ea_hours:
       name: EA hours
       description: Educational activity hours, 0.5 h steps.
       required: false
-      selector: *id004
+      selector: *id005
     rp_hours:
       name: RP hours
       description: Reviewing performance hours, 0.5 h steps.
       required: false
-      selector: *id004
+      selector: *id005
     mo_hours:
       name: MO hours
       description: Measuring outcomes hours, 0.5 h steps.
       required: false
-      selector: *id004
+      selector: *id005
     program_levels:
       name: Program level requirements
       description: CSP, HI and/or EP ticks.
@@ -414,7 +428,7 @@ avmo_logbook:
       name: Signed on
       description: YYYY-MM-DD, optional.
       required: false
-      selector: *id012
+      selector: *id004
     config_entry_id: *id001
 tag_avmo:
   name: Mark as AVMO
