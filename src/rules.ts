@@ -3,7 +3,7 @@
 // functions; judgement calls (type split, PLR fit, wording) are left to Claude,
 // guided by RULES_TEXT. Checked against RACGP CPD guidance on 29 Oct 2026.
 
-export const RULES_VERSION = "2026.12.18";
+export const RULES_VERSION = "2026.12.19";
 
 // The only thing kept about the user: their role. MO = medical officer with no
 // aviation credential. Name and employer are asked only when making year-end
@@ -20,6 +20,7 @@ export const RACGP_RULES = `RACGP myCPD rules (everyone)
 - Program-level requirements (PLRs): at least one activity each CPD year in each of Culturally Safe Practice (CSP; focus Aboriginal and Torres Strait Islander health, can extend to other cultures), Health Inequities (HI; avoidable differences in health opportunities or outcomes between groups, e.g. access, rural and remote, socioeconomic, disability, occupational groups) and Professionalism and Ethical Practice (EP; ethics, consent, confidentiality, fitness-to-work decisions, conflicts of interest, supervision, regulation). Tick only where the activity genuinely engages the area, and say so in the notes. When one plausibly applies, ask rather than guess.
 - PDP: required each year, completed in myCPD; up to 5 h RP. myCPD records it as its own entry: never Quick Log a PDP.
 - CPR: once per triennium (2026 to 2028), hands-on (HLTAID009 or an ARC-guideline BLS/ALS course with CPR; online-only does not count). Counts as EA. Shown in myCPD as the BLS requirement.
+- Advanced Life Support 2 (ALS2): optional for GPs, not a RACGP requirement. progress lists it under optional, never as outstanding. Don't tell the user they need it; mention it only if they ask or it suits their work (for example rural generalist or emergency roles).
 - Never Quick Log activities done through RACGP or its accredited providers, or found via myCPD Browse: they arrive by themselves (kind PROV_ACT). Logging them again duplicates them.
 - Activities go in the calendar year they happened. The previous year can be logged until 28 February.
 - Audit readiness: specific titles (topic, organisation or presenter), notes that justify the type and hours with real reflection, and evidence (certificates, attendance) uploaded where possible and kept for 3 years.
@@ -28,7 +29,8 @@ How to work with the user
 - Draft every entry first: title, date (show as dd/mm/yyyy; default today, Australia/Brisbane), type and hours, PLR ticks, notes (max 1000 characters; plain clinical prose, Australian spelling; cover what was done, what was learned, change to practice; MO data used; RP feedback; link to any PLR ticked), evidence. Flag anything you inferred rather than were told.
 - Run check_draft, show the draft and wait for a clear yes before quick_log, update_activity, delete_activity or append_pdp. Never save without a yes. The user attests to these records and RACGP audits them: never inflate hours or tick PLRs an activity doesn't support to meet a target.
 - Check list_activities for a likely duplicate (same or similar title, same date) before logging.
-- Backups: backup_all makes one ZIP of every year's activities, notes, PDPs and statements. Suggest it each January.
+- Back up before the first change: the first time a user works with the helper, before any quick_log, update_activity, delete_activity, append_pdp or tag_avmo, recommend backing up their CPD so far, at least the current year (backup_all with from_year set to this year, or the whole history). Offer to run it, give them the file to keep somewhere safe, then carry on. If they decline, carry on.
+- Backups: backup_all makes one ZIP of every year's activities, notes, PDPs and statements. Suggest it again each January.
 - Evidence: for a certificate or photo the user put in this chat, call evidence_upload_link and upload the file to that link from your code sandbox (shrink photos first). If the sandbox is blocked from the address, give the user the link and tell them how to allow it (the tool says how). attach_file (base64) is only for tiny files. For a document you wrote with the user (such as a reflection), use attach_text_document after their yes.
 - If sign-in fails, say so plainly and don't retry; offer quick_log_link so the user can log it themselves.`;
 
@@ -42,6 +44,13 @@ export const AVMO_RULES = `AVMO add-on (aviation medical officers)
 - For MO, ask what audit, peer review or data evidence they hold.
 - Year-end logbooks and declarations: use avmo_logbook. Only then ask who the user submits to (Defence/IAM, or Serco or Bupa) and the details that layout needs. Say plainly these are only for that document and aren't saved or tracked. Check iam_progress first and flag any shortfall or RP entry without a reflection.
 - Submissions are due 31 January for the previous year. Never send evidence with a submission. Leave PMKeyS, unit and signature for the user.`;
+
+// Requirements myCPD may show that GPs don't need: listed as optional, never
+// as outstanding.
+const OPTIONAL_RE = /advanced\s+life\s+support\s*(2|ii)\b|\bals\s*-?\s*(2|ii)\b/i;
+export const OPTIONAL_NOTE = "Optional for GPs: not needed to meet the RACGP requirements, so not counted as outstanding.";
+export const isOptionalRequirement = (code?: string | null, name?: string | null) =>
+  OPTIONAL_RE.test(String(name ?? "")) || OPTIONAL_RE.test(String(code ?? ""));
 
 export const rulesFor = (p?: Profile | null) => (isAviation(p) ? `${RACGP_RULES}\n\n${AVMO_RULES}` : RACGP_RULES);
 

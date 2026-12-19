@@ -6,6 +6,7 @@
 // which workers-oauth-provider encrypts with a key only the token holder can
 // unwrap. Nothing else is stored. Access tokens live in memory only.
 
+import { toText } from "./reply";
 import { OAuthProvider, type ConsentDescription } from "@cloudflare/workers-oauth-provider";
 import { DEFAULT_UA, SignInError, signIn, type Session } from "./racgp-auth";
 import { racgpClientId, forgetClientId } from "./racgp-client-id";
@@ -57,7 +58,7 @@ async function callTool(name: string, args: any, c: Ctx) {
   if (!tool) throw Object.assign(new Error(`Unknown tool ${name}`), { code: -32602 });
   try {
     const out = await tool.run(args ?? {}, c);
-    return { content: [{ type: "text", text: typeof out === "string" ? out : JSON.stringify(out, null, 2) }], isError: false };
+    return { content: [{ type: "text", text: toText(out) }], isError: false };
   } catch (e) {
     return { content: [{ type: "text", text: friendlyError(e) }], isError: true };
   }

@@ -19,6 +19,11 @@ About 15 minutes. Use a computer if you can.
    without `/mcp`, for example `cpd-helper.yourname.workers.dev`. Without this,
    Claude gives you a link to upload certificates yourself instead.
 5. **Check it works.** Start a new chat and type: **check my CPD helper**.
+6. **Back up before you start.** Before you log or change anything, type:
+   **back up this year's CPD**. Save the ZIP somewhere safe.
+
+Prefer to be walked through it? Paste the prompt in [PROMPT.md](PROMPT.md)
+into a new Claude chat instead.
 
 ## Your privacy
 

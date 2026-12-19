@@ -1,0 +1,19 @@
+name: Worker tests
+on:
+  push:
+    paths: ["src/**", "test/**", ".github/workflows/worker-tests.yml"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.repository == 'dmacwalter/mycpd-helper'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc --noEmit
+      - run: npx --yes tsx --test test/*.test.ts

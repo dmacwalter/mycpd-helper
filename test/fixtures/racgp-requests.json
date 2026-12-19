@@ -1,0 +1,203 @@
+[
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "listActivities",
+      "query": "query listActivities($memberid: String) { getMemberActivities(memberid: $memberid) { x } }",
+      "variables": {
+        "memberid": "M1",
+        "cycleName": "2026",
+        "nextToken": null
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "activityByKey",
+      "query": "query activityByKey($memberid: String, $activitykey: String) {\n  getMemberActivityByKey(memberid: $memberid, activitykey: $activitykey) { activitykey title }\n}",
+      "variables": {
+        "memberid": "M1",
+        "activitykey": "k1"
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "batchActivities",
+      "query": "query batchActivities($memberid: String, $k0: String, $k1: String) {\na0: getMemberActivityByKey(memberid: $memberid, activitykey: $k0) { activitykey title }\na1: getMemberActivityByKey(memberid: $memberid, activitykey: $k1) { activitykey title }\n}",
+      "variables": {
+        "memberid": "M1",
+        "k0": "k1",
+        "k1": "k2"
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "saveQuickLog",
+      "query": "mutation saveQuickLog { saveQuickLogActivity { activitykey title } }",
+      "variables": {
+        "memberid": "M1",
+        "activitykey": null,
+        "hours": 3.5,
+        "date": "2026-05-05T14:00:00.000Z",
+        "title": "Diabetes audit",
+        "cpd_types": [
+          {
+            "type": "MO",
+            "hours": 2
+          },
+          {
+            "type": "RP",
+            "hours": 1.5
+          }
+        ],
+        "program_levels": [
+          "HI"
+        ],
+        "description": "Audited 40 records. “Quotes”, émigré, new\nline.",
+        "attachments": []
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "saveQuickLog",
+      "query": "mutation saveQuickLog { saveQuickLogActivity { activitykey title } }",
+      "variables": {
+        "memberid": "M1",
+        "activitykey": "k9",
+        "hours": 1,
+        "date": "RAW",
+        "title": "Diabetes audit",
+        "cpd_types": [
+          {
+            "type": "EA",
+            "hours": 1
+          }
+        ],
+        "program_levels": [],
+        "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "attachments": [
+          {
+            "attachment_name": "a.pdf"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "deleteQuickLog",
+      "query": "mutation deleteQuickLog { deleteQuickLogActivity }",
+      "variables": {
+        "memberid": "M1",
+        "activitykey": "k9"
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "requirements",
+      "query": "query requirements($memberid: String) { getRequirementsSummary(memberid: $memberid) { x } }",
+      "variables": {
+        "memberid": "M1",
+        "date": "2026-01-01"
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "pdp",
+      "query": "query pdp($memberid: String) { getPdpDetails(memberid: $memberid) { x } }",
+      "variables": {
+        "memberid": "M1",
+        "pdp_year": "2026"
+      }
+    }
+  },
+  {
+    "url": "https://racgp.test/graphql",
+    "method": "POST",
+    "headers": {
+      "Authorization": "Bearer AT",
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+      "User-Agent": "UA/1"
+    },
+    "body": {
+      "operationName": "savePdp",
+      "query": "mutation savePdp { savePdpDetails { pdp_status } }",
+      "variables": {
+        "memberid": "M1",
+        "pdp_year": "2026",
+        "pdp_details": {
+          "annual_review_and_reflection": "Reflection."
+        }
+      }
+    }
+  }
+]

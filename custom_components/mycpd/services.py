@@ -28,7 +28,7 @@ from .const import CONF_ROLE, DOMAIN, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS, 
 from .logbook import ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
 from .rules import (
-    RACGP_MIN, RULES_VERSION, aviation_likelihood, check_draft, has_avmo, iam_minimums, is_aviation,
+    OPTIONAL_NOTE, RACGP_MIN, RULES_VERSION, aviation_likelihood, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
@@ -171,20 +171,33 @@ async def version(c: Ctx, call: ServiceCall) -> dict:
 async def progress(c: Ctx, call: ServiceCall) -> dict:
     y = _year(call)
     s = await c.m.requirements(y)
-    groups, outstanding = [], []
+    groups, outstanding, optional = [], [], []
     for req in s.get("requirements") or []:
         for g in req.get("category_group_requirements") or []:
-            groups.append({"code": g.get("category_group_code"), "name": g.get("description"), "hours": g.get("hours"), "minimum": g.get("minimum"),
-                           "completed": g.get("completed"), "parts": [{"code": x.get("category_code"), "name": x.get("description"), "hours": x.get("hours"),
-                                                                    "minimum": x.get("minimum"), "completed": x.get("completed")} for x in g.get("category_requirements") or []]})
-            if not g.get("completed"):
+            opt = is_optional_requirement(g.get("category_group_code"), g.get("description"))
+            parts = []
+            for x in g.get("category_requirements") or []:
+                part = {"code": x.get("category_code"), "name": x.get("description"), "hours": x.get("hours"),
+                        "minimum": x.get("minimum"), "completed": x.get("completed")}
+                if is_optional_requirement(x.get("category_code"), x.get("description")):
+                    part["optional"] = True
+                    if not opt:
+                        optional.append(x.get("description") or x.get("category_code"))
+                parts.append(part)
+            group = {"code": g.get("category_group_code"), "name": g.get("description"), "hours": g.get("hours"), "minimum": g.get("minimum"),
+                     "completed": g.get("completed"), "parts": parts}
+            if opt:
+                group["optional"] = True
+                optional.append(g.get("description") or g.get("category_group_code"))
+            elif not g.get("completed"):
                 outstanding.append(g.get("description") or g.get("category_group_code"))
+            groups.append(group)
     try:
         pdp_status = ((await c.m.pdp(y)) or {}).get("pdp_status")
     except Exception:  # noqa: BLE001
         pdp_status = None
     return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
-            "outstanding": outstanding, "pdp_status": pdp_status, "minimums": RACGP_MIN, "groups": groups}
+            "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status, "minimums": RACGP_MIN, "groups": groups}
 
 
 async def list_activities(c: Ctx, call: ServiceCall) -> dict:
@@ -193,7 +206,16 @@ async def list_activities(c: Ctx, call: ServiceCall) -> dict:
     if call.data.get("title_contains"):
         want = call.data["title_contains"].lower()
         acts = [a for a in acts if want in (a["title"] or "").lower()]
-    return {"year": y, "count": len(acts), "activities": acts}
+    if call.data.get("since"):
+        acts = [a for a in acts if str(a["date"]) >= str(call.data["since"])]
+    count, limit = len(acts), call.data.get("limit") or 0
+    if limit and count > limit:
+        acts = acts[:limit]
+    # Fields with no value (such as provider on your own entries) are left out: they only cost tokens.
+    out = {"year": y, "count": count, "activities": [{k: v for k, v in a.items() if v is not None} for a in acts]}
+    if len(acts) < count:
+        out["more"] = count - len(acts)
+    return out
 
 
 async def get_activity(c: Ctx, call: ServiceCall) -> dict:
@@ -615,7 +637,7 @@ SERVICES: dict[str, tuple[Callable, dict, bool]] = {
     "set_role": (set_role, {vol.Required("role"): vol.In(ROLES)}, False),
     "version": (version, {}, False),
     "progress": (progress, {YEAR: vol.Coerce(int)}, False),
-    "list_activities": (list_activities, {YEAR: vol.Coerce(int), vol.Optional("title_contains"): cv.string}, False),
+    "list_activities": (list_activities, {YEAR: vol.Coerce(int), vol.Optional("title_contains"): cv.string, vol.Optional("since"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"), vol.Optional("limit"): vol.All(vol.Coerce(int), vol.Range(min=1))}, False),
     "get_activity": (get_activity, KEY, False),
     "check_draft": (check_draft_svc, DRAFT, False),
     "quick_log_link": (quick_log_link_svc, DRAFT, False),
