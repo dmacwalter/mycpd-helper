@@ -1,7 +1,7 @@
 name: Worker tests
 on:
   push:
-    paths: ["src/**", "test/**", ".github/workflows/worker-tests.yml"]
+    paths: ["src/**", "test/**", "README.md", "scripts/prompt-link.py", ".github/workflows/worker-tests.yml"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -17,3 +17,5 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npx tsc --noEmit
       - run: npx --yes tsx --test test/*.test.ts
+      - name: README Set up with Claude link matches the prompt
+        run: python3 scripts/prompt-link.py --check
