@@ -10,9 +10,13 @@ Not made or endorsed by RACGP. Tested on one Home Assistant so far; please repor
 
 You need a free GitHub account ([github.com/signup](https://github.com/signup)) connected to the Marketplace, because it adds custom repositories through GitHub. No Cloudflare account is needed.
 
-1. In Home Assistant, open **Settings, Marketplace** (called HACS before November 2026): choose **Add from link** and enter `https://github.com/dmacwalter/mycpd-helper` (type **Integration**).
+Buttons (they open your own Home Assistant; the first time, it asks for its address):
+
+[![Open in Home Assistant Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dmacwalter&repository=mycpd-helper&category=integration) [![Add the myCPD helper integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mycpd)
+
+1. Tap the first button, or in Home Assistant open **Settings, Marketplace** (called HACS before November 2026): choose **Add from link** and enter `https://github.com/dmacwalter/mycpd-helper` (type **Integration**).
 2. Find **myCPD helper (RACGP)** in the Marketplace, download it, and restart Home Assistant.
-3. **Settings, Devices & services, Add integration, myCPD helper**. Sign in with your RACGP username and password, then pick your role (MO, AVMO, SAVMO or RAVMO).
+3. Tap the second button, or go to **Settings, Devices & services, Add integration, myCPD helper**. Sign in with your RACGP username and password, then pick your role (MO, AVMO, SAVMO or RAVMO).
    - The helper tries to sign in once. If RACGP says no, it tells you and never retries, so your account can't be locked.
    - Change the role later under the integration's **Configure**.
 4. In your AI app, say: "Use the mycpd actions in Home Assistant. Start by reading mycpd.get_rules." Then talk as usual: "Log 1 hour of EA for today's hypoxia lecture", "How's my CPD going?".

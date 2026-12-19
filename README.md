@@ -109,11 +109,15 @@ already used by Home Assistant. No Cloudflare account needed, but the
 Marketplace needs a free GitHub account connected (a one-time sign-in on GitHub's site; it can only read public information) to add a repository that isn't in its catalogue
 ([github.com/signup](https://github.com/signup)).
 
-1. In Home Assistant, open **Settings, Marketplace** (called HACS before
+Buttons (they open your own Home Assistant; the first time, it asks for its address):
+
+[![Open in Home Assistant Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dmacwalter&repository=mycpd-helper&category=integration) [![Add the myCPD helper integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mycpd)
+
+1. Tap the first button, or in Home Assistant open **Settings, Marketplace** (called HACS before
    November 2026). Choose **Add from link** and enter
    `https://github.com/dmacwalter/mycpd-helper` (type **Integration**).
 2. Download **myCPD helper (RACGP)** and restart Home Assistant.
-3. **Settings, Devices & services, Add integration, myCPD helper**: sign in
+3. Tap the second button, or go to **Settings, Devices & services, Add integration, myCPD helper**: sign in
    with your RACGP details and pick your role.
 4. In your AI app: "Use the mycpd actions in Home Assistant, starting with mycpd.get_rules."
 
