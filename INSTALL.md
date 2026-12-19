@@ -22,7 +22,7 @@ About 15 minutes. Use a computer if you can.
 6. **Back up before you start.** Before you log or change anything, type:
    **back up this year's CPD**. Save the ZIP somewhere safe.
 
-Prefer to be walked through it? Paste the prompt in [PROMPT.md](PROMPT.md)
+Prefer to be walked through it? Paste the prompt at the [top of the README](README.md#quickest-start-let-claude-walk-you-through-it)
 into a new Claude chat instead.
 
 ## Your privacy
