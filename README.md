@@ -154,19 +154,27 @@ at the start of a chat instead.
 The helper is a standard remote MCP server with OAuth sign-in, so other AI apps
 that accept a custom MCP connector by URL should work. **None of these has been
 tested with the CPD helper.** Plans and availability change often; this was
-checked on 19 December 2026 from public guides, not the apps themselves.
+checked on 19 December 2026 against each app's own help pages where they say, and setup guides where they don't. Not tried in the apps themselves.
 
 | App | Custom connector? | Plan needed | Available in Australia? | Notes |
 | --- | --- | --- | --- | --- |
 | Claude (web, desktop, phone) | Yes, tested | Free (one custom connector) or paid | Yes | Settings, Connectors, Add custom connector. |
-| ChatGPT | Yes, through Developer Mode on the web | Paid (Plus, Pro, Business, Enterprise, Edu); not Free | Yes | OpenAI's own guides disagree on whether Plus and Pro can make changes (write tools) or only read. |
-| Grok | Yes, on grok.com (Connectors, New Connector, Custom) | Not confirmed | No limit found | Add the URL, then sign in. |
-| Mistral Vibe (was Le Chat, renamed Aug 2026) | Yes (Connectors, Custom MCP Connector) | Free or paid | No limit found | chat.mistral.ai. |
-| Perplexity | Yes (Plugins, Add custom, Remote) | Pro, Max or Enterprise; not Free | No limit found | Web, desktop and phone apps. |
-| Gemini app | Yes, as a custom app | Free | Not yet (US only for now) | Also needs 18+, a personal Google account, English, and activity history on. |
-| Meta Muse | Yes (Settings, Connectors, Add custom connector) | Not confirmed | Not yet (US and Canada only for now) | Web, phone apps and WhatsApp. |
+| ChatGPT | Yes, on the web (Plugins, +, Add custom MCP server) | Paid (Plus and up), per guides; OpenAI's docs don't list plans | Yes | OpenAI says read and write tools both work, with a confirmation before changes. |
+| Grok | Yes (grok.com/connectors, New Connector, Custom) | Any, per xAI ("available to all Grok users") | No limit stated | Web. |
+| Mistral Vibe (was Le Chat) | Yes (Connectors, custom MCP connector) | Free or Pro (the account owner can add one) | No limit stated | Supports OAuth sign-in. |
+| Perplexity | Yes (custom remote connector) | Pro, Max or Enterprise, per guides; Perplexity's help doesn't list plans | No limit stated | |
+| Gemini app | Yes, as a custom app (on gemini.google.com) | Not stated | Not yet (US only for now) | Also 18+, a personal Google account, English, and history on. |
+| Meta Muse | Yes (custom connectors) | Not stated | Not yet (US; one guide adds Canada) | |
 | Microsoft Copilot | Not yet for personal accounts | - | - | Only Microsoft 365 Copilot (work or school), set up by an admin. |
 | Desktop and coding apps (Cursor, VS Code, Claude Code, Gemini CLI and others) | Yes | Varies | Yes | Usually need the address added to a settings file. |
+
+Sources: [OpenAI](https://developers.openai.com/api/docs/guides/custom-mcp-server),
+[xAI](https://docs.grok.com/grok/connectors),
+[Mistral](https://docs.mistral.ai/vibe/work/connectors/mcp-connectors),
+[Perplexity](https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors),
+[Google](https://support.google.com/gemini/answer/17209137?hl=en),
+[Meta](https://www.meta.com/help/artificial-intelligence/1687253048996149/). Where an
+app's own page doesn't say, the table uses third-party setup guides and says so.
 
 If you try one, tell Duncan what worked so this table can be updated.
 
