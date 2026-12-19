@@ -109,11 +109,15 @@ already used by Home Assistant. No Cloudflare account needed, but the
 Marketplace needs a free GitHub account connected (a one-time sign-in on GitHub's site; it can only read public information) to add a repository that isn't in its catalogue
 ([github.com/signup](https://github.com/signup)).
 
-1. In Home Assistant, open **Settings, Marketplace** (called HACS before
+Buttons (they open your own Home Assistant; the first time, it asks for its address):
+
+[![Open in Home Assistant Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dmacwalter&repository=mycpd-helper&category=integration) [![Add the myCPD helper integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mycpd)
+
+1. Tap the first button, or in Home Assistant open **Settings, Marketplace** (called HACS before
    November 2026). Choose **Add from link** and enter
    `https://github.com/dmacwalter/mycpd-helper` (type **Integration**).
 2. Download **myCPD helper (RACGP)** and restart Home Assistant.
-3. **Settings, Devices & services, Add integration, myCPD helper**: sign in
+3. Tap the second button, or go to **Settings, Devices & services, Add integration, myCPD helper**: sign in
    with your RACGP details and pick your role.
 4. In your AI app: "Use the mycpd actions in Home Assistant, starting with mycpd.get_rules."
 
@@ -150,19 +154,27 @@ at the start of a chat instead.
 The helper is a standard remote MCP server with OAuth sign-in, so other AI apps
 that accept a custom MCP connector by URL should work. **None of these has been
 tested with the CPD helper.** Plans and availability change often; this was
-checked in December 2026 from public guides, not the apps themselves.
+checked on 19 December 2026 against each app's own help pages where they say, and setup guides where they don't. Not tried in the apps themselves.
 
-| App | Custom connector? | Plan needed | Notes |
-| --- | --- | --- | --- |
-| Claude (web, desktop, phone) | Yes, tested | Free (one custom connector) or paid | Settings, Connectors, Add custom connector. |
-| ChatGPT | Yes, via Developer Mode on the web | Paid (Plus, Pro, Business, Enterprise, Edu) | Changing entries (write tools) may be limited on personal plans. |
-| Grok | Yes (web, iOS, Android) | Not confirmed | Add a custom connector by URL with OAuth. |
-| Mistral Le Chat | Yes | Reportedly free | Custom MCP connectors. |
-| Perplexity | Yes | Pro or Max | Custom remote connectors. |
-| Gemini app | Limited | Free | US only, 18+, personal Google account, English, Keep Activity on. Not available in Australia. |
-| Meta Muse | Indirectly | Not confirmed | Muse builds its own connection when given the URL; US only. |
-| Microsoft Copilot | No for individuals | - | Only through Copilot Studio (work accounts). |
-| Desktop and coding apps (Cursor, VS Code, Claude Code, Gemini CLI and others) | Yes | Varies | Usually need the address added to a settings file. |
+| App | Custom connector? | Plan needed | Available in Australia? | Notes |
+| --- | --- | --- | --- | --- |
+| Claude (web, desktop, phone) | Yes, tested | Free (one custom connector) or paid | Yes | Settings, Connectors, Add custom connector. |
+| ChatGPT | Yes, on the web (Plugins, +, Add custom MCP server) | Paid (Plus and up), per guides; OpenAI's docs don't list plans | Yes | OpenAI says read and write tools both work, with a confirmation before changes. |
+| Grok | Yes (grok.com/connectors, New Connector, Custom) | Any, per xAI ("available to all Grok users") | No limit stated | Web. |
+| Mistral Vibe (was Le Chat) | Yes (Connectors, custom MCP connector) | Free or Pro (the account owner can add one) | No limit stated | Supports OAuth sign-in. |
+| Perplexity | Yes (custom remote connector) | Pro, Max or Enterprise, per guides; Perplexity's help doesn't list plans | No limit stated | |
+| Gemini app | Yes, as a custom app (on gemini.google.com) | Not stated | Not yet (US only for now) | Also 18+, a personal Google account, English, and history on. |
+| Meta Muse | Yes (custom connectors) | Not stated | Not yet (US; one guide adds Canada) | |
+| Microsoft Copilot | Not yet for personal accounts | - | - | Only Microsoft 365 Copilot (work or school), set up by an admin. |
+| Desktop and coding apps (Cursor, VS Code, Claude Code, Gemini CLI and others) | Yes | Varies | Yes | Usually need the address added to a settings file. |
+
+Sources: [OpenAI](https://developers.openai.com/api/docs/guides/custom-mcp-server),
+[xAI](https://docs.grok.com/grok/connectors),
+[Mistral](https://docs.mistral.ai/vibe/work/connectors/mcp-connectors),
+[Perplexity](https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors),
+[Google](https://support.google.com/gemini/answer/17209137?hl=en),
+[Meta](https://www.meta.com/help/artificial-intelligence/1687253048996149/). Where an
+app's own page doesn't say, the table uses third-party setup guides and says so.
 
 If you try one, tell Duncan what worked so this table can be updated.
 
