@@ -215,4 +215,7 @@ Cloudflare.
 ## Updates
 
 A weekly GitHub Action in your copy pulls the latest release, and Cloudflare
-redeploys it. Ask Claude "is my CPD helper up to date?" to check.
+redeploys it. Changes to the CPD rules' wording reach your helper within a few
+hours without that. Ask Claude "is my CPD helper up to date?" to check; if an
+update is waiting, Claude tells you how to install it straight away (GitHub,
+your copy of mycpd-helper, Actions, Weekly update, Run workflow).

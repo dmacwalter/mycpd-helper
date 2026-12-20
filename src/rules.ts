@@ -3,6 +3,8 @@
 // functions; judgement calls (type split, PLR fit, wording) are left to Claude,
 // guided by RULES_TEXT. Checked against RACGP CPD guidance on 29 Oct 2026.
 
+// Bump this (date) whenever rule wording changes: copies already running pick up
+// the new wording from rules.json on main within 6 hours, no redeploy needed.
 export const RULES_VERSION = "2026.12.20";
 
 // The only thing kept about the user: their role. MO = medical officer with no
@@ -86,8 +88,22 @@ export function acasmMinimums(status?: AcasmStatus | null) {
   return status === "fellow" ? { total: 50, EA: 12.5, RP: 5, MO: 5, RP_MO: 25, specialty_share: 0.5 } : { total: 25, EA: 6.25, RP: 2.5, MO: 2.5, RP_MO: 12.5, specialty_share: 0.5 };
 }
 
-export const rulesFor = (p?: Profile | null) =>
-  [RACGP_RULES, ...(isAviation(p) ? [AVMO_RULES] : []), ...(inAcasm(p) ? [ACASM_RULES] : [])].join("\n\n");
+export interface RuleTexts { version: string; racgp: string; avmo: string; acasm: string }
+export const BUILT_IN_RULES: RuleTexts = { version: RULES_VERSION, racgp: RACGP_RULES, avmo: AVMO_RULES, acasm: ACASM_RULES };
+
+export const rulesFor = (p?: Profile | null, t: RuleTexts = BUILT_IN_RULES) =>
+  [t.racgp, ...(isAviation(p) ? [t.avmo] : []), ...(inAcasm(p) ? [t.acasm] : [])].join("\n\n");
+
+/** A rules.json published on GitHub is used in place of the built-in text only
+ * when it was made for the same major.minor helper version (patch releases are
+ * rule wording; a new minor can name tools this copy doesn't have yet) and is
+ * newer than what's built in. */
+export function pickRules(remote: any, helperVersion: string): RuleTexts {
+  const mm = (v: string) => String(v ?? "").split(".").slice(0, 2).join(".");
+  const ok = remote && typeof remote.racgp === "string" && typeof remote.avmo === "string" && typeof remote.acasm === "string"
+    && typeof remote.version === "string" && mm(remote.helper) === mm(helperVersion) && remote.version > RULES_VERSION;
+  return ok ? { version: remote.version, racgp: remote.racgp, avmo: remote.avmo, acasm: remote.acasm } : BUILT_IN_RULES;
+}
 
 // ---------- AVMO prefix ----------
 
