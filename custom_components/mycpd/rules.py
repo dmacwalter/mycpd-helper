@@ -39,8 +39,9 @@ def ai_tells(notes: str) -> list[str]:
 
 HA_NOTES = """Using this helper in Home Assistant
 - The tools above are Home Assistant actions in the mycpd domain (mycpd.check_draft, mycpd.quick_log and so on). Call them with return_response. Where the rules name evidence_upload_link or attach_uploads, use mycpd.attach_files instead; attach_file is mycpd.attach_file.
-- Evidence: for a small file in the chat (under about 100 KB as base64), use mycpd.attach_file. For anything bigger, ask the user to upload it in Home Assistant (Media, My media, Upload; or the config folder's mycpd/evidence folder) and pass its path or file name to mycpd.attach_files. Attached files are deleted from Home Assistant once they're in myCPD. For a document you wrote with the user (such as a reflection), use mycpd.attach_text_document after their yes.
-- Statements, logbooks and backups are saved in Home Assistant (Media, My media, the mycpd folder, or the config folder's mycpd/files). Tell the user where; they download from there. Nothing is sent anywhere else."""
+- Evidence from the chat: call mycpd.evidence_upload_link (key, filename, size), then either PUT the file from your code sandbox to its put_url (curl -T) or, if the sandbox can't reach that address, give the user the page link to open on their phone and pick the file. Then call mycpd.attach_uploads (key, upload_id, and the SHA-256 if you have it). mycpd.attach_file (base64) is only for tiny files under about 100 KB. Files the user put in Home Assistant themselves (Media, or the config folder's mycpd/evidence) go through mycpd.attach_files. Evidence is deleted from Home Assistant once it's in myCPD. For a document you wrote with the user (such as a reflection), use mycpd.attach_text_document after their yes; reflections are named "Reflection - <entry title>.pdf".
+- Year-end: mycpd.year_end_forms makes the official sets from the profile (mycpd.set_role sets it). Blank official forms come from the user's copy in Media, mycpd, templates, or the maintainer's store; a form the helper doesn't recognise is refused.
+- Statements, forms and backups are saved in Home Assistant (Media, My media, the mycpd folder) and each result has a download link valid for an hour: fetch it from your sandbox to show or check the file, or give it to the user. return_content: true returns the file itself (up to 2 MB). Nothing is sent anywhere else."""
 
 # Requirements myCPD may show that GPs don't need: listed as optional, never as
 # outstanding. Same pattern as rules.ts.
@@ -99,12 +100,21 @@ def normalise_title(t: str) -> str:
     return with_avmo(t) if has_avmo(t) else (t or "").strip()
 
 
+def _word(w: str) -> re.Pattern:
+    return re.compile(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])")
+
+
+_LIKELY_RE = [(w, _word(w)) for w in LIKELY]
+_POSSIBLE_RE = [(w, _word(w)) for w in POSSIBLE]
+
+
 def aviation_likelihood(title: str) -> dict:
-    t = f" {(title or '').lower()} "
-    hit = [w for w in LIKELY if w in t]
+    """Whole words only, so "supervision" doesn't match "vision"."""
+    t = (title or "").lower()
+    hit = [w for w, p in _LIKELY_RE if p.search(t)]
     if hit:
         return {"level": "likely", "matched": hit}
-    hit = [w for w in POSSIBLE if w in t]
+    hit = [w for w, p in _POSSIBLE_RE if p.search(t)]
     return {"level": "possible", "matched": hit} if hit else {"level": "unlikely", "matched": []}
 
 
@@ -182,7 +192,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
     if has_avmo(title) and not re.match(r"^AVMO: \S", title):
         warnings.append(f'Write the prefix exactly as "AVMO: " (it will be saved as "{with_avmo(title)}").')
     if is_aviation(role) and has_avmo(title) and hrs["RP"] > 0:
-        warnings.append("IAM: RP needs a reflection of at least 250 words attached as evidence.")
+        warnings.append("IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).")
     if is_aviation(role) and has_avmo(title) and hrs["MO"] > 0:
         warnings.append("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.")
     for e in existing or []:

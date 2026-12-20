@@ -1,0 +1,21 @@
+# RAAF Institute of Aviation Medicine (IAM) AVMO CPD, 2026 CPD year.
+# Built from IAM-2025-002-AG AL2 and the 2026 coversheet. Users can override
+# any value for their own profile (mycpd.set_requirements).
+body: iam
+year: 2026
+name: RAAF Institute of Aviation Medicine (IAM)
+source: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2
+period: 1 January to 31 December
+minimums:
+  AVMO: {total: 15, EA: 5, RP: 2, MO: 2, RP_MO: 7}
+  RAVMO: {total: 15, EA: 5, RP: 2, MO: 2, RP_MO: 7}
+  SAVMO: {total: 50, EA: 12.5, RP: 5, MO: 5, RP_MO: 25}
+pool: aviation          # entries titled "AVMO: " or tagged in the helper
+include_pdp: false      # IAM's pool is aviation-specific entries only
+due: "01-31"            # of the following year
+submit_to: iamavmocpdcompliance@resources.defence.gov.au
+submit_note: Attach the log to the coversheet and email it. Don't send evidence of individual activities.
+categories:
+  MO: Needs a genuine audit, QA or data element with evidence. A conference or case discussion is EA (plus RP with a written reflection).
+  RP: Needs a professional reflection of at least 250 words as evidence.
+forms: [iam_coversheet, iam_log]

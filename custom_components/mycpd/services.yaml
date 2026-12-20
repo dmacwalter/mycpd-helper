@@ -10,8 +10,9 @@ get_rules:
         config_entry:
           integration: mycpd
 set_role:
-  name: Set role
-  description: Saves the role (MO, AVMO, SAVMO, RAVMO) and/or ACAsM standing (none, registrar, associate, fellow). Ask ACAsM only of RAVMOs in training and SAVMOs. Returns only newly added rules.
+  name: Set profile
+  description: 'Saves the submitter profile: role (MO, AVMO, SAVMO, RAVMO), whether they submit to IAM, their employer submission, ACAsM standing and the employer''s submission address. Returns the year-end
+    sets it gives and only newly added rules.'
   fields:
     role:
       name: Role
@@ -35,6 +36,99 @@ set_role:
           - registrar
           - associate
           - fellow
+    iam:
+      name: Submits to IAM
+      description: 'Default: yes for AVMO, RAVMO and SAVMO, including contractors.'
+      required: false
+      selector: &id003
+        boolean: null
+    employer_submission:
+      name: Employer submission
+      description: serco_ahs has official forms; bupa and defence not yet.
+      required: false
+      selector:
+        select:
+          options:
+          - none
+          - serco_ahs
+          - bupa
+          - defence
+    submission_email:
+      name: Employer submission address
+      description: Where the employer set goes, if known.
+      required: false
+      selector: &id002
+        text: null
+    config_entry_id: *id001
+set_requirements:
+  name: Set requirements
+  description: The user's own requirements for a body and year. kind uploaded (from a document the user supplied; wins over everything) or override (their own choice; wins over the defaults). Give source.
+  fields:
+    body:
+      name: Body
+      description: iam, serco_ahs, racgp or acasm.
+      required: true
+      selector:
+        select:
+          options:
+          - iam
+          - serco_ahs
+          - racgp
+          - acasm
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: true
+      selector: &id004
+        number:
+          min: 2023
+          max: 2100
+          mode: box
+    kind:
+      name: Kind
+      description: uploaded (default) or override.
+      required: false
+      selector:
+        select:
+          options:
+          - uploaded
+          - override
+    source:
+      name: Source
+      description: The document and date the values come from.
+      required: false
+      selector: *id002
+    minimums:
+      name: Minimums
+      description: 'Hours: total, EA, RP, MO, RP_MO.'
+      required: false
+      selector: &id018
+        object: null
+    include_pdp:
+      name: Include PDP
+      description: Whether this body counts the PDP.
+      required: false
+      selector: *id003
+    due:
+      name: Due
+      description: MM-DD of the following year.
+      required: false
+      selector: *id002
+    submit_to:
+      name: Submit to
+      description: Address or portal.
+      required: false
+      selector: *id002
+    submit_note:
+      name: Submit note
+      description: How to submit.
+      required: false
+      selector: *id002
+    clear:
+      name: Clear
+      description: Remove this kind for that body and year.
+      required: false
+      selector: *id003
     config_entry_id: *id001
 version:
   name: Version
@@ -49,11 +143,7 @@ progress:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: &id002
-        number:
-          min: 2023
-          max: 2100
-          mode: box
+      selector: *id004
     config_entry_id: *id001
 list_activities:
   name: List activities
@@ -63,18 +153,17 @@ list_activities:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     title_contains:
       name: Title contains
       description: Optional filter.
       required: false
-      selector: &id003
-        text: null
+      selector: *id002
     since:
       name: Since
       description: 'Optional: only activities on or after this date (YYYY-MM-DD).'
       required: false
-      selector: &id004
+      selector: &id005
         text: null
     limit:
       name: Limit
@@ -94,65 +183,65 @@ get_activity:
       name: Activity key
       description: The activity's key, from list_activities.
       required: true
-      selector: *id003
+      selector: *id002
     config_entry_id: *id001
 check_draft:
   name: Check draft
   description: Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft. Give key to recheck an edit of that entry.
   fields:
-    title: &id006
+    title: &id007
       name: Title
       description: 'Activity title. Aviation entries start with ''AVMO: ''.'
       required: true
-      selector: *id003
-    date: &id007
+      selector: *id002
+    date: &id008
       name: Date
       description: YYYY-MM-DD (Brisbane time).
       required: true
-      selector: *id004
-    ea_hours: &id008
+      selector: *id005
+    ea_hours: &id009
       name: EA hours
       description: Educational activity hours, 0.5 h steps.
       required: false
-      selector: &id005
+      selector: &id006
         number:
           min: 0
           max: 24
           step: 0.5
           mode: box
-    rp_hours: &id009
+    rp_hours: &id010
       name: RP hours
       description: Reviewing performance hours, 0.5 h steps.
       required: false
-      selector: *id005
-    mo_hours: &id010
+      selector: *id006
+    mo_hours: &id011
       name: MO hours
       description: Measuring outcomes hours, 0.5 h steps.
       required: false
-      selector: *id005
-    program_levels: &id011
+      selector: *id006
+    program_levels: &id012
       name: Program level requirements
       description: CSP, HI and/or EP ticks.
       required: false
-      selector: &id013
+      selector: &id014
         select:
           options:
           - CSP
           - HI
           - EP
           multiple: true
-    notes: &id012
+    notes: &id013
       name: Notes
       description: At most 1000 characters.
       required: false
-      selector: &id014
+      selector: &id015
         text:
           multiline: true
     key:
       name: Activity key
       description: 'Only when rechecking an edit: the entry''s key. It is left out of the duplicate check.'
       required: false
-      selector: *id003
+      selector: *id002
     config_entry_id: *id001
 email_search_hints:
   name: Email search hints
@@ -163,30 +252,30 @@ quick_log_link:
   name: Quick Log link
   description: A prefilled myCPD Quick Log link the user can tap to log it themselves.
   fields:
-    title: *id006
-    date: *id007
-    ea_hours: *id008
-    rp_hours: *id009
-    mo_hours: *id010
-    program_levels: *id011
-    notes: *id012
+    title: *id007
+    date: *id008
+    ea_hours: *id009
+    rp_hours: *id010
+    mo_hours: *id011
+    program_levels: *id012
+    notes: *id013
     config_entry_id: *id001
 quick_log:
   name: Log CPD (Quick Log)
   description: Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.
   fields:
-    title: *id006
-    date: *id007
-    ea_hours: *id008
-    rp_hours: *id009
-    mo_hours: *id010
-    program_levels: *id011
-    notes: *id012
+    title: *id007
+    date: *id008
+    ea_hours: *id009
+    rp_hours: *id010
+    mo_hours: *id011
+    program_levels: *id012
+    notes: *id013
     paths:
       name: Evidence files
       description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
       required: false
-      selector: &id015
+      selector: &id016
         text:
           multiple: true
     config_entry_id: *id001
@@ -198,57 +287,57 @@ update_activity:
       name: Activity key
       description: The activity's key, from list_activities.
       required: true
-      selector: *id003
+      selector: *id002
     title:
       name: Title
       description: 'Activity title. Aviation entries start with ''AVMO: ''.'
       required: false
-      selector: *id003
+      selector: *id002
     date:
       name: Date
       description: YYYY-MM-DD (Brisbane time).
       required: false
-      selector: *id004
+      selector: *id005
     ea_hours:
       name: EA hours
       description: Educational activity hours, 0.5 h steps.
       required: false
-      selector: *id005
+      selector: *id006
     rp_hours:
       name: RP hours
       description: Reviewing performance hours, 0.5 h steps.
       required: false
-      selector: *id005
+      selector: *id006
     mo_hours:
       name: MO hours
       description: Measuring outcomes hours, 0.5 h steps.
       required: false
-      selector: *id005
+      selector: *id006
     program_levels:
       name: Program level requirements
       description: CSP, HI and/or EP ticks.
       required: false
-      selector: *id013
+      selector: *id014
     notes:
       name: Notes
       description: At most 1000 characters.
       required: false
-      selector: *id014
+      selector: *id015
     add_program_levels:
       name: Add program levels
       description: Ticks to add.
       required: false
-      selector: *id013
+      selector: *id014
     append_notes:
       name: Append notes
       description: Text added below the notes.
       required: false
-      selector: *id014
+      selector: *id015
     paths:
       name: Evidence files
       description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
       required: false
-      selector: *id015
+      selector: *id016
     config_entry_id: *id001
 delete_activity:
   name: Delete activity
@@ -258,12 +347,12 @@ delete_activity:
       name: Activity key
       description: The activity's key, from list_activities.
       required: true
-      selector: *id003
+      selector: *id002
     title:
       name: Title
       description: 'Activity title. Aviation entries start with ''AVMO: ''.'
       required: true
-      selector: *id003
+      selector: *id002
     config_entry_id: *id001
 attach_files:
   name: Attach files
@@ -273,12 +362,12 @@ attach_files:
       name: Activity key
       description: The activity's key, from list_activities.
       required: true
-      selector: *id003
+      selector: *id002
     paths:
       name: Evidence files
       description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
       required: true
-      selector: *id015
+      selector: *id016
     config_entry_id: *id001
 attach_file:
   name: Attach small file
@@ -288,37 +377,90 @@ attach_file:
       name: Activity key
       description: The activity's key, from list_activities.
       required: true
-      selector: *id003
+      selector: *id002
     name:
       name: File name
       description: With extension, e.g. certificate.pdf.
       required: true
-      selector: *id003
+      selector: *id002
     base64:
       name: Base64
       description: The file's contents.
       required: true
-      selector: *id014
+      selector: *id015
     config_entry_id: *id001
 attach_text_document:
   name: Attach text as PDF
-  description: Turns approved text (such as a reflection) into a PDF and attaches it.
+  description: Turns approved text (such as a reflection) into a PDF and attaches it. A reflection is named 'Reflection - (entry title).pdf' and its word count kept.
   fields:
     key:
       name: Activity key
       description: The activity's key, from list_activities.
       required: true
-      selector: *id003
+      selector: *id002
     title:
       name: Title
-      description: Heading and file name.
+      description: Heading (and file name for other documents).
       required: true
-      selector: *id003
+      selector: *id002
     text:
       name: Text
       description: The approved text.
       required: true
-      selector: *id014
+      selector: *id015
+    document_type:
+      name: Document type
+      description: reflection or other; default from the title.
+      required: false
+      selector:
+        select:
+          options:
+          - reflection
+          - other
+    config_entry_id: *id001
+evidence_upload_link:
+  name: Evidence upload link
+  description: 'A one-use 15-minute link for one file to one entry: Claude''s sandbox PUTs the file (curl -T), or the user opens the page on a phone and picks the file. Then call attach_uploads.'
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id002
+    filename:
+      name: File name
+      description: With extension, e.g. certificate.pdf.
+      required: true
+      selector: *id002
+    size:
+      name: Size
+      description: Bytes, if known.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 15728640
+          mode: box
+    config_entry_id: *id001
+attach_uploads:
+  name: Attach upload
+  description: Checks the file sent to an evidence upload link (type, size, SHA-256), attaches it to the entry and deletes it from Home Assistant.
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id002
+    upload_id:
+      name: Upload ID
+      description: From evidence_upload_link.
+      required: true
+      selector: *id002
+    sha256:
+      name: SHA-256
+      description: What the sandbox sent, if known.
+      required: false
+      selector: *id002
     config_entry_id: *id001
 get_pdp:
   name: Get PDP
@@ -328,7 +470,7 @@ get_pdp:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     config_entry_id: *id001
 append_pdp:
   name: Add to PDP review
@@ -338,22 +480,28 @@ append_pdp:
       name: Text
       description: Text to add.
       required: true
-      selector: *id014
+      selector: *id015
     year:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     config_entry_id: *id001
 statement:
   name: CPD statement
-  description: Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder).
+  description: Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder), with a 1-hour download link.
   fields:
     year:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
+    return_content: &id017
+      name: Return content
+      description: Also return the file itself (base64, up to 2 MB).
+      required: false
+      selector:
+        boolean: null
     config_entry_id: *id001
 backup_all:
   name: Back up everything
@@ -363,93 +511,186 @@ backup_all:
       name: From year
       description: Default 2023.
       required: false
-      selector: *id002
+      selector: *id004
     statements:
       name: Statements
       description: Include statement PDFs (default yes).
       required: false
-      selector: &id016
-        boolean: null
+      selector: *id003
+    return_content: *id017
     config_entry_id: *id001
 iam_progress:
   name: IAM AVMO progress
-  description: AVMO CPD totals against the IAM minimums for the user's role. Aviation roles only.
+  description: AVMO CPD totals against the IAM minimums for the user's role, with the source of each minimum, IAM flags per entry and RP entries still without a reflection. Aviation roles only.
   fields:
     year:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     include_pdp:
       name: Include PDP
-      description: Count the PDP entry.
+      description: 'Count the PDP entry (IAM default: no).'
       required: false
-      selector: *id016
+      selector: *id003
+    config_entry_id: *id001
+iam_flag:
+  name: Confirm or restore an IAM flag
+  description: After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.
+  fields:
+    key:
+      name: Activity key
+      description: The activity's key, from list_activities.
+      required: true
+      selector: *id002
+    flag:
+      name: Flag
+      description: The flag code from iam_progress.
+      required: true
+      selector:
+        select:
+          options:
+          - mo_no_audit
+          - rp_no_reflection
+          - vague_title
+          - notes_may_be_cut
+    action:
+      name: Action
+      description: dismiss (default) or restore.
+      required: false
+      selector:
+        select:
+          options:
+          - dismiss
+          - restore
     config_entry_id: *id001
 avmo_logbook:
-  name: AVMO logbook
-  description: Year-end AVMO coversheet, declaration and log PDF. Ask the details only now; they aren't saved. Aviation roles only.
+  name: AVMO forms (one set)
+  description: 'One year-end set: iam (official IAM coversheet and log), serco_ahs (official Serco AHS coversheet and log) or generic (the helper''s own layout; only when the user asks, or no official template
+    exists). Refuses a template it doesn''t recognise. Details are printed only, never saved. Aviation roles only.'
   fields:
-    year:
-      name: Year
-      description: CPD year; default this year.
-      required: false
-      selector: *id002
     layout:
-      name: Layout
-      description: iam for Defence (IAM); ahs for Serco or Bupa.
+      name: Set
+      description: iam, serco_ahs or generic.
       required: true
       selector:
         select:
           options:
           - iam
-          - ahs
-    family_name:
-      name: Family name
-      description: For this document only; not saved.
+          - serco_ahs
+          - generic
+    year: &id019
+      name: Year
+      description: CPD year; default this year.
       required: false
-      selector: *id003
-    given_names:
-      name: Given names
-      description: For this document only; not saved.
+      selector: *id004
+    pool: &id020
+      name: Pool (generic)
+      description: Which body's entries the generic layout uses.
       required: false
-      selector: *id003
-    pmkeys:
-      name: PMKeyS
-      description: For this document only; not saved.
-      required: false
-      selector: *id003
-    rank:
-      name: Rank or title
-      description: For this document only; not saved.
-      required: false
-      selector: *id003
-    unit:
-      name: Unit
-      description: For this document only; not saved.
-      required: false
-      selector: *id003
-    name:
-      name: Name (AHS layout)
-      description: For this document only; not saved.
-      required: false
-      selector: *id003
-    descriptions:
-      name: Descriptions
-      description: Activity key to a short description.
-      required: false
-      selector: &id017
-        object: null
-    include_pdp:
+      selector:
+        select:
+          options:
+          - iam
+          - serco_ahs
+    include_pdp: &id021
       name: Include PDP
-      description: Count the PDP entry.
+      description: 'Default from the body''s rules: Serco yes, IAM no.'
       required: false
-      selector: *id016
-    signed_on:
+      selector: *id003
+    name: &id022
+      name: Name
+      description: As printed on the Serco forms; printed only.
+      required: false
+      selector: *id002
+    family_name: &id023
+      name: Family name
+      description: Printed only.
+      required: false
+      selector: *id002
+    given_names: &id024
+      name: Given names
+      description: Printed only.
+      required: false
+      selector: *id002
+    title: &id025
+      name: Rank or title
+      description: Printed only.
+      required: false
+      selector: *id002
+    role: &id026
+      name: Role printed
+      description: AVMO, RAVMO or SAVMO; default the profile's.
+      required: false
+      selector: *id002
+    employer: &id027
+      name: Employer
+      description: Printed only, where the form has room.
+      required: false
+      selector: *id002
+    unit: &id028
+      name: Unit
+      description: 'IAM: usually left for the user.'
+      required: false
+      selector: *id002
+    pmkeys: &id029
+      name: PMKeyS
+      description: 'IAM: usually left for the user. Never saved.'
+      required: false
+      selector: *id002
+    signed_on: &id030
       name: Signed on
       description: YYYY-MM-DD, optional.
       required: false
-      selector: *id004
+      selector: *id005
+    use_signature: &id031
+      name: Use signature
+      description: 'Serco coversheet: insert the user''s saved signature image. Only with their consent.'
+      required: false
+      selector: *id003
+    descriptions: &id032
+      name: Descriptions
+      description: Activity key to a short description.
+      required: false
+      selector: *id018
+    templates: &id033
+      name: Templates
+      description: 'coversheet and/or log: a path to the user''s own blank form.'
+      required: false
+      selector: *id018
+    return_content: *id017
+    config_entry_id: *id001
+year_end_forms:
+  name: Year-end forms
+  description: The official sets the profile points to (IAM and/or Serco), each made separately. Generic only if listed in sets. Aviation roles only.
+  fields:
+    sets:
+      name: Sets
+      description: 'Default: from the profile.'
+      required: false
+      selector:
+        select:
+          options:
+          - iam
+          - serco_ahs
+          - generic
+          multiple: true
+    year: *id019
+    pool: *id020
+    include_pdp: *id021
+    name: *id022
+    family_name: *id023
+    given_names: *id024
+    title: *id025
+    role: *id026
+    employer: *id027
+    unit: *id028
+    pmkeys: *id029
+    signed_on: *id030
+    use_signature: *id031
+    descriptions: *id032
+    templates: *id033
+    return_content: *id017
     config_entry_id: *id001
 acasm_reference:
   name: ACAsM reference
@@ -474,7 +715,7 @@ acasm_progress:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     config_entry_id: *id001
 acasm_summary:
   name: ACAsM CPD summary
@@ -485,7 +726,7 @@ acasm_summary:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     layout:
       name: Layout
       description: 'annual: one year to key into the portal; application: last 3 years.'
@@ -499,32 +740,32 @@ acasm_summary:
       name: Name
       description: For this document only; not saved.
       required: false
-      selector: *id003
+      selector: *id002
     aerospace_only:
       name: Aerospace only
       description: List only aerospace-specific entries.
       required: false
-      selector: *id016
+      selector: *id003
     codes:
       name: Activity codes
       description: Activity key to ACAsM portal Activity Code.
       required: false
-      selector: *id017
+      selector: *id018
     notes:
       name: Notes
       description: Activity key to Notes for the portal.
       required: false
-      selector: *id017
+      selector: *id018
     descriptions:
       name: Descriptions
       description: Activity key to a short description.
       required: false
-      selector: *id017
+      selector: *id018
     signed_on:
       name: Signed on
       description: YYYY-MM-DD, optional.
       required: false
-      selector: *id004
+      selector: *id005
     config_entry_id: *id001
 tag_avmo:
   name: Mark as AVMO
@@ -534,12 +775,12 @@ tag_avmo:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     mode:
       name: Mode
       description: preview changes nothing; apply needs keys the user confirmed.
       required: false
-      selector: &id018
+      selector: &id034
         select:
           options:
           - preview
@@ -548,7 +789,7 @@ tag_avmo:
       name: Keys
       description: Activity keys.
       required: false
-      selector: &id019
+      selector: &id035
         text:
           multiple: true
     config_entry_id: *id001
@@ -560,15 +801,15 @@ untag_avmo:
       name: Year
       description: CPD year; default this year.
       required: false
-      selector: *id002
+      selector: *id004
     mode:
       name: Mode
       description: preview changes nothing; apply needs keys.
       required: false
-      selector: *id018
+      selector: *id034
     keys:
       name: Keys
       description: Activity keys.
       required: false
-      selector: *id019
+      selector: *id035
     config_entry_id: *id001

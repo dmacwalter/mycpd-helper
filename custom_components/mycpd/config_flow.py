@@ -12,14 +12,37 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector, TextSelectorConfig, TextSelectorType
 
 from .auth import SignInError, find_client_id, sign_in
-from .const import ACASM, CONF_ACASM, CONF_ROLE, DOMAIN, ROLES
+from .const import ACASM, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, ROLES
 
 ACASM_LABELS = {"none": "Not with ACAsM", "registrar": "ACAsM registrar or applying for Fellowship", "associate": "ACAsM Associate Fellow", "fellow": "ACAsM Fellow"}
+IAM_LABELS = {"auto": "Yes if my role is AVMO, RAVMO or SAVMO", "yes": "Yes, I submit to IAM", "no": "No, I don't submit to IAM"}
+EMPLOYER_LABELS = {"none": "No employer submission", "serco_ahs": "Serco AHS (official Serco forms)", "bupa": "Bupa (forms not known yet)", "defence": "Defence (forms not known yet)"}
 ROLE_LABELS = {"MO": "MO (medical officer, no aviation credential)", "SAVMO": "SAVMO (senior AVMO)"}
 ROLE_SCHEMA = vol.Schema({vol.Required(CONF_ROLE, default="MO"): SelectSelector(SelectSelectorConfig(
     options=[SelectOptionDict(value=r, label=ROLE_LABELS.get(r, r)) for r in ROLES], mode=SelectSelectorMode.LIST)),
     vol.Required(CONF_ACASM, default="none"): SelectSelector(SelectSelectorConfig(
-        options=[SelectOptionDict(value=a, label=ACASM_LABELS[a]) for a in ACASM], mode=SelectSelectorMode.LIST))})
+        options=[SelectOptionDict(value=a, label=ACASM_LABELS[a]) for a in ACASM], mode=SelectSelectorMode.LIST)),
+    vol.Required(CONF_IAM, default="auto"): SelectSelector(SelectSelectorConfig(
+        options=[SelectOptionDict(value=k, label=v) for k, v in IAM_LABELS.items()], mode=SelectSelectorMode.LIST)),
+    vol.Required(CONF_EMPLOYER, default="none"): SelectSelector(SelectSelectorConfig(
+        options=[SelectOptionDict(value=e, label=EMPLOYER_LABELS[e]) for e in EMPLOYERS], mode=SelectSelectorMode.LIST)),
+    vol.Optional(CONF_SUBMIT_EMAIL): TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL)),
+})
+
+
+def _opts(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Form answers to options. IAM "auto" means: yes for any aviation role."""
+    out = {CONF_ROLE: user_input[CONF_ROLE], CONF_ACASM: user_input.get(CONF_ACASM, "none"), CONF_EMPLOYER: user_input.get(CONF_EMPLOYER, "none")}
+    if user_input.get(CONF_IAM, "auto") != "auto":
+        out[CONF_IAM] = user_input[CONF_IAM] == "yes"
+    if (user_input.get(CONF_SUBMIT_EMAIL) or "").strip():
+        out[CONF_SUBMIT_EMAIL] = user_input[CONF_SUBMIT_EMAIL].strip()
+    return out
+
+
+def _suggested(o: dict[str, Any]) -> dict[str, Any]:
+    return {CONF_ROLE: o.get(CONF_ROLE, "MO"), CONF_ACASM: o.get(CONF_ACASM, "none"), CONF_EMPLOYER: o.get(CONF_EMPLOYER, "none"),
+            CONF_IAM: "auto" if CONF_IAM not in o else ("yes" if o[CONF_IAM] else "no"), **({CONF_SUBMIT_EMAIL: o[CONF_SUBMIT_EMAIL]} if o.get(CONF_SUBMIT_EMAIL) else {})}
 
 
 async def _try_sign_in(hass, username: str, password: str) -> str | None:
@@ -60,7 +83,7 @@ class MyCpdConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_role(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(title=f"myCPD ({self._creds[CONF_USERNAME]})", data=self._creds,
-                                           options={CONF_ROLE: user_input[CONF_ROLE], CONF_ACASM: user_input.get(CONF_ACASM, "none")})
+                                           options=_opts(user_input))
         return self.async_show_form(step_id="role", data_schema=ROLE_SCHEMA)
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
@@ -88,6 +111,6 @@ class MyCpdConfigFlow(ConfigFlow, domain=DOMAIN):
 class MyCpdOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data={CONF_ROLE: user_input[CONF_ROLE], CONF_ACASM: user_input.get(CONF_ACASM, "none")})
+            return self.async_create_entry(data=_opts(user_input))
         return self.async_show_form(step_id="init", data_schema=self.add_suggested_values_to_schema(
-            ROLE_SCHEMA, {CONF_ROLE: self.config_entry.options.get(CONF_ROLE, "MO"), CONF_ACASM: self.config_entry.options.get(CONF_ACASM, "none")}))
+            ROLE_SCHEMA, _suggested(dict(self.config_entry.options))))

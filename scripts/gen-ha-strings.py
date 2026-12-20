@@ -6,7 +6,11 @@ T = {"text": {"text": None}, "multi": {"text": {"multiline": True}}, "num": {"nu
      "date": {"text": None}, "plr": {"select": {"options": ["CSP", "HI", "EP"], "multiple": True}},
      "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}}, "acasm": {"select": {"options": ["none", "registrar", "associate", "fellow"]}},
      "acasm_layout": {"select": {"options": ["annual", "application"]}}, "acasm_section": {"select": {"options": ["caps", "codes", "training"]}},
-     "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "ahs"]}}, "keys": {"text": {"multiple": True}}, "count": {"number": {"min": 1, "max": 500, "mode": "box"}}}
+     "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "serco_ahs", "generic"]}}, "sets": {"select": {"options": ["iam", "serco_ahs", "generic"], "multiple": True}},
+     "pool": {"select": {"options": ["iam", "serco_ahs"]}}, "body": {"select": {"options": ["iam", "serco_ahs", "racgp", "acasm"]}},
+     "req_kind": {"select": {"options": ["uploaded", "override"]}}, "employer": {"select": {"options": ["none", "serco_ahs", "bupa", "defence"]}},
+     "doc_type": {"select": {"options": ["reflection", "other"]}}, "flag": {"select": {"options": ["mo_no_audit", "rp_no_reflection", "vague_title", "notes_may_be_cut"]}},
+     "flag_action": {"select": {"options": ["dismiss", "restore"]}}, "size": {"number": {"min": 1, "max": 15728640, "mode": "box"}}, "keys": {"text": {"multiple": True}}, "count": {"number": {"min": 1, "max": 500, "mode": "box"}}}
 F = {
  "key": ("Activity key", "The activity's key, from list_activities.", "text", True),
  "year": ("Year", "CPD year; default this year.", "year", False),
@@ -24,11 +28,32 @@ def f(name, req=None, **over):
     d = {"name": lab, "description": desc, "required": r if req is None else req, "selector": T[sel]}
     d.update(over); return d
 def x(label, desc, sel, req=False): return {"name": label, "description": desc, "required": req, "selector": T[sel]}
+RC = {"name": "Return content", "description": "Also return the file itself (base64, up to 2 MB).", "required": False, "selector": {"boolean": None}}
+FORM_FIELDS = {
+    "year": None, "pool": None, "include_pdp": None,
+    **{k: None for k in ("name", "family_name", "given_names", "title", "role", "employer", "unit", "pmkeys")},
+    "signed_on": None, "use_signature": None, "descriptions": None, "templates": None, "return_content": None}
 DRAFT = {k: f(k) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")}
+FORM_FIELDS.update(year=f("year"), pool=x("Pool (generic)", "Which body's entries the generic layout uses.", "pool"),
+    include_pdp=x("Include PDP", "Default from the body's rules: Serco yes, IAM no.", "bool"),
+    name=x("Name", "As printed on the Serco forms; printed only.", "text"), family_name=x("Family name", "Printed only.", "text"),
+    given_names=x("Given names", "Printed only.", "text"), title=x("Rank or title", "Printed only.", "text"),
+    role=x("Role printed", "AVMO, RAVMO or SAVMO; default the profile's.", "text"), employer=x("Employer", "Printed only, where the form has room.", "text"),
+    unit=x("Unit", "IAM: usually left for the user.", "text"), pmkeys=x("PMKeyS", "IAM: usually left for the user. Never saved.", "text"),
+    signed_on=x("Signed on", "YYYY-MM-DD, optional.", "date"), use_signature=x("Use signature", "Serco coversheet: insert the user's saved signature image. Only with their consent.", "bool"),
+    descriptions=x("Descriptions", "Activity key to a short description.", "obj"), templates=x("Templates", "coversheet and/or log: a path to the user's own blank form.", "obj"), return_content=RC)
 S = {
  "get_rules": ("Get rules", "The CPD rules and working method for this user. Read before drafting.", {}),
- "set_role": ("Set role", "Saves the role (MO, AVMO, SAVMO, RAVMO) and/or ACAsM standing (none, registrar, associate, fellow). Ask ACAsM only of RAVMOs in training and SAVMOs. Returns only newly added rules.",
-    {"role": x("Role", "MO has no aviation credential.", "role"), "acasm": x("ACAsM standing", "Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow.", "acasm")}),
+ "set_role": ("Set profile", "Saves the submitter profile: role (MO, AVMO, SAVMO, RAVMO), whether they submit to IAM, their employer submission, ACAsM standing and the employer's submission address. Returns the year-end sets it gives and only newly added rules.",
+    {"role": x("Role", "MO has no aviation credential.", "role"), "acasm": x("ACAsM standing", "Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow.", "acasm"),
+     "iam": x("Submits to IAM", "Default: yes for AVMO, RAVMO and SAVMO, including contractors.", "bool"),
+     "employer_submission": x("Employer submission", "serco_ahs has official forms; bupa and defence not yet.", "employer"),
+     "submission_email": x("Employer submission address", "Where the employer set goes, if known.", "text")}),
+ "set_requirements": ("Set requirements", "The user's own requirements for a body and year. kind uploaded (from a document the user supplied; wins over everything) or override (their own choice; wins over the defaults). Give source.", {
+    "body": x("Body", "iam, serco_ahs, racgp or acasm.", "body", True), "year": f("year", True), "kind": x("Kind", "uploaded (default) or override.", "req_kind"),
+    "source": x("Source", "The document and date the values come from.", "text"), "minimums": x("Minimums", "Hours: total, EA, RP, MO, RP_MO.", "obj"),
+    "include_pdp": x("Include PDP", "Whether this body counts the PDP.", "bool"), "due": x("Due", "MM-DD of the following year.", "text"),
+    "submit_to": x("Submit to", "Address or portal.", "text"), "submit_note": x("Submit note", "How to submit.", "text"), "clear": x("Clear", "Remove this kind for that body and year.", "bool")}),
  "version": ("Version", "Helper version, latest release, and whether RACGP sign-in works.", {}),
  "progress": ("Progress", "myCPD progress for a year against the minimums, PDP status and what's outstanding.", {"year": f("year")}),
  "list_activities": ("List activities", "Activities for a year, newest first, with keys, hours and types. Optional title filter, since date and limit.", {"year": f("year"), "title_contains": x("Title contains", "Optional filter.", "text"),
@@ -46,18 +71,24 @@ S = {
  "delete_activity": ("Delete activity", "Deletes a Quick Log entry after the user confirmed. The title must match exactly.", {"key": f("key"), "title": f("title")}),
  "attach_files": ("Attach files", "Attaches files the user put in Home Assistant Media (or config/mycpd/evidence) to a Quick Log entry.", {"key": f("key"), "paths": f("paths", True)}),
  "attach_file": ("Attach small file", "Attaches a small file from the chat, sent as base64 (under about 100 KB).", {"key": f("key"), "name": x("File name", "With extension, e.g. certificate.pdf.", "text", True), "base64": x("Base64", "The file's contents.", "multi", True)}),
- "attach_text_document": ("Attach text as PDF", "Turns approved text (such as a reflection) into a PDF and attaches it.", {"key": f("key"), "title": x("Title", "Heading and file name.", "text", True), "text": x("Text", "The approved text.", "multi", True)}),
+ "attach_text_document": ("Attach text as PDF", "Turns approved text (such as a reflection) into a PDF and attaches it. A reflection is named 'Reflection - (entry title).pdf' and its word count kept.", {"key": f("key"), "title": x("Title", "Heading (and file name for other documents).", "text", True), "text": x("Text", "The approved text.", "multi", True),
+    "document_type": x("Document type", "reflection or other; default from the title.", "doc_type")}),
+ "evidence_upload_link": ("Evidence upload link", "A one-use 15-minute link for one file to one entry: Claude's sandbox PUTs the file (curl -T), or the user opens the page on a phone and picks the file. Then call attach_uploads.", {
+    "key": f("key"), "filename": x("File name", "With extension, e.g. certificate.pdf.", "text", True), "size": x("Size", "Bytes, if known.", "size")}),
+ "attach_uploads": ("Attach upload", "Checks the file sent to an evidence upload link (type, size, SHA-256), attaches it to the entry and deletes it from Home Assistant.", {
+    "key": f("key"), "upload_id": x("Upload ID", "From evidence_upload_link.", "text", True), "sha256": x("SHA-256", "What the sandbox sent, if known.", "text")}),
  "get_pdp": ("Get PDP", "Reads the PDP for a year.", {"year": f("year")}),
  "append_pdp": ("Add to PDP review", "Adds text to the PDP's annual review and reflection after the user said yes.", {"text": x("Text", "Text to add.", "multi", True), "year": f("year")}),
- "statement": ("CPD statement", "Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder).", {"year": f("year")}),
+ "statement": ("CPD statement", "Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder), with a 1-hour download link.", {"year": f("year"), "return_content": RC}),
  "backup_all": ("Back up everything", "Saves one ZIP of all myCPD activities, PDPs and statements from from_year to now, in Media (mycpd folder). Read-only.", {
-    "from_year": x("From year", "Default 2023.", "year"), "statements": x("Statements", "Include statement PDFs (default yes).", "bool")}),
- "iam_progress": ("IAM AVMO progress", "AVMO CPD totals against the IAM minimums for the user's role. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry.", "bool")}),
- "avmo_logbook": ("AVMO logbook", "Year-end AVMO coversheet, declaration and log PDF. Ask the details only now; they aren't saved. Aviation roles only.", {
-    "year": f("year"), "layout": x("Layout", "iam for Defence (IAM); ahs for Serco or Bupa.", "layout", True),
-    **{k: x(l, "For this document only; not saved.", "text") for k, l in (("family_name", "Family name"), ("given_names", "Given names"), ("pmkeys", "PMKeyS"), ("rank", "Rank or title"), ("unit", "Unit"), ("name", "Name (AHS layout)"))},
-    "descriptions": x("Descriptions", "Activity key to a short description.", "obj"), "include_pdp": x("Include PDP", "Count the PDP entry.", "bool"),
-    "signed_on": x("Signed on", "YYYY-MM-DD, optional.", "date")}),
+    "from_year": x("From year", "Default 2023.", "year"), "statements": x("Statements", "Include statement PDFs (default yes).", "bool"), "return_content": RC}),
+ "iam_progress": ("IAM AVMO progress", "AVMO CPD totals against the IAM minimums for the user's role, with the source of each minimum, IAM flags per entry and RP entries still without a reflection. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
+ "iam_flag": ("Confirm or restore an IAM flag", "After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.", {
+    "key": f("key"), "flag": x("Flag", "The flag code from iam_progress.", "flag", True), "action": x("Action", "dismiss (default) or restore.", "flag_action")}),
+ "avmo_logbook": ("AVMO forms (one set)", "One year-end set: iam (official IAM coversheet and log), serco_ahs (official Serco AHS coversheet and log) or generic (the helper's own layout; only when the user asks, or no official template exists). Refuses a template it doesn't recognise. Details are printed only, never saved. Aviation roles only.", {
+    "layout": x("Set", "iam, serco_ahs or generic.", "layout", True), **FORM_FIELDS}),
+ "year_end_forms": ("Year-end forms", "The official sets the profile points to (IAM and/or Serco), each made separately. Generic only if listed in sets. Aviation roles only.", {
+    "sets": x("Sets", "Default: from the profile.", "sets"), **FORM_FIELDS}),
  "acasm_reference": ("ACAsM reference", "caps: per-activity hour caps; codes: the portal's Activity Codes; training: fellowship training and the RAVMO pathway (registrars only).", {"section": x("Section", "caps, codes or training.", "acasm_section", True)}),
  "acasm_progress": ("ACAsM progress", "ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.", {"year": f("year")}),
  "acasm_summary": ("ACAsM CPD summary", "PDF and CSV in the ACAsM portal's field order (annual), or the last 3 years for a Fellowship application. Propose Activity Codes and get the user's OK first. ACAsM members and registrars only.", {
@@ -77,16 +108,18 @@ for k, (n, d, fields) in S.items():
     out[k] = {"name": n, "description": d, "fields": flds}
     tr[k] = {"name": n, "description": d, "fields": {fk: {"name": fv["name"], "description": fv["description"]} for fk, fv in flds.items()}}
 yaml.safe_dump(out, open("services.yaml", "w"), sort_keys=False, width=200)
+PROFILE_LABELS = {"role": "Role", "acasm": "ACAsM standing", "iam": "Submit to the RAAF Institute of Aviation Medicine (IAM)",
+                  "employer_submission": "Employer submission", "submission_email": "Employer's submission address (optional)"}
 strings = {
  "config": {
   "step": {
    "user": {"title": "Sign in to RACGP myCPD", "description": "Your RACGP username and password. They're kept only in this Home Assistant and used only to sign in to RACGP. One sign-in attempt is made; a wrong password is never retried, so your account can't be locked.",
             "data": {"username": "RACGP username", "password": "RACGP password"}},
-   "role": {"title": "Your role", "description": "Which CPD rules apply. Your name and employer aren't asked now; year-end logbooks ask for them then and don't keep them.", "data": {"role": "Role", "acasm": "ACAsM standing"}},
+   "role": {"title": "Your role and submissions", "description": "Which CPD rules apply and which official year-end forms you need. Your name isn't asked now; year-end forms ask for it then and don't keep it.", "data": PROFILE_LABELS},
    "reauth_confirm": {"title": "RACGP password", "description": "RACGP didn't accept the saved password for {username}. Enter the current one.", "data": {"password": "RACGP password"}}},
   "error": {"sign_in": "{error}"},
   "abort": {"already_configured": "This RACGP account is already set up.", "reauth_successful": "Password updated."}},
- "options": {"step": {"init": {"title": "Your role", "description": "Which CPD rules apply.", "data": {"role": "Role", "acasm": "ACAsM standing"}}}},
+ "options": {"step": {"init": {"title": "Your role and submissions", "description": "Which CPD rules apply and which official year-end forms you need.", "data": PROFILE_LABELS}}},
 
  "services": tr,
 }

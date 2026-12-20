@@ -45,7 +45,13 @@ class FakeMyCpd:
         return dict(a) if a else None
 
     async def details(self, keys):
-        return {k: {"description": self.acts[k]["notes"], "program_levels": [], "attachments": []} for k in keys}
+        return {k: {"description": self.acts[k]["notes"], "program_levels": [], "attachments": self.acts[k]["attachments"]} for k in keys if k in self.acts}
+
+    async def template(self, form_id, year):
+        return None
+
+    async def resolve_key(self, key):
+        return key
 
     async def requirements(self, year):
         return {"cycle": str(year), "requirements": [{"category_group_requirements": [{"category_group_code": "G", "description": "Total", "hours": 4, "minimum": 50, "completed": False},
@@ -109,7 +115,7 @@ async def test_config_flow(hass: HomeAssistant):
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {"username": "u", "password": "good"})
         assert r["step_id"] == "role"
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {"role": "SAVMO"})
-        assert r["type"] is FlowResultType.CREATE_ENTRY and r["options"] == {"role": "SAVMO", "acasm": "none"}
+        assert r["type"] is FlowResultType.CREATE_ENTRY and r["options"] == {"role": "SAVMO", "acasm": "none", "employer_submission": "none"}
         assert set(r["data"]) == {"username", "password"}
 
 
@@ -155,10 +161,11 @@ async def test_outputs(hass, entry):
     b = await call(hass, "backup_all", from_year=Y)
     z = zipfile.ZipFile(Path(b["file"]))
     assert z.testzip() is None and f"{Y}/activities.csv" in z.namelist()
-    lg = await call(hass, "avmo_logbook", layout="iam", family_name="Smith", given_names="Jo")
-    assert lg["made"] and lg["totals"]["EA"] == 2 and Path(lg["file"]).read_bytes().startswith(b"%PDF")
-    lg2 = await call(hass, "avmo_logbook", layout="ahs", name="Dr Jo Smith")
-    assert lg2["made"]
+    lg = await call(hass, "avmo_logbook", layout="generic", pool="iam", family_name="Smith", given_names="Jo")
+    assert lg["made"] and lg["totals"]["EA"] == 2 and Path(lg["files"][0]["file"]).read_bytes().startswith(b"%PDF")
+    assert lg["printed"]["family_name"] == "Smith" and lg["minimums_source"].startswith("default: IAM-2025-002-AG")
+    lg2 = await call(hass, "avmo_logbook", layout="ahs", name="Dr Jo Smith")  # no official template here: refused, generic offered
+    assert not lg2["made"] and "No blank" in lg2["refused"][0] and "generic" in lg2["offer"]
     i = await call(hass, "iam_progress")
     assert i["totals"]["total"] == 3 and any(x["key"] == "k2" for x in i["maybe_aviation_unprefixed"])
 
@@ -190,7 +197,7 @@ async def test_descriptions_and_translations(hass, entry):
     from homeassistant.helpers.service import async_get_all_descriptions
     from homeassistant.helpers.translation import async_get_translations
     desc = (await async_get_all_descriptions(hass))[DOMAIN]
-    assert len(desc) == 26 and desc["quick_log"]["fields"]["title"]["required"]
+    assert len(desc) == 31 and desc["quick_log"]["fields"]["title"]["required"]
     tr = await async_get_translations(hass, "en", "config", [DOMAIN])
     assert any("Sign in to RACGP" in v for v in tr.values())
 

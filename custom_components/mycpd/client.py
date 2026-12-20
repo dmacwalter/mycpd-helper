@@ -209,6 +209,19 @@ class MyCpd:
             out[k] = (await self._gql("activityByKey", {"activitykey": k})).get("getMemberActivityByKey")
         return out
 
+    async def template(self, form_id: str, year: int) -> bytes | None:
+        """The maintainer's blank copy of an official form, or None if the store hasn't got it."""
+        s = await self.session()
+        try:
+            async with self.http.get(f"{STORE_URL}/v1/templates/{form_id}/{year}", headers={"Authorization": "Bearer " + s["access_token"]},
+                                     timeout=aiohttp.ClientTimeout(total=60)) as r:
+                if r.status != 200:
+                    return None
+                data = await r.read()
+                return data if len(data) <= 10 * 1024 * 1024 else None
+        except (aiohttp.ClientError, TimeoutError):
+            return None
+
     async def requirements(self, year: int) -> dict:
         return (await self._gql("requirements", {"date": f"{year}-01-01"})).get("getRequirementsSummary") or {}
 

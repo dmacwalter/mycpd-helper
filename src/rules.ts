@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.20e";
+export const RULES_VERSION = "2026.12.21a";
 
 // The only thing kept about the user: their role. MO = medical officer with no
 // aviation credential. Name and employer are asked only when making year-end
@@ -48,9 +48,9 @@ export const AVMO_RULES = `AVMO add-on (aviation medical officers)
 - The IAM pool is AVMO-prefixed or locally tagged entries only; the PDP is left out unless the user asks.
 - IAM minimums each calendar year: AVMO and RAVMO 15 h (EA at least 5; RP + MO at least 7, at least 2 h in each). SAVMO 50 h (EA at least 12.5; RP + MO at least 25, at least 5 in each). For RAVMOs the AVMO split is an assumption: say so.
 - IAM categories are narrower than RACGP's. A conference or case discussion is EA, not MO, unless there is a genuine audit, QA or data element. Say which IAM category each AVMO draft falls under and whether it matches the myCPD type.
-- Anything claimed as RP needs a professional reflection of at least 250 words, de-identified and unclassified. The notes field can't hold it: write it with the user, count the words, show it, and after their yes attach it with attach_text_document. Base it only on what they said; ask for more rather than pad.
+- Anything claimed as RP needs a written professional reflection attached as evidence, de-identified and unclassified. IAM's 250 words is a guide, not a rule (Duncan, Dec 2026): a short, specific reflection (what prompted it, what was learned, what will change) is better than a padded one; only a few-word reflection is too thin (under about 100 words, say so). The notes field can't hold it: write it with the user, show it, and after their yes attach it with attach_text_document. Base it only on what they said; ask for more rather than pad.
 - For MO, ask what audit, peer review or data evidence they hold.
-- Year-end logbooks and declarations: use avmo_logbook. Only then ask who the user submits to (Defence/IAM, or Serco or Bupa) and the details that layout needs. Say plainly these are only for that document and aren't saved or tracked. Check iam_progress first and flag any shortfall or RP entry without a reflection.
+- Year-end forms: use year_end_forms where it exists (the official sets the profile points to: IAM and/or Serco AHS, always as separate files), otherwise avmo_logbook. The helper's own layout (generic) only when the user asks for it or there is no official template. Ask only for what the form prints (name; for IAM family name, given names, rank or title; PMKeyS, unit and signature are normally left for the user) and say plainly it is printed only, never saved. Check iam_progress first: flag any shortfall, go through each IAM flag with the user (confirm or dismiss it), and list RP entries without a reflection. Show the files and the checks (minimums and their source, template notes) before the user signs.
 - Submissions are due 31 January for the previous year. Never send evidence with a submission. Leave PMKeyS, unit and signature for the user.`;
 
 // Requirements myCPD may show that GPs don't need: listed as optional, never
@@ -136,14 +136,17 @@ export const hasAvmoPrefix = (t: string) => PREFIX_RE.test(t);
 export const withAvmoPrefix = (t: string) => "AVMO: " + t.replace(PREFIX_RE, "").trim();
 export const withoutAvmoPrefix = (t: string) => t.replace(PREFIX_RE, "").trim();
 
-export const LIKELY = ["aviation", "aviator", "aircrew", "pilot", "flying", "flight", "aeromedical", "aerospace", "avmo", "savmo", "casa", "dame", "atc", "air traffic", "raaf", "g-force", "g force", "hypoxia", "altitude", "ejection", "centrifuge", "huet", "airworthiness", "asam", "asma", "iam "];
-export const POSSIBLE = ["adf", "defence", "military", "aircraft", "helicopter", "airline", "fitness to work", "fitness-to-work", "medically downgraded", "mec ", "occupational", "fatigue", "vision", "hearing", "vestibular"];
+export const LIKELY = ["aviation", "aviator", "aircrew", "pilot", "flying", "flight", "aeromedical", "aerospace", "avmo", "savmo", "casa", "dame", "atc", "air traffic", "raaf", "g-force", "g force", "hypoxia", "altitude", "ejection", "centrifuge", "huet", "airworthiness", "asam", "asma", "iam"];
+// Whole words only (so "vision" doesn't match "supervision"). ADF, defence, MEC and occupational
+// were dropped: they flagged most of an ADF GP's non-aviation work.
+export const POSSIBLE = ["military", "aircraft", "helicopter", "airline", "fitness to work", "fitness-to-work", "fatigue", "vision", "hearing", "vestibular"];
 
 export function aviationLikelihood(title: string): { level: "likely" | "possible" | "unlikely"; matched: string[] } {
-  const t = ` ${title.toLowerCase()} `;
-  const l = LIKELY.filter((w) => t.includes(w));
+  const t = title.toLowerCase();
+  const has = (w: string) => new RegExp(`(?<![a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(t);
+  const l = LIKELY.filter(has);
   if (l.length) return { level: "likely", matched: l };
-  const p = POSSIBLE.filter((w) => t.includes(w));
+  const p = POSSIBLE.filter(has);
   return p.length ? { level: "possible", matched: p } : { level: "unlikely", matched: [] };
 }
 
@@ -231,7 +234,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
     if (a.level !== "unlikely") warnings.push(`This may be aviation-related (${a.matched.join(", ")}). If so, start the title "AVMO: ".`);
   }
   if (hasAvmoPrefix(title) && !/^AVMO: \S/.test(title)) warnings.push(`Write the prefix exactly as "AVMO: " (it will be saved as "${withAvmoPrefix(title)}").`);
-  if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.RP > 0) warnings.push("IAM: RP needs a reflection of at least 250 words attached as evidence.");
+  if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.RP > 0) warnings.push("IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).");
   if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.MO > 0) warnings.push("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.");
   for (const e of opts.existing ?? []) {
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
