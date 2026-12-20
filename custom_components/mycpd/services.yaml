@@ -4,15 +4,14 @@ get_rules:
   fields:
     config_entry_id: &id001
       name: Account
-      description: Only needed if more than one myCPD account is set up.
+      description: Only with several accounts.
       required: false
       selector:
         config_entry:
           integration: mycpd
 set_role:
   name: Set profile
-  description: 'Saves the submitter profile: role (MO, AVMO, SAVMO, RAVMO), whether they submit to IAM, their employer submission, ACAsM standing and the employer''s submission address. Returns the year-end
-    sets it gives and only newly added rules.'
+  description: Saves the profile (role, IAM, employer submission, ACAsM). Returns its year-end sets and any new rules.
   fields:
     role:
       name: Role
@@ -27,7 +26,7 @@ set_role:
           - RAVMO
     acasm:
       name: ACAsM standing
-      description: 'Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow.'
+      description: ACAsM standing.
       required: false
       selector:
         select:
@@ -62,7 +61,7 @@ set_role:
     config_entry_id: *id001
 set_requirements:
   name: Set requirements
-  description: The user's own requirements for a body and year. kind uploaded (from a document the user supplied; wins over everything) or override (their own choice; wins over the defaults). Give source.
+  description: 'The user''s own requirements for a body and year: uploaded (wins) or override (beats defaults). Give source.'
   fields:
     body:
       name: Body
@@ -147,7 +146,7 @@ progress:
     config_entry_id: *id001
 list_activities:
   name: List activities
-  description: Activities for a year, newest first, with keys, hours and types. Optional title filter, since date and limit.
+  description: A year's activities, newest first, with keys, hours and types.
   fields:
     year:
       name: Year
@@ -187,11 +186,11 @@ get_activity:
     config_entry_id: *id001
 check_draft:
   name: Check draft
-  description: Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft. Give key to recheck an edit of that entry.
+  description: Checks a draft against the rules and for duplicates. Never saves. key rechecks an edit.
   fields:
     title: &id007
       name: Title
-      description: 'Activity title. Aviation entries start with ''AVMO: ''.'
+      description: 'Aviation titles start ''AVMO: ''.'
       required: true
       selector: *id002
     date: &id008
@@ -239,13 +238,13 @@ check_draft:
           multiline: true
     key:
       name: Activity key
-      description: 'Only when rechecking an edit: the entry''s key. It is left out of the duplicate check.'
+      description: Only to recheck an edit.
       required: false
       selector: *id002
     config_entry_id: *id001
 email_search_hints:
   name: Email search hints
-  description: Where CPD turns up in email (senders, search terms) and what to skip. Call before searching the user's mail for unlogged CPD.
+  description: Senders and search terms for finding unlogged CPD in email, and what to skip.
   fields:
     config_entry_id: *id001
 quick_log_link:
@@ -273,7 +272,7 @@ quick_log:
     notes: *id013
     paths:
       name: Evidence files
-      description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
+      description: Up to 5 files in Media or mycpd/evidence.
       required: false
       selector: &id016
         text:
@@ -290,7 +289,7 @@ update_activity:
       selector: *id002
     title:
       name: Title
-      description: 'Activity title. Aviation entries start with ''AVMO: ''.'
+      description: 'Aviation titles start ''AVMO: ''.'
       required: false
       selector: *id002
     date:
@@ -335,7 +334,7 @@ update_activity:
       selector: *id015
     paths:
       name: Evidence files
-      description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
+      description: Up to 5 files in Media or mycpd/evidence.
       required: false
       selector: *id016
     config_entry_id: *id001
@@ -350,7 +349,7 @@ delete_activity:
       selector: *id002
     title:
       name: Title
-      description: 'Activity title. Aviation entries start with ''AVMO: ''.'
+      description: 'Aviation titles start ''AVMO: ''.'
       required: true
       selector: *id002
     config_entry_id: *id001
@@ -365,7 +364,7 @@ attach_files:
       selector: *id002
     paths:
       name: Evidence files
-      description: File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).
+      description: Up to 5 files in Media or mycpd/evidence.
       required: true
       selector: *id016
     config_entry_id: *id001
@@ -391,7 +390,7 @@ attach_file:
     config_entry_id: *id001
 attach_text_document:
   name: Attach text as PDF
-  description: Turns approved text (such as a reflection) into a PDF and attaches it. A reflection is named 'Reflection - (entry title).pdf' and its word count kept.
+  description: Turns approved text (such as a reflection) into a PDF and attaches it.
   fields:
     key:
       name: Activity key
@@ -420,7 +419,7 @@ attach_text_document:
     config_entry_id: *id001
 evidence_upload_link:
   name: Evidence upload link
-  description: 'A one-use 15-minute link for one file to one entry: Claude''s sandbox PUTs the file (curl -T), or the user opens the page on a phone and picks the file. Then call attach_uploads.'
+  description: 'One-use 15 min upload link for one file: PUT from your sandbox, or the user''s phone. Then attach_uploads.'
   fields:
     key:
       name: Activity key
@@ -444,7 +443,7 @@ evidence_upload_link:
     config_entry_id: *id001
 attach_uploads:
   name: Attach upload
-  description: Checks the file sent to an evidence upload link (type, size, SHA-256), attaches it to the entry and deletes it from Home Assistant.
+  description: Checks an uploaded file, attaches it to the entry and deletes the HA copy.
   fields:
     key:
       name: Activity key
@@ -489,7 +488,7 @@ append_pdp:
     config_entry_id: *id001
 statement:
   name: CPD statement
-  description: Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder), with a 1-hour download link.
+  description: The year's RACGP CPD statement PDF, with a 1 h download link.
   fields:
     year:
       name: Year
@@ -505,7 +504,7 @@ statement:
     config_entry_id: *id001
 backup_all:
   name: Back up everything
-  description: Saves one ZIP of all myCPD activities, PDPs and statements from from_year to now, in Media (mycpd folder). Read-only.
+  description: One ZIP of all activities, PDPs and statements from from_year. Read-only.
   fields:
     from_year:
       name: From year
@@ -521,7 +520,7 @@ backup_all:
     config_entry_id: *id001
 iam_progress:
   name: IAM AVMO progress
-  description: AVMO CPD totals against the IAM minimums for the user's role, with the source of each minimum, IAM flags per entry and RP entries still without a reflection. Aviation roles only.
+  description: AVMO totals against IAM minimums, IAM flags and RP entries without a reflection. Aviation roles only.
   fields:
     year:
       name: Year
@@ -566,8 +565,7 @@ iam_flag:
     config_entry_id: *id001
 avmo_logbook:
   name: AVMO forms (one set)
-  description: 'One year-end set: iam (official IAM coversheet and log), serco_ahs (official Serco AHS coversheet and log) or generic (the helper''s own layout; only when the user asks, or no official template
-    exists). Refuses a template it doesn''t recognise. Details are printed only, never saved. Aviation roles only.'
+  description: 'One year-end set: iam, serco_ahs (official forms) or generic (only if asked). Aviation roles only.'
   fields:
     layout:
       name: Set
@@ -645,7 +643,7 @@ avmo_logbook:
       selector: *id005
     use_signature: &id031
       name: Use signature
-      description: 'Serco coversheet: insert the user''s saved signature image. Only with their consent.'
+      description: Only with the user's consent.
       required: false
       selector: *id003
     descriptions: &id032
@@ -662,7 +660,7 @@ avmo_logbook:
     config_entry_id: *id001
 year_end_forms:
   name: Year-end forms
-  description: The official sets the profile points to (IAM and/or Serco), each made separately. Generic only if listed in sets. Aviation roles only.
+  description: All official year-end sets the profile needs, as separate files. Aviation roles only.
   fields:
     sets:
       name: Sets
@@ -694,7 +692,7 @@ year_end_forms:
     config_entry_id: *id001
 acasm_reference:
   name: ACAsM reference
-  description: 'caps: per-activity hour caps; codes: the portal''s Activity Codes; training: fellowship training and the RAVMO pathway (registrars only).'
+  description: ACAsM caps, portal Activity Codes, or training (registrars).
   fields:
     section:
       name: Section
@@ -709,8 +707,7 @@ acasm_reference:
     config_entry_id: *id001
 casa_progress:
   name: CASA DAME progress
-  description: 'CASA DAME designation CPD: entries since the last renewal that would count at re-appointment (ASAM/IAASM/AsMA conference, state events, MRO/RDAQ/RFDS courses, CASA eLearning) and the period
-    they''d likely give. Aviation roles only.'
+  description: 'DAMEs: entries since the last renewal that count for CASA re-appointment, and the likely period.'
   fields:
     renewed:
       name: Last renewed
@@ -729,7 +726,7 @@ casa_progress:
     config_entry_id: *id001
 acasm_progress:
   name: ACAsM progress
-  description: ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.
+  description: ACAsM totals, the 50% aerospace test, PDP and lodging deadline. ACAsM members and registrars only.
   fields:
     year:
       name: Year
@@ -739,8 +736,7 @@ acasm_progress:
     config_entry_id: *id001
 acasm_summary:
   name: ACAsM CPD summary
-  description: PDF and CSV in the ACAsM portal's field order (annual), or the last 3 years for a Fellowship application. Propose Activity Codes and get the user's OK first. ACAsM members and registrars
-    only.
+  description: PDF and CSV in ACAsM portal order (annual, or 3 years for an application). Agree Activity Codes first.
   fields:
     year:
       name: Year

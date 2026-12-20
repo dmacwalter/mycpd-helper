@@ -14,14 +14,14 @@ T = {"text": {"text": None}, "period": {"number": {"min": 1, "max": 3, "mode": "
 F = {
  "key": ("Activity key", "The activity's key, from list_activities.", "text", True),
  "year": ("Year", "CPD year; default this year.", "year", False),
- "title": ("Title", "Activity title. Aviation entries start with 'AVMO: '.", "text", True),
+ "title": ("Title", "Aviation titles start 'AVMO: '.", "text", True),
  "date": ("Date", "YYYY-MM-DD (Brisbane time).", "date", True),
  "ea_hours": ("EA hours", "Educational activity hours, 0.5 h steps.", "num", False),
  "rp_hours": ("RP hours", "Reviewing performance hours, 0.5 h steps.", "num", False),
  "mo_hours": ("MO hours", "Measuring outcomes hours, 0.5 h steps.", "num", False),
  "program_levels": ("Program level requirements", "CSP, HI and/or EP ticks.", "plr", False),
  "notes": ("Notes", "At most 1000 characters.", "multi", False),
- "paths": ("Evidence files", "File names or paths in Media or the config folder's mycpd/evidence folder (up to 5; .b64 files are decoded).", "paths", False),
+ "paths": ("Evidence files", "Up to 5 files in Media or mycpd/evidence.", "paths", False),
 }
 def f(name, req=None, **over):
     lab, desc, sel, r = F[name]
@@ -40,29 +40,29 @@ FORM_FIELDS.update(year=f("year"), pool=x("Pool (generic)", "Which body's entrie
     given_names=x("Given names", "Printed only.", "text"), title=x("Rank or title", "Printed only.", "text"),
     role=x("Role printed", "AVMO, RAVMO or SAVMO; default the profile's.", "text"), employer=x("Employer", "Printed only, where the form has room.", "text"),
     unit=x("Unit", "IAM: usually left for the user.", "text"), pmkeys=x("PMKeyS", "IAM: usually left for the user. Never saved.", "text"),
-    signed_on=x("Signed on", "YYYY-MM-DD, optional.", "date"), use_signature=x("Use signature", "Serco coversheet: insert the user's saved signature image. Only with their consent.", "bool"),
+    signed_on=x("Signed on", "YYYY-MM-DD, optional.", "date"), use_signature=x("Use signature", "Only with the user's consent.", "bool"),
     descriptions=x("Descriptions", "Activity key to a short description.", "obj"), templates=x("Templates", "coversheet and/or log: a path to the user's own blank form.", "obj"), return_content=RC)
 S = {
  "get_rules": ("Get rules", "The CPD rules and working method for this user. Read before drafting.", {}),
- "set_role": ("Set profile", "Saves the submitter profile: role (MO, AVMO, SAVMO, RAVMO), whether they submit to IAM, their employer submission, ACAsM standing and the employer's submission address. Returns the year-end sets it gives and only newly added rules.",
-    {"role": x("Role", "MO has no aviation credential.", "role"), "acasm": x("ACAsM standing", "Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow.", "acasm"),
+ "set_role": ("Set profile", "Saves the profile (role, IAM, employer submission, ACAsM). Returns its year-end sets and any new rules.",
+    {"role": x("Role", "MO has no aviation credential.", "role"), "acasm": x("ACAsM standing", "ACAsM standing.", "acasm"),
      "iam": x("Submits to IAM", "Default: yes for AVMO, RAVMO and SAVMO, including contractors.", "bool"),
      "employer_submission": x("Employer submission", "serco_ahs has official forms; bupa and defence not yet.", "employer"),
      "submission_email": x("Employer submission address", "Where the employer set goes, if known.", "text")}),
- "set_requirements": ("Set requirements", "The user's own requirements for a body and year. kind uploaded (from a document the user supplied; wins over everything) or override (their own choice; wins over the defaults). Give source.", {
+ "set_requirements": ("Set requirements", "The user's own requirements for a body and year: uploaded (wins) or override (beats defaults). Give source.", {
     "body": x("Body", "iam, serco_ahs, racgp or acasm.", "body", True), "year": f("year", True), "kind": x("Kind", "uploaded (default) or override.", "req_kind"),
     "source": x("Source", "The document and date the values come from.", "text"), "minimums": x("Minimums", "Hours: total, EA, RP, MO, RP_MO.", "obj"),
     "include_pdp": x("Include PDP", "Whether this body counts the PDP.", "bool"), "due": x("Due", "MM-DD of the following year.", "text"),
     "submit_to": x("Submit to", "Address or portal.", "text"), "submit_note": x("Submit note", "How to submit.", "text"), "clear": x("Clear", "Remove this kind for that body and year.", "bool")}),
  "version": ("Version", "Helper version, latest release, and whether RACGP sign-in works.", {}),
  "progress": ("Progress", "myCPD progress for a year against the minimums, PDP status and what's outstanding.", {"year": f("year")}),
- "list_activities": ("List activities", "Activities for a year, newest first, with keys, hours and types. Optional title filter, since date and limit.", {"year": f("year"), "title_contains": x("Title contains", "Optional filter.", "text"),
+ "list_activities": ("List activities", "A year's activities, newest first, with keys, hours and types.", {"year": f("year"), "title_contains": x("Title contains", "Optional filter.", "text"),
     "since": x("Since", "Optional: only activities on or after this date (YYYY-MM-DD).", "date"),
     "limit": x("Limit", "Optional: only the newest N. The count still covers every match.", "count")}),
  "get_activity": ("Get activity", "One Quick Log entry in full: notes, PLR ticks and attachment names.", {"key": f("key")}),
- "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft. Give key to recheck an edit of that entry.",
-    {**DRAFT, "key": f("key", False, description="Only when rechecking an edit: the entry's key. It is left out of the duplicate check.")}),
- "email_search_hints": ("Email search hints", "Where CPD turns up in email (senders, search terms) and what to skip. Call before searching the user's mail for unlogged CPD.", {}),
+ "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. key rechecks an edit.",
+    {**DRAFT, "key": f("key", False, description="Only to recheck an edit.")}),
+ "email_search_hints": ("Email search hints", "Senders and search terms for finding unlogged CPD in email, and what to skip.", {}),
  "quick_log_link": ("Quick Log link", "A prefilled myCPD Quick Log link the user can tap to log it themselves.", DRAFT),
  "quick_log": ("Log CPD (Quick Log)", "Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.", {**DRAFT, "paths": f("paths")}),
  "update_activity": ("Update activity", "Changes a Quick Log entry after the user said yes. Fields left out keep their values.", {
@@ -71,30 +71,30 @@ S = {
  "delete_activity": ("Delete activity", "Deletes a Quick Log entry after the user confirmed. The title must match exactly.", {"key": f("key"), "title": f("title")}),
  "attach_files": ("Attach files", "Attaches files the user put in Home Assistant Media (or config/mycpd/evidence) to a Quick Log entry.", {"key": f("key"), "paths": f("paths", True)}),
  "attach_file": ("Attach small file", "Attaches a small file from the chat, sent as base64 (under about 100 KB).", {"key": f("key"), "name": x("File name", "With extension, e.g. certificate.pdf.", "text", True), "base64": x("Base64", "The file's contents.", "multi", True)}),
- "attach_text_document": ("Attach text as PDF", "Turns approved text (such as a reflection) into a PDF and attaches it. A reflection is named 'Reflection - (entry title).pdf' and its word count kept.", {"key": f("key"), "title": x("Title", "Heading (and file name for other documents).", "text", True), "text": x("Text", "The approved text.", "multi", True),
+ "attach_text_document": ("Attach text as PDF", "Turns approved text (such as a reflection) into a PDF and attaches it.", {"key": f("key"), "title": x("Title", "Heading (and file name for other documents).", "text", True), "text": x("Text", "The approved text.", "multi", True),
     "document_type": x("Document type", "reflection or other; default from the title.", "doc_type")}),
- "evidence_upload_link": ("Evidence upload link", "A one-use 15-minute link for one file to one entry: Claude's sandbox PUTs the file (curl -T), or the user opens the page on a phone and picks the file. Then call attach_uploads.", {
+ "evidence_upload_link": ("Evidence upload link", "One-use 15 min upload link for one file: PUT from your sandbox, or the user's phone. Then attach_uploads.", {
     "key": f("key"), "filename": x("File name", "With extension, e.g. certificate.pdf.", "text", True), "size": x("Size", "Bytes, if known.", "size")}),
- "attach_uploads": ("Attach upload", "Checks the file sent to an evidence upload link (type, size, SHA-256), attaches it to the entry and deletes it from Home Assistant.", {
+ "attach_uploads": ("Attach upload", "Checks an uploaded file, attaches it to the entry and deletes the HA copy.", {
     "key": f("key"), "upload_id": x("Upload ID", "From evidence_upload_link.", "text", True), "sha256": x("SHA-256", "What the sandbox sent, if known.", "text")}),
  "get_pdp": ("Get PDP", "Reads the PDP for a year.", {"year": f("year")}),
  "append_pdp": ("Add to PDP review", "Adds text to the PDP's annual review and reflection after the user said yes.", {"text": x("Text", "Text to add.", "multi", True), "year": f("year")}),
- "statement": ("CPD statement", "Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder), with a 1-hour download link.", {"year": f("year"), "return_content": RC}),
- "backup_all": ("Back up everything", "Saves one ZIP of all myCPD activities, PDPs and statements from from_year to now, in Media (mycpd folder). Read-only.", {
+ "statement": ("CPD statement", "The year's RACGP CPD statement PDF, with a 1 h download link.", {"year": f("year"), "return_content": RC}),
+ "backup_all": ("Back up everything", "One ZIP of all activities, PDPs and statements from from_year. Read-only.", {
     "from_year": x("From year", "Default 2023.", "year"), "statements": x("Statements", "Include statement PDFs (default yes).", "bool"), "return_content": RC}),
- "iam_progress": ("IAM AVMO progress", "AVMO CPD totals against the IAM minimums for the user's role, with the source of each minimum, IAM flags per entry and RP entries still without a reflection. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
+ "iam_progress": ("IAM AVMO progress", "AVMO totals against IAM minimums, IAM flags and RP entries without a reflection. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
  "iam_flag": ("Confirm or restore an IAM flag", "After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.", {
     "key": f("key"), "flag": x("Flag", "The flag code from iam_progress.", "flag", True), "action": x("Action", "dismiss (default) or restore.", "flag_action")}),
- "avmo_logbook": ("AVMO forms (one set)", "One year-end set: iam (official IAM coversheet and log), serco_ahs (official Serco AHS coversheet and log) or generic (the helper's own layout; only when the user asks, or no official template exists). Refuses a template it doesn't recognise. Details are printed only, never saved. Aviation roles only.", {
+ "avmo_logbook": ("AVMO forms (one set)", "One year-end set: iam, serco_ahs (official forms) or generic (only if asked). Aviation roles only.", {
     "layout": x("Set", "iam, serco_ahs or generic.", "layout", True), **FORM_FIELDS}),
- "year_end_forms": ("Year-end forms", "The official sets the profile points to (IAM and/or Serco), each made separately. Generic only if listed in sets. Aviation roles only.", {
+ "year_end_forms": ("Year-end forms", "All official year-end sets the profile needs, as separate files. Aviation roles only.", {
     "sets": x("Sets", "Default: from the profile.", "sets"), **FORM_FIELDS}),
- "acasm_reference": ("ACAsM reference", "caps: per-activity hour caps; codes: the portal's Activity Codes; training: fellowship training and the RAVMO pathway (registrars only).", {"section": x("Section", "caps, codes or training.", "acasm_section", True)}),
- "casa_progress": ("CASA DAME progress", "CASA DAME designation CPD: entries since the last renewal that would count at re-appointment (ASAM/IAASM/AsMA conference, state events, MRO/RDAQ/RFDS courses, CASA eLearning) and the period they'd likely give. Aviation roles only.", {
+ "acasm_reference": ("ACAsM reference", "ACAsM caps, portal Activity Codes, or training (registrars).", {"section": x("Section", "caps, codes or training.", "acasm_section", True)}),
+ "casa_progress": ("CASA DAME progress", "DAMEs: entries since the last renewal that count for CASA re-appointment, and the likely period.", {
     "renewed": x("Last renewed", "Date the designation was last renewed (YYYY-MM-DD). Saved.", "date"),
     "period_years": x("Period (years)", "Length of the current designation, 1 to 3. Saved.", "period")}),
- "acasm_progress": ("ACAsM progress", "ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.", {"year": f("year")}),
- "acasm_summary": ("ACAsM CPD summary", "PDF and CSV in the ACAsM portal's field order (annual), or the last 3 years for a Fellowship application. Propose Activity Codes and get the user's OK first. ACAsM members and registrars only.", {
+ "acasm_progress": ("ACAsM progress", "ACAsM totals, the 50% aerospace test, PDP and lodging deadline. ACAsM members and registrars only.", {"year": f("year")}),
+ "acasm_summary": ("ACAsM CPD summary", "PDF and CSV in ACAsM portal order (annual, or 3 years for an application). Agree Activity Codes first.", {
     "year": f("year"), "layout": x("Layout", "annual: one year to key into the portal; application: last 3 years.", "acasm_layout", True),
     "name": x("Name", "For this document only; not saved.", "text"), "aerospace_only": x("Aerospace only", "List only aerospace-specific entries.", "bool"),
     "codes": x("Activity codes", "Activity key to ACAsM portal Activity Code.", "obj"), "notes": x("Notes", "Activity key to Notes for the portal.", "obj"),
@@ -104,7 +104,7 @@ S = {
  "untag_avmo": ("Unmark AVMO", "Preview, then apply: removes the AVMO prefix or local tag. Aviation roles only.", {
     "year": f("year"), "mode": x("Mode", "preview changes nothing; apply needs keys.", "mode"), "keys": x("Keys", "Activity keys.", "keys")}),
 }
-ENTRY = {"config_entry_id": {"name": "Account", "description": "Only needed if more than one myCPD account is set up.", "required": False, "selector": {"config_entry": {"integration": "mycpd"}}}}
+ENTRY = {"config_entry_id": {"name": "Account", "description": "Only with several accounts.", "required": False, "selector": {"config_entry": {"integration": "mycpd"}}}}
 out, tr = {}, {}
 for k, (n, d, fields) in S.items():
     flds = {**fields, **ENTRY}

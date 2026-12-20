@@ -33,6 +33,7 @@ from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
 from .web import check_file, links
 from .rules import (
+    year_end_guide,
     EMAIL_HINTS, OPTIONAL_NOTE, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
@@ -924,6 +925,7 @@ async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
     res = await _make_set(c, call, y, layout, pool if layout == "generic" else None)
     if call.data["layout"] == "ahs":
         res["layout_note"] = "layout ahs is now serco_ahs: the official Serco AHS forms."
+    res["guide"] = year_end_guide()
     return res
 
 
@@ -937,7 +939,7 @@ async def year_end_forms(c: Ctx, call: ServiceCall) -> dict:
     out = []
     for s in dict.fromkeys(sets):
         out.append(await _make_set(c, call, y, s, call.data.get("pool") or (_sets_for(c) or ["serco_ahs"])[0] if s == "generic" else None))
-    return {"year": y, "profile": c.profile(), "sets": out,
+    return {"year": y, "profile": c.profile(), "sets": out, "guide": year_end_guide(),
             **({"other_employers": f"{c.employer}: no official forms are known yet; ask the user for theirs."} if c.employer in ("bupa", "defence") else {})}
 
 

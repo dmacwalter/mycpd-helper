@@ -67,6 +67,6 @@ def resolve(body: str, year: int, role: str, acasm: str, user: dict | None = Non
     if "RP_MO" not in mins and "RP" in mins and "MO" in mins:
         mins["RP_MO"], src["RP_MO"] = mins["RP"] + mins["MO"], src["RP"]
     srcs = sorted(set(src.values()))
-    out.update(minimums=mins, minimum_sources=src, settings_sources=fsrc, source=srcs[0] if len(srcs) == 1 else "; ".join(srcs),
+    out.update(minimums=mins, minimum_sources=src, settings_sources=fsrc, source=srcs[0] if len(srcs) == 1 else ("; ".join(srcs) or label),
                **({"specialty_share": base["specialty_share"]} if "specialty_share" in base else {}), **({"notes": notes} if notes else {}))
     return out
