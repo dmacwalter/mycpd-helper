@@ -293,16 +293,21 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
     except Exception:  # noqa: BLE001
         pdp_status = None
     r = await c.rules_of("racgp", y)
-    thin = _thin_margins(await c.m.list(y), r["minimums"])
+    counted = {}
+    for g in groups:
+        for part in g["parts"]:
+            if part["code"] in ("EA", "RP", "MO") and part.get("hours") is not None:
+                counted[part["code"]] = max(counted.get(part["code"], 0), part["hours"])
+    thin = _thin_margins(counted if len(counted) == 3 else await c.m.list(y), r["minimums"])
     extra = {"no_margin": thin, "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them."} if thin else {}
     return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
             "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
             "minimums": r["minimums"], "minimums_source": r["source"], **extra, "groups": groups}
 
 
-def _thin_margins(acts: list[dict], mins: dict) -> list[dict]:
-    """Categories that are met but with less than 1 h to spare."""
-    t = {k: sum((a.get("types") or {}).get(k, 0) for a in acts) for k in ("EA", "RP", "MO")}
+def _thin_margins(acts: list[dict] | dict, mins: dict) -> list[dict]:
+    """Categories that are met but with less than 1 h to spare. Prefers myCPD's own counted hours (it caps some types), else sums the entries."""
+    t = dict(acts) if isinstance(acts, dict) else {k: sum((a.get("types") or {}).get(k, 0) for a in acts) for k in ("EA", "RP", "MO")}
     t["RP_MO"], t["total"] = t["RP"] + t["MO"], t["EA"] + t["RP"] + t["MO"]
     return [{"category": k.replace("_", " + "), "hours": _num(t[k]), "minimum": _num(m), "margin": _num(round(t[k] - m, 2))}
             for k, m in mins.items() if k in t and m and m <= t[k] < m + 1]
