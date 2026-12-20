@@ -111,14 +111,8 @@ async def test_progress_thin_margin(hass, entry):
     p = await call(hass, "progress", year=Y)
     assert {"category": "MO", "hours": 5, "minimum": 5, "margin": 0} in p["no_margin"] and "no_margin_note" in p
 
-    async def capped(year):  # myCPD counts MO up to its own caps: its parts win over summing the entries
-        parts = [{"category_code": k, "description": k, "hours": h, "minimum": 0, "completed": True} for k, h in (("EA", 73.5), ("RP", 29), ("MO", 5))]
-        return {"cycle": str(year), "requirements": [{"category_group_requirements": [
-            {"category_group_code": "RPMOEU", "description": "Any", "hours": 107.5, "minimum": 12.5, "completed": True, "category_requirements": parts}]}]}
-    entry.runtime_data.client.acts["c7"] = act("c7", f"{Y}-11-02", "Another audit", mo=5)
-    entry.runtime_data.client.requirements = capped
-    p = await call(hass, "progress", year=Y)
-    assert [t["category"] for t in p["no_margin"]] == ["MO"]
+    i = await call(hass, "iam_progress", year=Y)  # IAM totals get the same check
+    assert all(t["minimum"] <= t["hours"] < t["minimum"] + 1 for t in i.get("no_margin", []))
 
 
 async def test_requirements_precedence(hass, entry):
@@ -213,3 +207,9 @@ async def test_official_sets(hass, entry):
     gen = await call(hass, "avmo_logbook", year=Y, layout="generic", pool="serco_ahs")
     assert gen["totals"] == serco["totals"]
     assert forms.identify(Path(iam["files"][0]["file"]).read_bytes(), "x")[0] is None  # a filled form is no longer a blank template
+
+
+def test_thin_margins_from_totals():
+    from custom_components.mycpd.services import _thin_margins
+    got = _thin_margins({"EA": 23.5, "RP": 10, "MO": 2.5, "RP_MO": 12.5, "total": 36}, {"total": 15, "EA": 5, "RP": 2, "MO": 2, "RP_MO": 7})
+    assert got == [{"category": "MO", "hours": 2.5, "minimum": 2, "margin": 0.5}]

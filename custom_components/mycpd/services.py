@@ -293,20 +293,19 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
     except Exception:  # noqa: BLE001
         pdp_status = None
     r = await c.rules_of("racgp", y)
-    counted = {}
-    for g in groups:
-        for part in g["parts"]:
-            if part["code"] in ("EA", "RP", "MO") and part.get("hours") is not None:
-                counted[part["code"]] = max(counted.get(part["code"], 0), part["hours"])
-    thin = _thin_margins(counted if len(counted) == 3 else await c.m.list(y), r["minimums"])
-    extra = {"no_margin": thin, "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them."} if thin else {}
+    thin = _thin_margins(await c.m.list(y), r["minimums"])  # myCPD splits each type across groups (minimum first, rest under "any"), so sum the entries
+    extra = _margin_out(thin)
     return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
             "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
             "minimums": r["minimums"], "minimums_source": r["source"], **extra, "groups": groups}
 
 
+def _margin_out(thin: list[dict]) -> dict:
+    return {"no_margin": thin, "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them."} if thin else {}
+
+
 def _thin_margins(acts: list[dict] | dict, mins: dict) -> list[dict]:
-    """Categories that are met but with less than 1 h to spare. Prefers myCPD's own counted hours (it caps some types), else sums the entries."""
+    """Categories that are met but with less than 1 h to spare. Takes totals, or entries to add up."""
     t = dict(acts) if isinstance(acts, dict) else {k: sum((a.get("types") or {}).get(k, 0) for a in acts) for k in ("EA", "RP", "MO")}
     t["RP_MO"], t["total"] = t["RP"] + t["MO"], t["EA"] + t["RP"] + t["MO"]
     return [{"category": k.replace("_", " + "), "hours": _num(t[k]), "minimum": _num(m), "margin": _num(round(t[k] - m, 2))}
@@ -727,7 +726,7 @@ async def iam_progress(c: Ctx, call: ServiceCall) -> dict:
             if lk["level"] != "unlikely":
                 maybe.append({"date": x["date"], "title": x["title"], "key": x["key"], **lk})
     return {"year": y, "role": c.role, "minimums": mn, "minimums_source": r["source"], "pdp_included": inc and any(x["kind"] == "PDP" for x in pick),
-            "totals": totals, "met": not gaps, "short_of": gaps,
+            "totals": totals, "met": not gaps, "short_of": gaps, **_margin_out(_thin_margins(totals, mn)),
             **({"assumption": "RAVMOs share the AVMO 15 h minimum; the AVMO split is assumed."} if c.role == "RAVMO" else {}),
             "avmo_entries": [{"date": x["date"], "title": x["title"], "key": x["key"], "types": x["types"], "kind": x["kind"],
                               "tagged_locally": x["key"] in tags and not has_avmo(x["title"] or "")} for x in pick],
@@ -852,7 +851,7 @@ async def _make_set(c: Ctx, call: ServiceCall, y: int, which: str, pool_set: str
     signed = d.get("signed_on", "")
     flags, gone, need = await _review(c, pick)
     out: dict = {"set": which, "body": r["name"], "year": y, "entries": len(rows), "pdp_included": any(x["kind"] == "PDP" for x in pick),
-                 "totals": t, "minimums": mn, "minimums_source": r["source"], "met": not short, "short_of": short,
+                 "totals": t, "minimums": mn, "minimums_source": r["source"], "met": not short, "short_of": short, **_margin_out(_thin_margins(t, mn)),
                  "iam_flags": flags, **({"iam_flags_dismissed": gone} if gone else {}), **({"rp_entries_needing_reflection": need} if need else {})}
     checks: list[str] = list(r.get("notes") or [])
     files: list[dict] = []
