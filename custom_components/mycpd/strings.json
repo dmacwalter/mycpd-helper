@@ -13,7 +13,8 @@
         "title": "Your role",
         "description": "Which CPD rules apply. Your name and employer aren't asked now; year-end logbooks ask for them then and don't keep them.",
         "data": {
-          "role": "Role"
+          "role": "Role",
+          "acasm": "ACAsM standing"
         }
       },
       "reauth_confirm": {
@@ -38,7 +39,8 @@
         "title": "Your role",
         "description": "Which CPD rules apply.",
         "data": {
-          "role": "Role"
+          "role": "Role",
+          "acasm": "ACAsM standing"
         }
       }
     }
@@ -56,11 +58,15 @@
     },
     "set_role": {
       "name": "Set role",
-      "description": "Saves the user's role (MO, AVMO, SAVMO or RAVMO). Nothing else about them is kept.",
+      "description": "Saves the user's role (MO, AVMO, SAVMO or RAVMO) and ACAsM standing (none, registrar, associate or fellow). Either alone keeps the other. Nothing else about them is kept.",
       "fields": {
         "role": {
           "name": "Role",
           "description": "MO has no aviation credential."
+        },
+        "acasm": {
+          "name": "ACAsM standing",
+          "description": "Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow."
         },
         "config_entry_id": {
           "name": "Account",
@@ -509,6 +515,62 @@
         "include_pdp": {
           "name": "Include PDP",
           "description": "Count the PDP entry."
+        },
+        "signed_on": {
+          "name": "Signed on",
+          "description": "YYYY-MM-DD, optional."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "acasm_progress": {
+      "name": "ACAsM progress",
+      "description": "ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "acasm_summary": {
+      "name": "ACAsM CPD summary",
+      "description": "PDF and CSV in the ACAsM portal's field order (annual), or the last 3 years for a Fellowship application. Propose Activity Codes and get the user's OK first. ACAsM members and registrars only.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "layout": {
+          "name": "Layout",
+          "description": "annual: one year to key into the portal; application: last 3 years."
+        },
+        "name": {
+          "name": "Name",
+          "description": "For this document only; not saved."
+        },
+        "aerospace_only": {
+          "name": "Aerospace only",
+          "description": "List only aerospace-specific entries."
+        },
+        "codes": {
+          "name": "Activity codes",
+          "description": "Activity key to ACAsM portal Activity Code."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Activity key to Notes for the portal."
+        },
+        "descriptions": {
+          "name": "Descriptions",
+          "description": "Activity key to a short description."
         },
         "signed_on": {
           "name": "Signed on",

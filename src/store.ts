@@ -9,9 +9,9 @@ const rand = (n = 18) => btoa(String.fromCharCode(...crypto.getRandomValues(new 
 export async function getProfile(kv: KVNamespace, member: string): Promise<Profile | null> {
   const raw = (await kv.get(`profile:${member}`, "json")) as any;
   if (!raw) return null;
-  const p: Profile = { role: raw.role === "none" ? "MO" : raw.role };
+  const p: Profile = { role: raw.role === "none" ? "MO" : raw.role, ...(raw.acasm ? { acasm: raw.acasm } : {}) };
   // Older builds also kept name and employers: drop them.
-  if (Object.keys(raw).length > 1 || raw.role === "none") await setProfile(kv, member, p);
+  if (Object.keys(raw).some((k) => k !== "role" && k !== "acasm") || raw.role === "none") await setProfile(kv, member, p);
   return p;
 }
 export async function setProfile(kv: KVNamespace, member: string, p: Profile) {

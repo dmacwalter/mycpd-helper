@@ -24,11 +24,11 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .auth import SignInError
 from .client import StoreError, attachment_names, fields_of, today
-from .const import CONF_ROLE, DOMAIN, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS, ROLES, VERSION
-from .logbook import ahs_pdf, iam_pdf, totals_of
+from .const import ACASM, CONF_ACASM, CONF_ROLE, DOMAIN, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS, ROLES, VERSION
+from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
 from .rules import (
-    OPTIONAL_NOTE, RACGP_MIN, RULES_VERSION, aviation_likelihood, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
+    OPTIONAL_NOTE, RACGP_MIN, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
@@ -83,6 +83,10 @@ class Ctx:
     def role(self) -> str:
         return self.entry.options.get(CONF_ROLE, "MO")
 
+    @property
+    def acasm(self) -> str:
+        return self.entry.options.get(CONF_ACASM, "none")
+
     async def tags(self) -> set[str]:
         return set((await self.data.tags.async_load()) or [])
 
@@ -111,11 +115,13 @@ class Ctx:
         return roots
 
 
-def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool = False):
+def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | str = False):
     async def handler(call: ServiceCall) -> ServiceResponse:
         c = Ctx(call.hass, call)
-        if aviation and not is_aviation(c.role):
-            res: dict = {"note": "This is for aviation medical officers. The role is MO; if they hold an aviation credential, call mycpd.set_role first."}
+        if aviation == "acasm" and not in_acasm(c.acasm):
+            res: dict = {"note": "This is for ACAsM (Australasian College of Aerospace Medicine) members and registrars. Ask the user their ACAsM standing (registrar, associate or fellow) and call mycpd.set_role with acasm first."}
+        elif aviation is True and not is_aviation(c.role):
+            res = {"note": "This is for aviation medical officers. The role is MO; if they hold an aviation credential, call mycpd.set_role first."}
         else:
             if c.data.cache.get(BLOCKED):
                 raise HomeAssistantError(c.data.cache[BLOCKED] + " Sign-in is paused so the account isn't locked: fix the password under Settings, Devices & services, myCPD helper.")
@@ -138,13 +144,13 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool = F
 # ---------- rules and profile ----------
 
 async def get_rules(c: Ctx, call: ServiceCall) -> dict:
-    return {"version": RULES_VERSION, "role": c.role, "rules": rules_for(c.role)}
+    return {"version": RULES_VERSION, "role": c.role, "acasm": c.acasm, "rules": rules_for(c.role, c.acasm)}
 
 
 async def set_role(c: Ctx, call: ServiceCall) -> dict:
-    role = call.data["role"]
-    c.hass.config_entries.async_update_entry(c.entry, options={**c.entry.options, CONF_ROLE: role})
-    return {"saved": {"role": role}, "rules": rules_for(role), "note": "Saved. Follow these rules from now on."}
+    role, acasm = call.data.get("role", c.role), call.data.get("acasm", c.acasm)
+    c.hass.config_entries.async_update_entry(c.entry, options={**c.entry.options, CONF_ROLE: role, CONF_ACASM: acasm})
+    return {"saved": {"role": role, "acasm": acasm}, "rules": rules_for(role, acasm), "note": "Saved. Follow these rules from now on."}
 
 
 async def version(c: Ctx, call: ServiceCall) -> dict:
@@ -162,7 +168,7 @@ async def version(c: Ctx, call: ServiceCall) -> dict:
         sign = "works"
     except SignInError as e:
         sign = str(e)
-    return {"version": VERSION, "latest_release": latest or "unknown", "update_waiting": newer, "racgp_sign_in": sign, "role": c.role,
+    return {"version": VERSION, "latest_release": latest or "unknown", "update_waiting": newer, "racgp_sign_in": sign, "role": c.role, "acasm": c.acasm,
             "where": "Home Assistant integration (updates through HACS)"}
 
 
@@ -478,7 +484,7 @@ async def backup_all(c: Ctx, call: ServiceCall) -> dict:
     files.insert(0, ("README.txt", f"myCPD backup made {today()} by the CPD helper.\r\nOne folder per year: activities.csv (opens in Excel), "
                      "activities.json, pdp.json and the CPD statement PDF.\r\nAttachments themselves are not included; their names are listed. "
                      "Keep CPD records for at least 3 years.\r\n"))
-    files.append(("helper-settings.json", json.dumps({"profile": {"role": c.role}, "avmo_tags": sorted(await c.tags())}, indent=2)))
+    files.append(("helper-settings.json", json.dumps({"profile": {"role": c.role, "acasm": c.acasm}, "avmo_tags": sorted(await c.tags())}, indent=2)))
 
     def build() -> bytes:
         out = io.BytesIO()
@@ -554,6 +560,83 @@ async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
             **await c.write_out(name, pdf),
             "send_to": "iamavmocpdcompliance@resources.defence.gov.au" if d["layout"] == "iam" else "the email address on your Serco or Bupa instructions",
             "note": "The name and other details were used for this document only; they aren't saved. Sign and date it before sending."}
+
+
+# ---------- ACAsM ----------
+
+async def acasm_progress(c: Ctx, call: ServiceCall) -> dict:
+    y = _year(call)
+    tags = await c.tags()
+    acts = await c.m.list(y)
+
+    def aero(x: dict) -> bool:
+        return has_avmo(x["title"] or "") or x["key"] in tags
+    totals, aero_t, mn = _sum(acts), _sum([a for a in acts if aero(a)]), acasm_minimums(c.acasm)
+    share = aero_t["total"] / totals["total"] if totals["total"] else 0
+    gaps = _short(totals, mn) + ([f"aerospace-specific {_num(aero_t['total'])} of {_num(totals['total'])} h ({round(share * 100)}%, needs 50%)"] if share < mn["specialty_share"] else [])
+    try:
+        pdp_status = ((await c.m.pdp(y)) or {}).get("pdp_status")
+    except Exception:  # noqa: BLE001
+        pdp_status = None
+    maybe = []
+    for x in acts:
+        if not aero(x) and x["kind"] != "PDP":
+            lk = aviation_likelihood(x["title"] or "")
+            if lk["level"] != "unlikely":
+                maybe.append({"date": x["date"], "title": x["title"], "key": x["key"], **lk})
+    return {"year": y, "acasm": c.acasm, "minimums": mn, "totals": totals, "aerospace_specific": {**aero_t, "share": round(share, 2)},
+            "met": not gaps, "short_of": gaps, "pdp_status": pdp_status,
+            **({"assumption": "Registrars use the Associate Fellow minimums as a working target; ACAsM sets no separate registrar figure."} if c.acasm == "registrar" else {}),
+            "maybe_aviation_unprefixed": maybe,
+            "lodge": f"In the ACAsM member portal (CPD, Log your CPD) by 31 March {y + 1}. After 30 April it is non-compliant and needs evidence. Also needs the PDP and a year-end self-evaluation."}
+
+
+async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
+    d = call.data
+    now = today()
+    ty, early = int(now[:4]), int(now[5:7]) <= 4
+    last = d.get("year") or (ty if d["layout"] == "annual" and not early else ty - 1)
+    years = [last - 2, last - 1, last] if d["layout"] == "application" else [last]
+    tags = await c.tags()
+    codes, notes_by, desc = d.get("codes") or {}, d.get("notes") or {}, d.get("descriptions") or {}
+    rows, pdp = [], {}
+    for y in years:
+        acts = await c.m.list(y)
+        try:
+            pdp[y] = ((await c.m.pdp(y)) or {}).get("pdp_status")
+        except Exception:  # noqa: BLE001
+            pdp[y] = None
+        for x in sorted(acts, key=lambda a: a["date"]):
+            aerospace = has_avmo(x["title"] or "") or x["key"] in tags
+            if d.get("aerospace_only") and not aerospace:
+                continue
+            note = notes_by.get(x["key"])
+            if note is None and x["kind"] == "QUICK_LOG":
+                try:
+                    note = ((await c.m.get(x["key"])) or {}).get("notes") or None
+                except Exception:  # noqa: BLE001
+                    note = None
+            rows.append({"year": y, "date": x["date"], "title": without_avmo(x["title"] or ""), "description": desc.get(x["key"]),
+                         "code": codes.get(x["key"]) or ("CPD Plan" if x["kind"] == "PDP" else None), "notes": note, "aerospace": aerospace,
+                         "EA": x["types"].get("EA", 0), "RP": x["types"].get("RP", 0), "MO": x["types"].get("MO", 0)})
+    if not rows:
+        return {"made": False, "note": f"No entries in {', '.join(map(str, years))}."}
+    mn = acasm_minimums(c.acasm)
+    status = {"registrar": "Registrar", "associate": "Associate Fellow", "fellow": "Fellow"}.get(c.acasm, "")
+    by_year = []
+    for y in years:
+        r = [x for x in rows if x["year"] == y]
+        t = totals_of(r)
+        ae = totals_of([x for x in r if x["aerospace"]])["total"]
+        by_year.append({"year": y, **t, "aerospace_specific": ae, "share": round(ae / t["total"], 2) if t["total"] else 0, "pdp": pdp.get(y) or "none found"})
+    span = f"{years[0]}-{years[-1]}" if len(years) > 1 else str(years[0])
+    pdf = await c.write_out(f"ACAsM CPD summary {span}.pdf", acasm_pdf(years, status, d.get("name", ""), rows, mn, pdp, d.get("signed_on", "")))
+    csv_ = await c.write_out(f"ACAsM CPD summary {span}.csv", acasm_csv(rows).encode())
+    missing = sum(1 for r in rows if not r["code"])
+    return {"made": True, "layout": d["layout"], "years": by_year, "minimums": mn, "entries": len(rows), **({"without_code": missing} if missing else {}),
+            "pdf": pdf, "csv": csv_,
+            "note": ("ACAsM's application asks for its own CPD template (a points-based spreadsheet). This summary gives the same activities in hours; ask the secretariat whether it can be attached as is. Each upload must be under 500 KB."
+                     if d["layout"] == "application" else "Key these into the ACAsM member portal (CPD, Log your CPD) by 31 March. The name was used for this document only and isn't saved.")}
 
 
 async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
@@ -632,9 +715,9 @@ async def untag_avmo(c: Ctx, call: ServiceCall) -> dict:
 KEY = {vol.Required("key"): cv.string}
 PATHS = {vol.Optional("paths", default=[]): vol.All(cv.ensure_list, [cv.string])}
 
-SERVICES: dict[str, tuple[Callable, dict, bool]] = {
+SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "get_rules": (get_rules, {}, False),
-    "set_role": (set_role, {vol.Required("role"): vol.In(ROLES)}, False),
+    "set_role": (set_role, {vol.Optional("role"): vol.In(ROLES), vol.Optional("acasm"): vol.In(ACASM)}, False),
     "version": (version, {}, False),
     "progress": (progress, {YEAR: vol.Coerce(int)}, False),
     "list_activities": (list_activities, {YEAR: vol.Coerce(int), vol.Optional("title_contains"): cv.string, vol.Optional("since"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"), vol.Optional("limit"): vol.All(vol.Coerce(int), vol.Range(min=1))}, False),
@@ -660,6 +743,11 @@ SERVICES: dict[str, tuple[Callable, dict, bool]] = {
         YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["iam", "ahs"]),
         **{vol.Optional(k): cv.string for k in ("family_name", "given_names", "pmkeys", "rank", "unit", "name", "signed_on")},
         vol.Optional("descriptions"): {cv.string: cv.string}, vol.Optional("include_pdp", default=False): cv.boolean}, True),
+    "acasm_progress": (acasm_progress, {YEAR: vol.Coerce(int)}, "acasm"),
+    "acasm_summary": (acasm_summary, {
+        YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["annual", "application"]),
+        vol.Optional("name"): cv.string, vol.Optional("signed_on"): cv.string, vol.Optional("aerospace_only", default=False): cv.boolean,
+        vol.Optional("codes"): {cv.string: cv.string}, vol.Optional("notes"): {cv.string: cv.string}, vol.Optional("descriptions"): {cv.string: cv.string}}, "acasm"),
     "tag_avmo": (tag_avmo, {YEAR: vol.Coerce(int), vol.Optional("mode", default="preview"): vol.In(["preview", "apply"]),
                             vol.Optional("keys"): vol.All(cv.ensure_list, [cv.string])}, True),
     "untag_avmo": (untag_avmo, {YEAR: vol.Coerce(int), vol.Optional("mode", default="preview"): vol.In(["preview", "apply"]),

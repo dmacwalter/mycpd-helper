@@ -11,12 +11,12 @@ get_rules:
           integration: mycpd
 set_role:
   name: Set role
-  description: Saves the user's role (MO, AVMO, SAVMO or RAVMO). Nothing else about them is kept.
+  description: Saves the user's role (MO, AVMO, SAVMO or RAVMO) and ACAsM standing (none, registrar, associate or fellow). Either alone keeps the other. Nothing else about them is kept.
   fields:
     role:
       name: Role
       description: MO has no aviation credential.
-      required: true
+      required: false
       selector:
         select:
           options:
@@ -24,6 +24,17 @@ set_role:
           - AVMO
           - SAVMO
           - RAVMO
+    acasm:
+      name: ACAsM standing
+      description: 'Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow.'
+      required: false
+      selector:
+        select:
+          options:
+          - none
+          - registrar
+          - associate
+          - fellow
     config_entry_id: *id001
 version:
   name: Version
@@ -417,13 +428,73 @@ avmo_logbook:
       name: Descriptions
       description: Activity key to a short description.
       required: false
-      selector:
+      selector: &id017
         object: null
     include_pdp:
       name: Include PDP
       description: Count the PDP entry.
       required: false
       selector: *id016
+    signed_on:
+      name: Signed on
+      description: YYYY-MM-DD, optional.
+      required: false
+      selector: *id004
+    config_entry_id: *id001
+acasm_progress:
+  name: ACAsM progress
+  description: ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    config_entry_id: *id001
+acasm_summary:
+  name: ACAsM CPD summary
+  description: PDF and CSV in the ACAsM portal's field order (annual), or the last 3 years for a Fellowship application. Propose Activity Codes and get the user's OK first. ACAsM members and registrars
+    only.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id002
+    layout:
+      name: Layout
+      description: 'annual: one year to key into the portal; application: last 3 years.'
+      required: true
+      selector:
+        select:
+          options:
+          - annual
+          - application
+    name:
+      name: Name
+      description: For this document only; not saved.
+      required: false
+      selector: *id003
+    aerospace_only:
+      name: Aerospace only
+      description: List only aerospace-specific entries.
+      required: false
+      selector: *id016
+    codes:
+      name: Activity codes
+      description: Activity key to ACAsM portal Activity Code.
+      required: false
+      selector: *id017
+    notes:
+      name: Notes
+      description: Activity key to Notes for the portal.
+      required: false
+      selector: *id017
+    descriptions:
+      name: Descriptions
+      description: Activity key to a short description.
+      required: false
+      selector: *id017
     signed_on:
       name: Signed on
       description: YYYY-MM-DD, optional.
@@ -443,7 +514,7 @@ tag_avmo:
       name: Mode
       description: preview changes nothing; apply needs keys the user confirmed.
       required: false
-      selector: &id017
+      selector: &id018
         select:
           options:
           - preview
@@ -452,7 +523,7 @@ tag_avmo:
       name: Keys
       description: Activity keys.
       required: false
-      selector: &id018
+      selector: &id019
         text:
           multiple: true
     config_entry_id: *id001
@@ -469,10 +540,10 @@ untag_avmo:
       name: Mode
       description: preview changes nothing; apply needs keys.
       required: false
-      selector: *id017
+      selector: *id018
     keys:
       name: Keys
       description: Activity keys.
       required: false
-      selector: *id018
+      selector: *id019
     config_entry_id: *id001

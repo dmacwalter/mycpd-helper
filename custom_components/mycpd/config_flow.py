@@ -12,11 +12,14 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector, TextSelectorConfig, TextSelectorType
 
 from .auth import SignInError, find_client_id, sign_in
-from .const import CONF_ROLE, DOMAIN, ROLES
+from .const import ACASM, CONF_ACASM, CONF_ROLE, DOMAIN, ROLES
 
+ACASM_LABELS = {"none": "Not with ACAsM", "registrar": "ACAsM registrar or applying for Fellowship", "associate": "ACAsM Associate Fellow", "fellow": "ACAsM Fellow"}
 ROLE_LABELS = {"MO": "MO (medical officer, no aviation credential)", "SAVMO": "SAVMO (senior AVMO)"}
 ROLE_SCHEMA = vol.Schema({vol.Required(CONF_ROLE, default="MO"): SelectSelector(SelectSelectorConfig(
-    options=[SelectOptionDict(value=r, label=ROLE_LABELS.get(r, r)) for r in ROLES], mode=SelectSelectorMode.LIST))})
+    options=[SelectOptionDict(value=r, label=ROLE_LABELS.get(r, r)) for r in ROLES], mode=SelectSelectorMode.LIST)),
+    vol.Required(CONF_ACASM, default="none"): SelectSelector(SelectSelectorConfig(
+        options=[SelectOptionDict(value=a, label=ACASM_LABELS[a]) for a in ACASM], mode=SelectSelectorMode.LIST))})
 
 
 async def _try_sign_in(hass, username: str, password: str) -> str | None:
@@ -57,7 +60,7 @@ class MyCpdConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_role(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(title=f"myCPD ({self._creds[CONF_USERNAME]})", data=self._creds,
-                                           options={CONF_ROLE: user_input[CONF_ROLE]})
+                                           options={CONF_ROLE: user_input[CONF_ROLE], CONF_ACASM: user_input.get(CONF_ACASM, "none")})
         return self.async_show_form(step_id="role", data_schema=ROLE_SCHEMA)
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
@@ -85,6 +88,6 @@ class MyCpdConfigFlow(ConfigFlow, domain=DOMAIN):
 class MyCpdOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data={CONF_ROLE: user_input[CONF_ROLE]})
+            return self.async_create_entry(data={CONF_ROLE: user_input[CONF_ROLE], CONF_ACASM: user_input.get(CONF_ACASM, "none")})
         return self.async_show_form(step_id="init", data_schema=self.add_suggested_values_to_schema(
-            ROLE_SCHEMA, {CONF_ROLE: self.config_entry.options.get(CONF_ROLE, "MO")}))
+            ROLE_SCHEMA, {CONF_ROLE: self.config_entry.options.get(CONF_ROLE, "MO"), CONF_ACASM: self.config_entry.options.get(CONF_ACASM, "none")}))

@@ -4,6 +4,9 @@ Signatures are left blank."""
 from __future__ import annotations
 
 from .pdf import Doc
+import csv
+import io
+
 from .rules import iam_minimums
 
 MARK = "OFFICIAL: Sensitive // Personal Privacy"
@@ -84,4 +87,51 @@ def ahs_pdf(year: int, name: str, rows: list[dict], signed_on: str = "") -> byte
     d.heading(f"AVMO CPD Log {year}")
     d.fields([("Name", name), ("CPD period", f"01/{year} to 12/{year}")])
     d.table(["Date", "Activity title & description", "EA hours", "RP hours", "MO hours"], [1.3, 6, 0.9, 0.9, 0.9], _log_rows(rows, t), align=["l", "l", "r", "r", "r"])
+    return d.bytes()
+
+
+# ---------- ACAsM ----------
+# Same as acasmPdf/acasmCsv in logbook.ts: a summary for the Australasian
+# College of Aerospace Medicine, with the portal's Submit Activity field order.
+
+def acasm_csv(rows: list[dict]) -> str:
+    out = io.StringIO()
+    w = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+    w.writerow(["Category", "Activity Code", "Date", "Activity Name", "EA", "MO", "RP", "Notes", "Aerospace-specific", "CPD year"])
+    for r in rows:
+        name = f"{r['title']}. {r['description']}" if r.get("description") else r["title"]
+        w.writerow(["Endorsed", r.get("code") or "", _dmy(r["date"]), name, _h(r["EA"]), _h(r["MO"]), _h(r["RP"]), r.get("notes") or "", "Yes" if r["aerospace"] else "No", str(r["year"])])
+    return out.getvalue()
+
+
+def acasm_pdf(years: list[int], status: str, name: str, rows: list[dict], mn: dict, pdp: dict, signed_on: str = "") -> bytes:
+    span = f"{years[0]} to {years[-1]}" if len(years) > 1 else str(years[0])
+    d = Doc(f"ACAsM CPD summary {span}{', ' + name if name else ''}. From RACGP myCPD via CPD helper.")
+    d.heading(f"ACAsM CPD Summary {span}")
+    d.para('Australasian College of Aerospace Medicine. Hours from RACGP myCPD; aerospace-specific entries are those titled "AVMO: " or tagged in the helper. Activity codes are the ones the ACAsM portal offers.', 9)
+    d.fields([("Name", name), ("ACAsM standing", status), ("Period", f"01/{years[0]} to 12/{years[-1]}"), ("Date", _dmy(signed_on))])
+    d.heading("Summary by year", 11)
+    summary = []
+    for y in years:
+        r = [x for x in rows if x["year"] == y]
+        t = totals_of(r)
+        aero = totals_of([x for x in r if x["aerospace"]])["total"]
+        share = round(aero / t["total"] * 100) if t["total"] else 0
+        summary.append([str(y), _h(t["EA"]), _h(t["RP"]), _h(t["MO"]), _h(t["total"]), f"{_h(aero)} ({share}%)", "Yes" if pdp.get(y) else "No"])
+    d.table(["Year", "EA", "RP", "MO", "Total", "Aerospace-specific", "PDP"], [1, 1, 1, 1, 1, 2, 1], summary, align=["l", "r", "r", "r", "r", "r", "l"])
+    d.para(f"Minimum each year: {mn['total']:g} h. EA at least {mn['EA']:g} h; RP and MO together at least {mn['RP_MO']:g} h, with at least {mn['RP']:g} h in each; "
+           "at least 50% aerospace-specific; an annual professional development plan and self-evaluation.", 9)
+    d.heading("Declaration", 11)
+    d.para("I declare that the CPD activities summarised here were undertaken as listed, and that I can provide evidence of the aerospace-relevant activities if selected for audit.")
+    d.signature("Signature")
+    for y in years:
+        r = [x for x in rows if x["year"] == y]
+        if not r:
+            continue
+        t = totals_of(r)
+        d.new_page()
+        d.heading(f"CPD activities {y}")
+        body = [[_dmy(x["date"]), x.get("code") or "", f"{x['title']}. {x['description']}" if x.get("description") else x["title"], _h(x["EA"]), _h(x["MO"]), _h(x["RP"]), "Y" if x["aerospace"] else ""] for x in r]
+        d.table(["Date", "Activity Code", "Activity Name", "EA", "MO", "RP", "Aero"], [1.2, 2.4, 4.4, 0.6, 0.6, 0.6, 0.6],
+                body + [["Total", "", "", _h(t["EA"]), _h(t["MO"]), _h(t["RP"]), ""]], size=8, align=["l", "l", "l", "r", "r", "r", "l"])
     return d.bytes()

@@ -82,3 +82,54 @@ export function ahsPdf(year: number, name: string, rows: LogRow[], signedOn = ""
     { align: ["l", "l", "r", "r", "r"] });
   return d.bytes();
 }
+
+// ---------- ACAsM ----------
+// A CPD summary for the Australasian College of Aerospace Medicine: annual
+// (to key into the member portal, which is the official lodgement) or the
+// last few years (to attach to a Fellowship application). Hours by EA/RP/MO
+// with each row marked aerospace-specific or not, and the ACAsM activity-list
+// item where Claude mapped one with the user.
+
+export interface AcasmRow extends LogRow { year: number; aerospace: boolean; code?: string; notes?: string }
+
+export const acasmCsv = (rows: AcasmRow[]) => {
+  const q = (s: string) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  // Same order as the portal's Submit Activity form, then two helper columns.
+  const lines = [["Category", "Activity Code", "Date", "Activity Name", "EA", "MO", "RP", "Notes", "Aerospace-specific", "CPD year"].map(q).join(",")];
+  for (const r of rows) lines.push(["Endorsed", r.code ?? "", dmy(r.date), r.description ? `${r.title}. ${r.description}` : r.title, h(r.EA), h(r.MO), h(r.RP), r.notes ?? "", r.aerospace ? "Yes" : "No", String(r.year)].map(q).join(","));
+  return lines.join("\r\n") + "\r\n";
+};
+
+export function acasmPdf(years: number[], status: string, name: string, rows: AcasmRow[], min: { total: number; EA: number; RP: number; MO: number; RP_MO: number }, pdp: Record<number, string | null>, signedOn = ""): ArrayBuffer {
+  const span = years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : String(years[0]);
+  const d = new Doc(`ACAsM CPD summary ${span}${name ? `, ${name}` : ""}. From RACGP myCPD via CPD helper.`);
+  d.heading(`ACAsM CPD Summary ${span}`);
+  d.para("Australasian College of Aerospace Medicine. Hours from RACGP myCPD; aerospace-specific entries are those titled \"AVMO: \" or tagged in the helper. Activity codes are the ones the ACAsM portal offers.", 9);
+  d.fields([["Name", name], ["ACAsM standing", status], ["Period", years.length > 1 ? `01/${years[0]} to 12/${years[years.length - 1]}` : `01/${years[0]} to 12/${years[0]}`], ["Date", signedOn ? dmy(signedOn) : ""]], 2);
+  d.heading("Summary by year", 11);
+  const sumRows: string[][] = [];
+  for (const y of years) {
+    const r = rows.filter((x) => x.year === y);
+    const t = totalsOf(r);
+    const aero = totalsOf(r.filter((x) => x.aerospace)).total;
+    const share = t.total ? Math.round((aero / t.total) * 100) : 0;
+    sumRows.push([String(y), h(t.EA), h(t.RP), h(t.MO), h(t.total), `${h(aero)} (${share}%)`, pdp[y] ? "Yes" : "No"]);
+  }
+  d.table(["Year", "EA", "RP", "MO", "Total", "Aerospace-specific", "PDP"], [1, 1, 1, 1, 1, 2, 1], sumRows, { align: ["l", "r", "r", "r", "r", "r", "l"] });
+  d.para(`Minimum each year: ${min.total} h. EA at least ${min.EA} h; RP and MO together at least ${min.RP_MO} h, with at least ${min.RP} h in each; at least 50% aerospace-specific; an annual professional development plan and self-evaluation.`, 9);
+  d.heading("Declaration", 11);
+  d.para("I declare that the CPD activities summarised here were undertaken as listed, and that I can provide evidence of the aerospace-relevant activities if selected for audit.");
+  d.signature("Signature");
+  for (const y of years) {
+    const r = rows.filter((x) => x.year === y);
+    if (!r.length) continue;
+    const t = totalsOf(r);
+    d.newPage();
+    d.heading(`CPD activities ${y}`);
+    d.table(["Date", "Activity Code", "Activity Name", "EA", "MO", "RP", "Aero"], [1.2, 2.4, 4.4, 0.6, 0.6, 0.6, 0.6],
+      [...r.map((x) => [dmy(x.date), x.code ?? "", x.description ? `${x.title}. ${x.description}` : x.title, h(x.EA), h(x.MO), h(x.RP), x.aerospace ? "Y" : ""]),
+        ["Total", "", "", h(t.EA), h(t.MO), h(t.RP), ""]],
+      { align: ["l", "l", "l", "r", "r", "r", "l"], size: 8 });
+  }
+  return d.bytes();
+}

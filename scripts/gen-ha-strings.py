@@ -4,7 +4,8 @@ import json, yaml
 T = {"text": {"text": None}, "multi": {"text": {"multiline": True}}, "num": {"number": {"min": 0, "max": 24, "step": 0.5, "mode": "box"}},
      "year": {"number": {"min": 2023, "max": 2100, "mode": "box"}}, "bool": {"boolean": None}, "obj": {"object": None},
      "date": {"text": None}, "plr": {"select": {"options": ["CSP", "HI", "EP"], "multiple": True}},
-     "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}},
+     "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}}, "acasm": {"select": {"options": ["none", "registrar", "associate", "fellow"]}},
+     "acasm_layout": {"select": {"options": ["annual", "application"]}},
      "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "ahs"]}}, "keys": {"text": {"multiple": True}}, "count": {"number": {"min": 1, "max": 500, "mode": "box"}}}
 F = {
  "key": ("Activity key", "The activity's key, from list_activities.", "text", True),
@@ -26,7 +27,8 @@ def x(label, desc, sel, req=False): return {"name": label, "description": desc, 
 DRAFT = {k: f(k) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")}
 S = {
  "get_rules": ("Get rules", "The CPD rules and working method for this user. Read before drafting.", {}),
- "set_role": ("Set role", "Saves the user's role (MO, AVMO, SAVMO or RAVMO). Nothing else about them is kept.", {"role": x("Role", "MO has no aviation credential.", "role", True)}),
+ "set_role": ("Set role", "Saves the user's role (MO, AVMO, SAVMO or RAVMO) and ACAsM standing (none, registrar, associate or fellow). Either alone keeps the other. Nothing else about them is kept.",
+    {"role": x("Role", "MO has no aviation credential.", "role"), "acasm": x("ACAsM standing", "Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow.", "acasm")}),
  "version": ("Version", "Helper version, latest release, and whether RACGP sign-in works.", {}),
  "progress": ("Progress", "myCPD progress for a year against the minimums, PDP status and what's outstanding.", {"year": f("year")}),
  "list_activities": ("List activities", "Activities for a year, newest first, with keys, hours and types. Optional title filter, since date and limit.", {"year": f("year"), "title_contains": x("Title contains", "Optional filter.", "text"),
@@ -54,6 +56,12 @@ S = {
     **{k: x(l, "For this document only; not saved.", "text") for k, l in (("family_name", "Family name"), ("given_names", "Given names"), ("pmkeys", "PMKeyS"), ("rank", "Rank or title"), ("unit", "Unit"), ("name", "Name (AHS layout)"))},
     "descriptions": x("Descriptions", "Activity key to a short description.", "obj"), "include_pdp": x("Include PDP", "Count the PDP entry.", "bool"),
     "signed_on": x("Signed on", "YYYY-MM-DD, optional.", "date")}),
+ "acasm_progress": ("ACAsM progress", "ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.", {"year": f("year")}),
+ "acasm_summary": ("ACAsM CPD summary", "PDF and CSV in the ACAsM portal's field order (annual), or the last 3 years for a Fellowship application. Propose Activity Codes and get the user's OK first. ACAsM members and registrars only.", {
+    "year": f("year"), "layout": x("Layout", "annual: one year to key into the portal; application: last 3 years.", "acasm_layout", True),
+    "name": x("Name", "For this document only; not saved.", "text"), "aerospace_only": x("Aerospace only", "List only aerospace-specific entries.", "bool"),
+    "codes": x("Activity codes", "Activity key to ACAsM portal Activity Code.", "obj"), "notes": x("Notes", "Activity key to Notes for the portal.", "obj"),
+    "descriptions": x("Descriptions", "Activity key to a short description.", "obj"), "signed_on": x("Signed on", "YYYY-MM-DD, optional.", "date")}),
  "tag_avmo": ("Mark as AVMO", "Preview, then apply: adds 'AVMO: ' to Quick Log titles or tags other entries locally. Aviation roles only.", {
     "year": f("year"), "mode": x("Mode", "preview changes nothing; apply needs keys the user confirmed.", "mode"), "keys": x("Keys", "Activity keys.", "keys")}),
  "untag_avmo": ("Unmark AVMO", "Preview, then apply: removes the AVMO prefix or local tag. Aviation roles only.", {
@@ -71,11 +79,11 @@ strings = {
   "step": {
    "user": {"title": "Sign in to RACGP myCPD", "description": "Your RACGP username and password. They're kept only in this Home Assistant and used only to sign in to RACGP. One sign-in attempt is made; a wrong password is never retried, so your account can't be locked.",
             "data": {"username": "RACGP username", "password": "RACGP password"}},
-   "role": {"title": "Your role", "description": "Which CPD rules apply. Your name and employer aren't asked now; year-end logbooks ask for them then and don't keep them.", "data": {"role": "Role"}},
+   "role": {"title": "Your role", "description": "Which CPD rules apply. Your name and employer aren't asked now; year-end logbooks ask for them then and don't keep them.", "data": {"role": "Role", "acasm": "ACAsM standing"}},
    "reauth_confirm": {"title": "RACGP password", "description": "RACGP didn't accept the saved password for {username}. Enter the current one.", "data": {"password": "RACGP password"}}},
   "error": {"sign_in": "{error}"},
   "abort": {"already_configured": "This RACGP account is already set up.", "reauth_successful": "Password updated."}},
- "options": {"step": {"init": {"title": "Your role", "description": "Which CPD rules apply.", "data": {"role": "Role"}}}},
+ "options": {"step": {"init": {"title": "Your role", "description": "Which CPD rules apply.", "data": {"role": "Role", "acasm": "ACAsM standing"}}}},
 
  "services": tr,
 }
