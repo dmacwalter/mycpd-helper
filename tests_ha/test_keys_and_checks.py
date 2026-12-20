@@ -137,7 +137,7 @@ async def test_check_draft_reports_notes_length(hass, entry):
 async def test_email_search_hints(hass, entry):
     h = await call(hass, "email_search_hints")
     senders = " ".join(s["from"] for s in h["search_senders"])
-    assert "cpd.assist@racgp.org.au" in senders and "casa.gov.au" not in senders  # MO: no aviation senders
+    assert all(x in senders for x in ("racgp.org.au", "acrrm.org.au", "thinkgp.com.au")) and "casa.gov.au" not in senders  # MO: no aviation senders
     assert any("mailer@racgp.org.au" in x["from"] for x in h["never_quick_log"]) and "attended" in h["evidence"]
     await call(hass, "set_role", role="AVMO")
     senders = " ".join(s["from"] for s in (await call(hass, "email_search_hints"))["search_senders"])

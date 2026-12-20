@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.20c";
+export const RULES_VERSION = "2026.12.20d";
 
 // The only thing kept about the user: their role. MO = medical officer with no
 // aviation credential. Name and employer are asked only when making year-end
@@ -106,7 +106,9 @@ export function pickRules(remote: any, helperVersion: string): RuleTexts {
  * has no mail access: Claude searches with the user's own mail connector. */
 export const EMAIL_HINTS = {
   search_senders: [
-    { from: "cpd.assist@racgp.org.au", what: "RACGP CPD support: statements, reminders, corrections" },
+    { from: "racgp.org.au (including mailer@racgp.org.au and check, and cpd.assist@racgp.org.au)", what: "RACGP events, check units, gplearning, AJGP and CPD support. Many of these reach myCPD by themselves: see never_quick_log" },
+    { from: "acrrm.org.au", what: "ACRRM courses, webinars and certificates" },
+    { from: "thinkgp.com.au", what: "thinkGP courses and webinars (certificates of completion)" },
     { from: "communications@m.avant.org.au", what: "Avant webinars and courses (certificates follow)" },
     { from: "info@amaqeti.edu.au", what: "AMA Queensland education (AMAQ ETI) courses" },
     { from: "Australia Wide First Aid, Coast2Country and other first aid or CPR providers", what: "CPR and first aid certificates (the triennial hands-on CPR requirement)" },
@@ -118,8 +120,8 @@ export const EMAIL_HINTS = {
   ],
   search_terms: ["certificate of attendance", "certificate of completion", "thank you for attending", "CPD hours", "recording", "course results", "your registration"],
   never_quick_log: [
-    { from: "mailer@racgp.org.au", what: "RACGP check units and AJGP: these reach myCPD by themselves (kind PROV_ACT). Logging them again makes duplicates." },
-    { from: "any RACGP-accredited provider", what: "Activities done through an accredited provider usually arrive by themselves. Check list_activities first." },
+    { from: "mailer@racgp.org.au", what: "RACGP check units and AJGP reach myCPD by themselves (kind PROV_ACT). Search these emails to find what was done, then confirm it's in list_activities; logging it again makes a duplicate. If one is missing weeks later, suggest the user asks RACGP (cpd.assist@racgp.org.au) rather than Quick Logging it." },
+    { from: "any RACGP-accredited provider (thinkGP and ACRRM activities may be among them)", what: "Activities done through an accredited provider usually arrive by themselves. Check list_activities first and Quick Log only what's missing, with the user's yes." },
   ],
   ignore: ["newsGP", "AMA GP Network News (GPNN)", "LinkedIn", "recruitment and locum agencies", "marketing-only mailboxes and newsletters with no activity in them"],
   evidence: "An invitation, booking or joining link shows the activity was planned, not attended. Only a certificate, a thank-you-for-attending email or a recording is evidence; otherwise ask the user whether they went.",
