@@ -14,6 +14,7 @@ from .const import NOTES_MAX, PLRS
 
 _R = json.loads((Path(__file__).parent / "rules.json").read_text())
 RULES_VERSION = _R["version"]
+RULE_TEXT = _R
 LIKELY, POSSIBLE = _R["aviation_likely"], _R["aviation_possible"]
 
 HA_NOTES = """Using this helper in Home Assistant

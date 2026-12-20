@@ -73,7 +73,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "set_profile",
-    description: "Saves the user's role: MO (medical officer, no aviation credential), AVMO, SAVMO or RAVMO, and optionally their ACAsM (Australasian College of Aerospace Medicine) standing: none, registrar (in training or applying for Fellowship), associate or fellow. Either can be given alone; the other is kept. This is all that's kept; it decides which rules and minimums apply.",
+    description: "Saves the role (MO, AVMO, SAVMO, RAVMO) and/or ACAsM standing (none, registrar, associate, fellow); the other is kept. Ask ACAsM only of RAVMOs (registrar if in training) and SAVMOs (usually fellow). Returns only the rules newly added.",
     inputSchema: obj({ role: { type: "string", enum: ["MO", "AVMO", "SAVMO", "RAVMO"] }, acasm: { type: "string", enum: [...ACASM_STATUSES] } }),
     annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
     run: async (a, c) => {
@@ -82,16 +82,18 @@ export const TOOLS: Tool[] = [
       const acasm = (a.acasm ?? cur?.acasm) as AcasmStatus | undefined;
       const p: Profile = { role: (a.role ?? cur!.role) as Role, ...(acasm && acasm !== "none" ? { acasm } : {}) };
       await setProfile(c.kv, c.memberId, p);
-      return { saved: p, rules: rulesFor(p, await liveRules(c.kv)), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
+      const t = await liveRules(c.kv);
+      const added = [...(isAviation(p) && !isAviation(cur) ? [t.avmo] : []), ...(inAcasm(p) && !inAcasm(cur) ? [t.acasm] : [])];
+      return { saved: p, ...(cur ? (added.length ? { rules_added: added.join("\n\n") } : {}) : { rules: rulesFor(p, t) }), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
     },
   },
   {
-    name: "get_rules", description: "The CPD rules and working method that apply to this user. Read before drafting if you haven't been given them.",
+    name: "get_rules", description: "The CPD rules for this user. Only if they aren't already in your instructions (they normally are).",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
     run: async (_a, c) => { const t = await liveRules(c.kv); return { version: t.version, rules: rulesFor(await getProfile(c.kv, c.memberId), t) }; },
   },
   {
-    name: "version", description: "The helper's version, the latest release, whether an update is waiting, and whether RACGP sign-in works. Use for 'check my CPD helper'.",
+    name: "version", description: "Helper version, latest release, update steps if one is waiting, and whether RACGP sign-in works.",
     inputSchema: obj({}), annotations: RO,
     run: async (_a, c) => {
       let latest: string | null = null;
@@ -115,7 +117,7 @@ export const TOOLS: Tool[] = [
 
   // ---------- reading ----------
   {
-    name: "progress", description: "RACGP myCPD progress for a year: hours by type against the minimums, requirement groups, PLRs, CPR (BLS), PDP status and what's outstanding.",
+    name: "progress", description: "RACGP progress for a year: hours against minimums, PLRs, CPR, PDP and what's outstanding.",
     inputSchema: obj({ year }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -139,7 +141,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "list_activities", description: "Activities for a year (newest first): date, title, key, hours, types and kind (QUICK_LOG, SELF_DIR_LOG, PDP, PROV_ACT). Optional title filter, since date (YYYY-MM-DD) and limit (newest N; count is still every match).",
+    name: "list_activities", description: "A year's activities, newest first: date, title, key, hours, types, kind. Optional title filter, since (YYYY-MM-DD) and limit (count covers all matches).",
     inputSchema: obj({ year, title_contains: { type: "string" }, since: { type: "string", description: "YYYY-MM-DD" }, limit: { type: "integer", minimum: 1 } }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -167,14 +169,14 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "quick_log_link", description: "A prefilled myCPD Quick Log link the user can tap to log an entry themselves (fallback when sign-in or saving fails).",
+    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves (fallback).",
     inputSchema: obj(draftProps, ["title", "date"]), annotations: { ...RO, openWorldHint: false },
     run: async (a) => ({ link: quickLogLink(draftFrom(a)) }),
   },
 
   // ---------- writing ----------
   {
-    name: "quick_log", description: "Saves a new Quick Log entry after the user said yes to the draft. Refuses if check_draft finds errors. Optionally attaches files from an upload_id.",
+    name: "quick_log", description: "Saves a new Quick Log entry after the user's yes. Refuses on check_draft errors. Optional upload_id attaches files.",
     inputSchema: obj({ ...draftProps, upload_id: { type: "string" } }, ["title", "date"]), annotations: WRITE,
     run: async (a, c) => {
       const d = draftFrom(a);
@@ -194,7 +196,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "update_activity",
-    description: "Changes a Quick Log entry after the user said yes. Fields left out keep their values. add_program_levels adds ticks; append_notes adds text below the notes (use these rather than replacing). Returns before and after.",
+    description: "Changes a Quick Log entry after the user's yes. Omitted fields are kept; prefer add_program_levels and append_notes to replacing. Returns before and after.",
     inputSchema: obj({ key: { type: "string" }, ...draftProps, add_program_levels: { type: "array", items: { type: "string", enum: [...PLRS] } }, append_notes: { type: "string" }, upload_id: { type: "string" } }, ["key"]),
     annotations: WRITE,
     run: async (a, c) => {
@@ -223,7 +225,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "delete_activity", description: "Deletes a Quick Log entry after the user confirmed. title must be the entry's exact current title, as a guard against deleting the wrong one.",
+    name: "delete_activity", description: "Deletes a Quick Log entry after the user confirmed; title must match exactly.",
     inputSchema: obj({ key: { type: "string" }, title: { type: "string" } }, ["key", "title"]), annotations: DESTRUCTIVE,
     run: async (a, c) => {
       const m = await api(c);
@@ -236,7 +238,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "evidence_upload_link",
-    description: "A link (valid 1 hour) where the user can upload certificates or photos from their phone or computer. Afterwards pass its upload_id to quick_log or update_activity, or call attach_uploads. Use this for big files, or when you can't read a file's bytes; small files in the chat can go through attach_file.",
+    description: "Upload link (1 h) for certificates or photos. Then pass its upload_id to quick_log or update_activity, or call attach_uploads.",
     inputSchema: obj({}), annotations: { ...WRITE, openWorldHint: false },
     run: async (_a, c) => {
       const id = await newUploadSlot(c.kv, c.memberId);
@@ -250,7 +252,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "attach_file",
-    description: "Attaches a small file the user put in this chat (such as an attendance certificate) straight to a Quick Log entry, sent as base64. Shrink photos first if you can (JPEG, about 1500 px on the long edge). Only for tiny files (under about 100 KB), because you must type the base64 out; for anything bigger use evidence_upload_link and upload from your sandbox.",
+    description: "Attaches a tiny file (under about 100 KB, as base64) from the chat to a Quick Log entry. Shrink photos first. Bigger files: evidence_upload_link.",
     inputSchema: obj({
       key: { type: "string" },
       name: { type: "string", description: "File name with extension, e.g. certificate.pdf" },
@@ -271,7 +273,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "attach_text_document",
-    description: "Turns text written with the user (such as a 250-word reflection) into a PDF and attaches it to a Quick Log entry, after the user approved the text.",
+    description: "Attaches approved text (e.g. a reflection) to a Quick Log entry as a PDF.",
     inputSchema: obj({ key: { type: "string" }, title: { type: "string", description: "Heading and file name" }, text: { type: "string" } }, ["key", "title", "text"]),
     annotations: WRITE,
     run: async (a, c) => {
@@ -292,7 +294,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "append_pdp", description: "Adds text to the PDP's annual review and reflection after the user said yes. Nothing else in the PDP changes. Refuses on uploaded-document PDPs or PDPs with attachments.",
+    name: "append_pdp", description: "Adds text to the PDP's annual review and reflection after the user's yes. Refuses uploaded or attachment PDPs.",
     inputSchema: obj({ text: { type: "string" }, year }, ["text"]), annotations: WRITE,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -335,7 +337,7 @@ export const TOOLS: Tool[] = [
 
   {
     name: "backup_all",
-    description: "Makes one ZIP download (link valid 1 hour) of everything in the user's myCPD from from_year (default 2023) to this year: every activity with notes, PLRs and attachment names (CSV and JSON), each year's PDP, and each year's CPD statement PDF. Attachments themselves aren't included (their names are). Read-only.",
+    description: "One ZIP (link 1 h) of all myCPD from from_year (default 2023): activities with notes as CSV and JSON, PDPs and statements. Attachment names only. Read-only.",
     inputSchema: obj({ from_year: { type: "integer" }, statements: { type: "boolean", description: "Include statement PDFs (default true)" } }), annotations: RO,
     run: async (a, c) => {
       const m = await api(c);
@@ -372,7 +374,7 @@ export const TOOLS: Tool[] = [
   // ---------- AVMO add-on ----------
   {
     name: "iam_progress", avmo: true,
-    description: "IAM AVMO CPD totals for a year from AVMO-prefixed and locally tagged entries, against the minimums for the user's role. Also lists AVMO RP entries (which need a 250-word reflection) and unprefixed entries that look aviation-related.",
+    description: "IAM AVMO totals for a year from AVMO entries against the role's minimums, RP entries needing a 250-word reflection, and unprefixed maybe-aviation entries.",
     inputSchema: obj({ year, include_pdp: { type: "boolean" } }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -398,7 +400,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "avmo_logbook", avmo: true,
-    description: "Makes the year-end AVMO CPD coversheet, declaration and log as a PDF (link valid 1 hour) from the AVMO entries (AVMO-prefixed or tagged; PDP only if include_pdp). layout 'iam' for Defence (Institute of Aviation Medicine); 'ahs' for Serco or Bupa. Only now ask who they submit to and the details for that layout (IAM: family name, given names, PMKeyS, rank or title, unit; AHS: name), and tell them these are only for this document and aren't saved or tracked. Optional descriptions (by key) add a short description after each title; draft them from the notes if the user wants. Signature and date are left blank unless signed_on is given. Show the totals before or with the link.",
+    description: "Year-end AVMO coversheet, declaration and log PDF (link 1 h) from AVMO entries (PDP only if include_pdp). layout iam = Defence IAM (family name, given names, PMKeyS, rank, unit); ahs = Serco or Bupa (name). Ask these only now; they aren't saved. descriptions by key add text after each title. Signature left blank; date only if signed_on.",
     inputSchema: obj({
       year, layout: { type: "string", enum: ["iam", "ahs"] },
       family_name: { type: "string" }, given_names: { type: "string" }, pmkeys: { type: "string" }, rank: { type: "string" }, unit: { type: "string" },
@@ -435,8 +437,14 @@ export const TOOLS: Tool[] = [
   },
   // ---------- ACAsM add-on ----------
   {
+    name: "acasm_reference", acasm: true,
+    description: "ACAsM reference text: caps (per-activity hour caps from the activity list), codes (the portal's Activity Codes), training (fellowship training and the RAVMO accelerated pathway; registrars only).",
+    inputSchema: obj({ section: { type: "string", enum: ["caps", "codes", "training"] } }, ["section"]), annotations: { ...RO, openWorldHint: false },
+    run: async (a, c) => ({ section: a.section, text: (await liveRules(c.kv)).acasm_reference[a.section as "caps" | "codes" | "training"] }),
+  },
+  {
     name: "acasm_progress", acasm: true,
-    description: "ACAsM (Australasian College of Aerospace Medicine) CPD for a year against the user's ACAsM minimums: hours by EA/RP/MO from every myCPD entry, the aerospace-specific share (AVMO-prefixed or tagged entries; at least 50% needed), PDP status, unprefixed entries that look aviation-related, and the lodging deadline.",
+    description: "ACAsM CPD for a year: EA/RP/MO from all entries against the user's ACAsM minimums, aerospace-specific share (50% needed), PDP, unprefixed maybe-aviation entries, lodging deadline.",
     inputSchema: obj({ year }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -467,7 +475,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "acasm_summary", acasm: true,
-    description: "Makes an ACAsM CPD summary as a PDF plus a CSV (links valid 1 hour): hours by EA/RP/MO for each year, aerospace-specific share, PDP, a declaration, and every activity with date, title, hours and an aerospace-specific mark. layout 'annual' (one year; the CSV columns follow the ACAsM portal's Submit Activity form: Category, Activity Code, Date, Activity Name, EA, MO, RP, Notes) or 'application' (the last 3 years, for a Fellowship or Associate Fellowship application). aerospace_only lists only aerospace-specific rows. codes (by key) set each row's portal Activity Code: propose them from the rules' ACASM_CODES and get the user's OK first. notes (by key) fill the portal Notes column (default: the myCPD notes for Quick Log entries). descriptions (by key) add a short description after the title. Ask for the name only now; it isn't saved.",
+    description: "ACAsM CPD summary as PDF + CSV (links 1 h). layout annual: one year in the portal's Submit Activity order; application: last 3 years. codes and notes by key fill the portal columns (get the user's OK on codes first); descriptions by key add text after the title. Name only for this document.",
     inputSchema: obj({
       layout: { type: "string", enum: ["annual", "application"] }, year: { type: "integer", description: "Annual: the CPD year (default last year before April, else this year). Application: the latest of the 3 years (default last year)." },
       name: { type: "string" }, aerospace_only: { type: "boolean" },
@@ -519,14 +527,14 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "tag_avmo", avmo: true,
-    description: "Adds the AVMO prefix to past activities. mode=preview (default) lists unprefixed activities with likely/possible/unlikely and why; changes nothing. mode=apply takes the keys the user confirmed: Quick Log titles become 'AVMO: <title>' with everything else unchanged; provider, PDP and self-directed entries are tagged locally instead. Safe to repeat.",
+    description: "Adds the AVMO prefix to past entries. preview (default) lists candidates with likelihood and changes nothing; apply takes the keys the user confirmed (Quick Log titles renamed; provider, PDP and self-directed entries tagged locally).",
     inputSchema: obj({ mode: { type: "string", enum: ["preview", "apply"] }, year, keys: { type: "array", items: { type: "string" } } }),
     annotations: WRITE,
     run: async (a, c) => tagRun(a, c, true),
   },
   {
     name: "untag_avmo", avmo: true,
-    description: "Removes the AVMO prefix or local tag, for mistakes. mode=preview lists AVMO entries; mode=apply takes confirmed keys.",
+    description: "Removes the AVMO prefix or tag. preview lists; apply takes confirmed keys.",
     inputSchema: obj({ mode: { type: "string", enum: ["preview", "apply"] }, year, keys: { type: "array", items: { type: "string" } } }),
     annotations: WRITE,
     run: async (a, c) => tagRun(a, c, false),
@@ -652,7 +660,7 @@ export async function toolsFor(_c: Ctx) {
 export async function instructionsFor(c: Ctx) {
   const p = await getProfile(c.kv, c.memberId);
   const intro = "CPD helper: logs and manages the user's RACGP myCPD. Follow these rules.";
-  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? If aviation, also ask whether they are an ACAsM (Australasian College of Aerospace Medicine) registrar, Associate Fellow or Fellow, or none. Then call set_profile. Don't ask for their name or employer now.";
+  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile. Don't ask for their name or employer now.";
   return `${intro}${setup}\n\n${rulesFor(p, await liveRules(c.kv))}`;
 }
 

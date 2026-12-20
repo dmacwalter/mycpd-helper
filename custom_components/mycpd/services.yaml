@@ -11,7 +11,7 @@ get_rules:
           integration: mycpd
 set_role:
   name: Set role
-  description: Saves the user's role (MO, AVMO, SAVMO or RAVMO) and ACAsM standing (none, registrar, associate or fellow). Either alone keeps the other. Nothing else about them is kept.
+  description: Saves the role (MO, AVMO, SAVMO, RAVMO) and/or ACAsM standing (none, registrar, associate, fellow). Ask ACAsM only of RAVMOs in training and SAVMOs. Returns only newly added rules.
   fields:
     role:
       name: Role
@@ -440,6 +440,21 @@ avmo_logbook:
       description: YYYY-MM-DD, optional.
       required: false
       selector: *id004
+    config_entry_id: *id001
+acasm_reference:
+  name: ACAsM reference
+  description: 'caps: per-activity hour caps; codes: the portal''s Activity Codes; training: fellowship training and the RAVMO pathway (registrars only).'
+  fields:
+    section:
+      name: Section
+      description: caps, codes or training.
+      required: true
+      selector:
+        select:
+          options:
+          - caps
+          - codes
+          - training
     config_entry_id: *id001
 acasm_progress:
   name: ACAsM progress

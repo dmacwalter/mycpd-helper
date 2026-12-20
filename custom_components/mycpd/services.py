@@ -28,7 +28,7 @@ from .const import ACASM, CONF_ACASM, CONF_ROLE, DOMAIN, FOLDER, MAX_ATTACHMENTS
 from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
 from .rules import (
-    OPTIONAL_NOTE, RACGP_MIN, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
+    OPTIONAL_NOTE, RACGP_MIN, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
@@ -148,9 +148,15 @@ async def get_rules(c: Ctx, call: ServiceCall) -> dict:
 
 
 async def set_role(c: Ctx, call: ServiceCall) -> dict:
-    role, acasm = call.data.get("role", c.role), call.data.get("acasm", c.acasm)
+    old_role, old_acasm = c.role, c.acasm
+    role, acasm = call.data.get("role", old_role), call.data.get("acasm", old_acasm)
     c.hass.config_entries.async_update_entry(c.entry, options={**c.entry.options, CONF_ROLE: role, CONF_ACASM: acasm})
-    return {"saved": {"role": role, "acasm": acasm}, "rules": rules_for(role, acasm), "note": "Saved. Follow these rules from now on."}
+    added = ([RULE_TEXT["avmo"]] if is_aviation(role) and not is_aviation(old_role) else []) + ([RULE_TEXT["acasm"]] if in_acasm(acasm) and not in_acasm(old_acasm) else [])
+    return {"saved": {"role": role, "acasm": acasm}, **({"rules_added": "\n\n".join(added)} if added else {}), "note": "Saved. Follow the rules, plus any added here, from now on."}
+
+
+async def acasm_reference(c: Ctx, call: ServiceCall) -> dict:
+    return {"section": call.data["section"], "text": RULE_TEXT["acasm_reference"][call.data["section"]]}
 
 
 async def version(c: Ctx, call: ServiceCall) -> dict:
@@ -743,6 +749,7 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
         YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["iam", "ahs"]),
         **{vol.Optional(k): cv.string for k in ("family_name", "given_names", "pmkeys", "rank", "unit", "name", "signed_on")},
         vol.Optional("descriptions"): {cv.string: cv.string}, vol.Optional("include_pdp", default=False): cv.boolean}, True),
+    "acasm_reference": (acasm_reference, {vol.Required("section"): vol.In(["caps", "codes", "training"])}, "acasm"),
     "acasm_progress": (acasm_progress, {YEAR: vol.Coerce(int)}, "acasm"),
     "acasm_summary": (acasm_summary, {
         YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["annual", "application"]),

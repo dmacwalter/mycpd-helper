@@ -190,7 +190,7 @@ async def test_descriptions_and_translations(hass, entry):
     from homeassistant.helpers.service import async_get_all_descriptions
     from homeassistant.helpers.translation import async_get_translations
     desc = (await async_get_all_descriptions(hass))[DOMAIN]
-    assert len(desc) == 24 and desc["quick_log"]["fields"]["title"]["required"]
+    assert len(desc) == 25 and desc["quick_log"]["fields"]["title"]["required"]
     tr = await async_get_translations(hass, "en", "config", [DOMAIN])
     assert any("Sign in to RACGP" in v for v in tr.values())
 
@@ -222,9 +222,12 @@ async def test_what_goes_to_racgp_is_unchanged(hass, entry):
 async def test_acasm(hass, entry):
     assert "note" in await call(hass, "acasm_progress")  # no ACAsM standing yet
     assert "ACAsM add-on" not in (await call(hass, "get_rules"))["rules"]
-    await call(hass, "set_role", acasm="associate")
+    r = await call(hass, "set_role", acasm="associate")
+    assert "ACAsM add-on" in r["rules_added"] and "RACGP myCPD rules" not in r["rules_added"]
     assert entry.options == {**entry.options, "role": "AVMO", "acasm": "associate"}
     assert "ACAsM add-on" in (await call(hass, "get_rules"))["rules"]
+    assert "Journal Club" in (await call(hass, "acasm_reference", section="codes"))["text"]
+    assert "RAVMO" in (await call(hass, "acasm_reference", section="training"))["text"]
     p = await call(hass, "acasm_progress")
     assert p["minimums"]["total"] == 25 and p["totals"]["total"] == 4 and p["aerospace_specific"]["total"] == 3
     assert p["aerospace_specific"]["share"] == 0.75 and "31 March" in p["lodge"]
