@@ -646,6 +646,7 @@ MO_WORDS = re.compile(r"\b(audit|data|records?|chart|notes review|reviewed (my|o
 VAGUE = re.compile(r"^(import(ed)? from|cpd\b|activity\b|misc|untitled|other\b|various\b)", re.I)
 REFLECTION_FILE = re.compile(r"reflect", re.I)
 CUT_LENGTHS = {200, 250, 255, 256}
+BRIEF_WORDS = 100
 
 
 async def _pool(c: Ctx, y: int, body: str, include_pdp: bool | None) -> tuple[dict, bool, list[dict], list[dict]]:
@@ -677,7 +678,7 @@ async def _review(c: Ctx, picked: list[dict]) -> tuple[list[dict], list[dict], l
             found.append(("mo_no_audit", f"{_num(x['types']['MO'])} h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case "
                           "discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours."))
         if x["types"].get("RP", 0) > 0 and x["kind"] != "PDP" and not refl:
-            found.append(("rp_no_reflection", "RP claimed but no reflection is attached. IAM wants a professional reflection of at least 250 words as evidence."))
+            found.append(("rp_no_reflection", "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."))
         if VAGUE.search(without_avmo(x["title"] or "")) or len(without_avmo(x["title"] or "")) < 12:
             found.append(("vague_title", "The title isn't specific enough for an auditor (say what, who ran it and the topic)."))
         if x["kind"] == "QUICK_LOG" and len(notes) in CUT_LENGTHS and notes[-1:].isalnum():
@@ -689,9 +690,9 @@ async def _review(c: Ctx, picked: list[dict]) -> tuple[list[dict], list[dict], l
             known = words.get(x["key"])
             if not refl:
                 need.append({"key": x["key"], "title": x["title"], "rp": x["types"]["RP"]})
-            elif known and known.get("words", 0) < 250:
+            elif known and known.get("words", 0) < BRIEF_WORDS:  # 250 is IAM's guide only; just catch the few-word ones
                 need.append({"key": x["key"], "title": x["title"], "rp": x["types"]["RP"], "reflection": known["file"], "words": known["words"],
-                             "why": "The reflection attached is under 250 words."})
+                             "why": f"The reflection attached is only {known['words']} words. Short is fine, but this may be too thin to show what was reflected on."})
     return flags, gone, need
 
 

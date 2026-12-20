@@ -404,7 +404,7 @@ export const TOOLS: Tool[] = [
   // ---------- AVMO add-on ----------
   {
     name: "iam_progress", avmo: true,
-    description: "IAM AVMO totals for a year from AVMO entries against the role's minimums, RP entries needing a 250-word reflection, and unprefixed maybe-aviation entries.",
+    description: "IAM AVMO totals for a year from AVMO entries against the role's minimums, RP entries still needing a written reflection, and unprefixed maybe-aviation entries.",
     inputSchema: obj({ year, include_pdp: { type: "boolean" } }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
