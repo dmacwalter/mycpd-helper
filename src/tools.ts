@@ -5,7 +5,7 @@
 import { MyCpd, getPack, StoreError, type Activity } from "./mycpd";
 import { SignInError, type Session } from "./racgp-auth";
 import {
-  checkDraft, rulesFor, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
+  checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
   iamMinimums, RACGP_MIN, acasmMinimums, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
   isOptionalRequirement, OPTIONAL_NOTE,
   type Profile, type Role, type Draft, type AcasmStatus,
@@ -82,13 +82,13 @@ export const TOOLS: Tool[] = [
       const acasm = (a.acasm ?? cur?.acasm) as AcasmStatus | undefined;
       const p: Profile = { role: (a.role ?? cur!.role) as Role, ...(acasm && acasm !== "none" ? { acasm } : {}) };
       await setProfile(c.kv, c.memberId, p);
-      return { saved: p, rules: rulesFor(p), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
+      return { saved: p, rules: rulesFor(p, await liveRules(c.kv)), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
     },
   },
   {
     name: "get_rules", description: "The CPD rules and working method that apply to this user. Read before drafting if you haven't been given them.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
-    run: async (_a, c) => ({ version: RULES_VERSION, rules: rulesFor(await getProfile(c.kv, c.memberId)) }),
+    run: async (_a, c) => { const t = await liveRules(c.kv); return { version: t.version, rules: rulesFor(await getProfile(c.kv, c.memberId), t) }; },
   },
   {
     name: "version", description: "The helper's version, the latest release, whether an update is waiting, and whether RACGP sign-in works. Use for 'check my CPD helper'.",
@@ -105,7 +105,11 @@ export const TOOLS: Tool[] = [
       });
       let sign_in = "works";
       try { await c.session(); } catch (e) { sign_in = (e as Error).message; }
-      return { version: VERSION, latest_release: latest ?? "unknown", update_waiting: newer, racgp_sign_in: sign_in, profile_set: !!(await getProfile(c.kv, c.memberId)) };
+      return {
+        version: VERSION, latest_release: latest ?? "unknown", update_waiting: newer, racgp_sign_in: sign_in, profile_set: !!(await getProfile(c.kv, c.memberId)),
+        rules_version: (await liveRules(c.kv)).version,
+        ...(newer ? { how_to_update: "Updates install by themselves each Monday. To update now: on github.com open your copy of mycpd-helper, tap Actions, then Weekly update, then Run workflow and the green Run workflow button (on a phone, switch GitHub to desktop view first; if GitHub asks to enable workflows, enable them). Cloudflare redeploys in about 3 minutes; then ask again to check." } : {}),
+      };
     },
   },
 
@@ -529,6 +533,23 @@ export const TOOLS: Tool[] = [
   },
 ];
 
+// Rule wording is fetched from the published rules.json (at most every 6 hours,
+// cached in KV), so wording fixes reach every copy within hours without a
+// redeploy. Anything unusable falls back to the built-in rules.
+const RULES_URL = `https://raw.githubusercontent.com/${UPSTREAM}/main/custom_components/mycpd/rules.json`;
+async function liveRules(kv: KVNamespace) {
+  let remote: any = null;
+  try {
+    remote = await kv.get("rules:live", "json");
+    if (!remote) {
+      const r = await fetch(RULES_URL, { headers: { "User-Agent": "mycpd-helper" } });
+      remote = r.ok ? await r.json() : { failed: true };
+      await kv.put("rules:live", JSON.stringify(remote), { expirationTtl: 6 * 3600 });
+    }
+  } catch { /* built-in rules */ }
+  return pickRules(remote, VERSION);
+}
+
 // saveQuickLogActivity answers with a temporary key ("...#self_recorded").
 // The real key shows in the activity list a moment later: find the new entry there.
 async function realKey(m: MyCpd, date: string, title: string, before: string[]): Promise<string | null> {
@@ -632,7 +653,7 @@ export async function instructionsFor(c: Ctx) {
   const p = await getProfile(c.kv, c.memberId);
   const intro = "CPD helper: logs and manages the user's RACGP myCPD. Follow these rules.";
   const setup = p ? "" : "\n\nNo profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? If aviation, also ask whether they are an ACAsM (Australasian College of Aerospace Medicine) registrar, Associate Fellow or Fellow, or none. Then call set_profile. Don't ask for their name or employer now.";
-  return `${intro}${setup}\n\n${rulesFor(p)}`;
+  return `${intro}${setup}\n\n${rulesFor(p, await liveRules(c.kv))}`;
 }
 
 export function friendlyError(e: unknown): string {

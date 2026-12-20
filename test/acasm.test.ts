@@ -36,3 +36,13 @@ test("ACAsM PDF is made for one year and for three", () => {
     assert.equal(new TextDecoder().decode(b.slice(0, 5)), "%PDF-");
   }
 });
+
+import { pickRules, BUILT_IN_RULES } from "../src/rules";
+test("published rules are used only when newer and made for the same minor version", () => {
+  const r = { version: "2999.01.01", helper: "0.3.9", racgp: "R", avmo: "A", acasm: "C" };
+  assert.equal(pickRules(r, "0.3.0").racgp, "R");
+  assert.equal(pickRules({ ...r, helper: "0.4.0" }, "0.3.0"), BUILT_IN_RULES);
+  assert.equal(pickRules({ ...r, version: "2000.01.01" }, "0.3.0"), BUILT_IN_RULES);
+  assert.equal(pickRules({ failed: true }, "0.3.0"), BUILT_IN_RULES);
+  assert.equal(pickRules(null, "0.3.0"), BUILT_IN_RULES);
+});
