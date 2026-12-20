@@ -293,9 +293,19 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
     except Exception:  # noqa: BLE001
         pdp_status = None
     r = await c.rules_of("racgp", y)
+    thin = _thin_margins(await c.m.list(y), r["minimums"])
+    extra = {"no_margin": thin, "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them."} if thin else {}
     return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
             "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
-            "minimums": r["minimums"], "minimums_source": r["source"], "groups": groups}
+            "minimums": r["minimums"], "minimums_source": r["source"], **extra, "groups": groups}
+
+
+def _thin_margins(acts: list[dict], mins: dict) -> list[dict]:
+    """Categories that are met but with less than 1 h to spare."""
+    t = {k: sum((a.get("types") or {}).get(k, 0) for a in acts) for k in ("EA", "RP", "MO")}
+    t["RP_MO"], t["total"] = t["RP"] + t["MO"], t["EA"] + t["RP"] + t["MO"]
+    return [{"category": k.replace("_", " + "), "hours": _num(t[k]), "minimum": _num(m), "margin": _num(round(t[k] - m, 2))}
+            for k, m in mins.items() if k in t and m and m <= t[k] < m + 1]
 
 
 async def list_activities(c: Ctx, call: ServiceCall) -> dict:
@@ -644,6 +654,7 @@ def _short(t: dict, mn: dict) -> list[str]:
 
 MO_WORDS = re.compile(r"\b(audit|data|records?|chart|notes review|reviewed (my|our)|pdsa|qa|qi|quality (improvement|assurance)|outcomes?|results|camecr|file review|case review|risk assessment)\b", re.I)
 VAGUE = re.compile(r"^(import(ed)? from|cpd\b|activity\b|misc|untitled|other\b|various\b)", re.I)
+STRUCTURED_MO = re.compile(r"\b(asam|acasm|casa)\b", re.I)  # recognised providers' structured audits count as MO for IAM (Duncan, 21 Dec)
 REFLECTION_FILE = re.compile(r"reflect", re.I)
 CUT_LENGTHS = {200, 250, 255, 256}
 BRIEF_WORDS = 100
@@ -674,7 +685,7 @@ async def _review(c: Ctx, picked: list[dict]) -> tuple[list[dict], list[dict], l
         files = [unquote(f.get("attachment_name") or "") for f in d.get("attachments") or []]
         refl = [f for f in files if REFLECTION_FILE.search(f)]
         found: list[tuple[str, str]] = []
-        if x["types"].get("MO", 0) > 0 and not MO_WORDS.search(f"{x['title']} {notes}"):
+        if x["types"].get("MO", 0) > 0 and not MO_WORDS.search(f"{x['title']} {notes}") and not STRUCTURED_MO.search(f"{x['title']} {notes}"):
             found.append(("mo_no_audit", f"{_num(x['types']['MO'])} h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case "
                           "discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours."))
         if x["types"].get("RP", 0) > 0 and x["kind"] != "PDP" and not refl:

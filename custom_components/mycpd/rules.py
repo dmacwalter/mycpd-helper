@@ -193,7 +193,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
         warnings.append(f'Write the prefix exactly as "AVMO: " (it will be saved as "{with_avmo(title)}").')
     if is_aviation(role) and has_avmo(title) and hrs["RP"] > 0:
         warnings.append("IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).")
-    if is_aviation(role) and has_avmo(title) and hrs["MO"] > 0:
+    if is_aviation(role) and has_avmo(title) and hrs["MO"] > 0 and not re.search(r"\b(asam|acasm|casa)\b", f"{title} {notes}", re.I):
         warnings.append("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.")
     for e in existing or []:
         if e.get("date") == date and _similar(e.get("title") or "", title):

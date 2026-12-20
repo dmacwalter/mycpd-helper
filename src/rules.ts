@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.21a";
+export const RULES_VERSION = "2026.12.21b";
 
 // The only thing kept about the user: their role. MO = medical officer with no
 // aviation credential. Name and employer are asked only when making year-end
@@ -47,7 +47,7 @@ export const AVMO_RULES = `AVMO add-on (aviation medical officers)
 - Title rule: anything possibly aviation, flying or air traffic control related (AVMO work, aerospace medicine, aircrew, pilots, ATC, CASA, RAAF or ADF aviation, aeromedical topics, G-forces) must start "AVMO: ". If in doubt, prefix it. tag_avmo can add the prefix to past entries (preview first, then apply what the user confirms).
 - The IAM pool is AVMO-prefixed or locally tagged entries only; the PDP is left out unless the user asks.
 - IAM minimums each calendar year: AVMO and RAVMO 15 h (EA at least 5; RP + MO at least 7, at least 2 h in each). SAVMO 50 h (EA at least 12.5; RP + MO at least 25, at least 5 in each). For RAVMOs the AVMO split is an assumption: say so.
-- IAM categories are narrower than RACGP's. A conference or case discussion is EA, not MO, unless there is a genuine audit, QA or data element. Say which IAM category each AVMO draft falls under and whether it matches the myCPD type.
+- IAM categories are narrower than RACGP's. A conference or case discussion is EA, not MO, unless there is a genuine audit, QA or data element. MO from a recognised provider's structured audit (ASAM, ACAsM, CASA) is accepted by IAM. Say which IAM category each AVMO draft falls under and whether it matches the myCPD type.
 - Anything claimed as RP needs a written professional reflection attached as evidence, de-identified and unclassified. IAM's 250 words is a guide, not a rule (Duncan, Dec 2026): a short, specific reflection (what prompted it, what was learned, what will change) is better than a padded one; only a few-word reflection is too thin (under about 100 words, say so). The notes field can't hold it: write it with the user, show it, and after their yes attach it with attach_text_document. Base it only on what they said; ask for more rather than pad.
 - For MO, ask what audit, peer review or data evidence they hold.
 - Year-end forms: use year_end_forms where it exists (the official sets the profile points to: IAM and/or Serco AHS, always as separate files), otherwise avmo_logbook. The helper's own layout (generic) only when the user asks for it or there is no official template. Ask only for what the form prints (name; for IAM family name, given names, rank or title; PMKeyS, unit and signature are normally left for the user) and say plainly it is printed only, never saved. Check iam_progress first: flag any shortfall, go through each IAM flag with the user (confirm or dismiss it), and list RP entries without a reflection. Show the files and the checks (minimums and their source, template notes) before the user signs.
@@ -235,7 +235,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   }
   if (hasAvmoPrefix(title) && !/^AVMO: \S/.test(title)) warnings.push(`Write the prefix exactly as "AVMO: " (it will be saved as "${withAvmoPrefix(title)}").`);
   if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.RP > 0) warnings.push("IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).");
-  if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.MO > 0) warnings.push("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.");
+  if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.MO > 0 && !/\b(asam|acasm|casa)\b/i.test(`${title} ${notes}`)) warnings.push("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.");
   for (const e of opts.existing ?? []) {
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
   }
