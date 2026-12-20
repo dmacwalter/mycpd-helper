@@ -391,7 +391,7 @@ attach_file:
     config_entry_id: *id001
 attach_text_document:
   name: Attach text as PDF
-  description: Turns approved text (such as a reflection) into a PDF and attaches it. A reflection is named 'Reflection - <entry title>.pdf' and its word count kept.
+  description: Turns approved text (such as a reflection) into a PDF and attaches it. A reflection is named 'Reflection - (entry title).pdf' and its word count kept.
   fields:
     key:
       name: Activity key
