@@ -23,12 +23,12 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .auth import SignInError
-from .client import StoreError, attachment_names, fields_of, today
+from .client import StoreError, attachment_names, fields_of, is_provisional_key, today
 from .const import ACASM, CONF_ACASM, CONF_ROLE, DOMAIN, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS, ROLES, VERSION
 from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
 from .rules import (
-    OPTIONAL_NOTE, RACGP_MIN, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
+    EMAIL_HINTS, OPTIONAL_NOTE, RACGP_MIN, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
@@ -241,11 +241,27 @@ async def get_activity(c: Ctx, call: ServiceCall) -> dict:
 
 async def check_draft_svc(c: Ctx, call: ServiceCall) -> dict:
     d = _draft(call.data)
+    cur = None
+    if call.data.get("key"):  # rechecking an edit: that entry isn't its own duplicate
+        cur = await c.m.get(call.data["key"])
+        if not cur:
+            raise HomeAssistantError("No Quick Log entry with that key.")
     try:
         existing = await c.m.list(int(d["date"][:4]))
     except Exception:  # noqa: BLE001
         existing = []
-    return {**check_draft(d, c.role, existing), "title_as_saved": normalise_title(d["title"])}
+    if cur:
+        existing = [x for x in existing if x["key"] not in (cur["key"], call.data["key"])]
+    out = {**check_draft(d, c.role, existing, keep_date=bool(cur) and d["date"] == cur["date"]), "title_as_saved": normalise_title(d["title"])}
+    if cur:
+        out.update(checked_as="edit", key=cur["key"])
+    return out
+
+
+async def email_search_hints(c: Ctx, call: ServiceCall) -> dict:
+    h = {k: v for k, v in EMAIL_HINTS.items() if k != "search_senders_aviation"}
+    h["search_senders"] = list(EMAIL_HINTS["search_senders"]) + (list(EMAIL_HINTS["search_senders_aviation"]) if is_aviation(c.role) else [])
+    return h
 
 
 async def quick_log_link_svc(c: Ctx, call: ServiceCall) -> dict:
@@ -352,10 +368,18 @@ async def quick_log(c: Ctx, call: ServiceCall) -> dict:
     attachments = await c.m.upload(files)
     res = await c.m.save(d, None, attachments)
     removed = await _remove_used(c)
-    key = await c.m.real_key(d["date"], res["title"] or d["title"], {x["key"] for x in existing})
+    title, before = res["title"] or d["title"], {x["key"] for x in existing}
+    real = await c.m.real_key(d["date"], title, before)
+    temporary = not real and is_provisional_key(res.get("key"))
+    if temporary:
+        c.m.remember_pending(res["key"], d["date"], title, before)
+    key = real or res.get("key")
     out = {"saved": True, "key": key, "title": res["title"], "date": d["date"], "hours": check["total_hours"],
            "evidence": [f[0] for f in files], "removed_from_home_assistant": removed, "warnings": check["warnings"], "note": "Shows in the CPD statement within about 5 minutes."}
-    if not key:
+    if temporary:
+        out["key_note"] = ("Temporary key: myCPD hasn't shown the real one yet. The other mycpd actions accept it and look the real key up; "
+                           "if one says it can't, call mycpd.list_activities.")
+    elif not key:
         out["key_note"] = "Couldn't find the new entry's key yet; call mycpd.list_activities before attaching anything."
     return out
 
@@ -728,7 +752,8 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "progress": (progress, {YEAR: vol.Coerce(int)}, False),
     "list_activities": (list_activities, {YEAR: vol.Coerce(int), vol.Optional("title_contains"): cv.string, vol.Optional("since"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"), vol.Optional("limit"): vol.All(vol.Coerce(int), vol.Range(min=1))}, False),
     "get_activity": (get_activity, KEY, False),
-    "check_draft": (check_draft_svc, DRAFT, False),
+    "check_draft": (check_draft_svc, {**DRAFT, vol.Optional("key"): cv.string}, False),
+    "email_search_hints": (email_search_hints, {}, False),
     "quick_log_link": (quick_log_link_svc, DRAFT, False),
     "quick_log": (quick_log, {**DRAFT, **PATHS}, False),
     "update_activity": (update_activity, {

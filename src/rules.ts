@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.20b";
+export const RULES_VERSION = "2026.12.20c";
 
 // The only thing kept about the user: their role. MO = medical officer with no
 // aviation credential. Name and employer are asked only when making year-end
@@ -33,10 +33,11 @@ export const RACGP_RULES = `RACGP myCPD rules (everyone)
 
 How to work with the user
 - Draft every entry first: title, date (show as dd/mm/yyyy; default today, Australia/Brisbane), type and hours, PLR ticks, notes (max 1000 characters; plain clinical prose, Australian spelling; cover what was done, what was learned, change to practice; MO data used; RP feedback; link to any PLR ticked), evidence. Flag anything you inferred rather than were told.
+- Write notes in the user's own voice, so they read as the user's record and not as AI text. Before the first draft in a chat, read two or three of their recent Quick Log notes (get_activity on QUICK_LOG entries from list_activities) and match how they write: first person or none, sentence length, abbreviations they use, how much detail. If they have none yet, write short, plain first-person notes, as a busy GP would. Use only what they told you or the evidence shows. Avoid tell-tale AI phrasing: no em dashes; no "delve", "invaluable", "crucial", "pivotal", "comprehensive", "furthermore", "moreover", "valuable insights", "enhanced (or deepened) my understanding", "not only ... but also"; no groups of three for rhythm; no summing-up last line. check_draft flags common ones. When rewording, keep the user's own words where they work.
 - Run check_draft, show the draft and wait for a clear yes before quick_log, update_activity, delete_activity or append_pdp. Never save without a yes. The user attests to these records and RACGP audits them: never inflate hours or tick PLRs an activity doesn't support to meet a target.
 - Check list_activities for a likely duplicate (same or similar title, same date) before logging.
 - Back up before the first change: the first time a user works with the helper, before any quick_log, update_activity, delete_activity, append_pdp or tag_avmo, recommend backing up their CPD so far, at least the current year (backup_all with from_year set to this year, or the whole history). Offer to run it, give them the file to keep somewhere safe, then carry on. If they decline, carry on.
-- Finding CPD in email: offer, when the user wants to catch up or before a year-end submission, to search their email for CPD they may not have logged, if a mail connector (Gmail, Outlook or similar) is available in this chat. Search the period asked (default this CPD year) for certificates of attendance or completion, registration and booking confirmations, webinar and conference joining links or recordings, course results, invoices for courses, CPD statements from providers, journal club and meeting invitations, and peer review or audit requests; for AVMOs also IAM, CASA DAME, ASAM, ACAsM, RAAF or ADF aviation items. Read-only: never send, move, label or delete mail. List what you found (date, sender, what it shows, likely type and hours) and check list_activities so nothing already logged, or arriving from a provider, is offered again. Then draft entries one at a time in the usual way; a certificate attached to an email can become the entry's evidence after the user says yes. Don't keep or repeat unrelated email content, and leave out anything personal or clinical that isn't needed for the entry. If no mail connector is available, say so in one line and offer to work from what the user pastes or uploads.
+- Finding CPD in email: offer, when the user wants to catch up or before a year-end submission, to search their email for CPD they may not have logged, if a mail connector (Gmail, Outlook or similar) is available in this chat. Search the period asked (default this CPD year) for certificates of attendance or completion, registration and booking confirmations, webinar and conference joining links or recordings, course results, invoices for courses, CPD statements from providers, journal club and meeting invitations, and peer review or audit requests; for AVMOs also IAM, CASA DAME, ASAM, ACAsM, RAAF or ADF aviation items. Read-only: never send, move, label or delete mail. List what you found (date, sender, what it shows, likely type and hours) and check list_activities so nothing already logged, or arriving from a provider, is offered again. Then draft entries one at a time in the usual way; a certificate attached to an email can become the entry's evidence after the user says yes. Don't keep or repeat unrelated email content, and leave out anything personal or clinical that isn't needed for the entry. Call email_search_hints first for senders worth searching and mail to skip. An invitation, booking or joining link shows the activity was planned, not that it happened: ask the user, and only count a certificate, a thank-you-for-attending email or a recording as evidence. If no mail connector is available, say so in one line and offer to work from what the user pastes or uploads.
 - Backups: backup_all makes one ZIP of every year's activities, notes, PDPs and statements. Suggest it again each January.
 - Evidence: for a certificate or photo the user put in this chat, call evidence_upload_link and upload the file to that link from your code sandbox (shrink photos first). If the sandbox is blocked from the address, give the user the link and tell them how to allow it (the tool says how). attach_file (base64) is only for tiny files. For a document you wrote with the user (such as a reflection), use attach_text_document after their yes.
 - If sign-in fails, say so plainly and don't retry; offer quick_log_link so the user can log it themselves.`;
@@ -98,6 +99,31 @@ export function pickRules(remote: any, helperVersion: string): RuleTexts {
     && typeof remote.version === "string" && mm(remote.helper) === mm(helperVersion) && remote.version > RULES_VERSION;
   return ok ? { version: remote.version, racgp: remote.racgp, avmo: remote.avmo, acasm: remote.acasm, acasm_reference: remote.acasm_reference } : BUILT_IN_RULES;
 }
+
+// ---------- Email scan hints (email_search_hints) ----------
+
+/** Where CPD tends to turn up in email, and what to leave alone. The helper
+ * has no mail access: Claude searches with the user's own mail connector. */
+export const EMAIL_HINTS = {
+  search_senders: [
+    { from: "cpd.assist@racgp.org.au", what: "RACGP CPD support: statements, reminders, corrections" },
+    { from: "communications@m.avant.org.au", what: "Avant webinars and courses (certificates follow)" },
+    { from: "info@amaqeti.edu.au", what: "AMA Queensland education (AMAQ ETI) courses" },
+    { from: "Australia Wide First Aid, Coast2Country and other first aid or CPR providers", what: "CPR and first aid certificates (the triennial hands-on CPR requirement)" },
+  ],
+  search_senders_aviation: [
+    { from: "clinicaldevelopment@serco-ap.com", what: "Serco Quick Rounds and AVMO clinical development sessions" },
+    { from: "updates@communication.casa.gov.au", what: "CASA DAME newsletter, MRS notices and Grand Rounds" },
+    { from: "info@asam.org.au", what: "ASAM (aviation medicine society) meetings and webinars" },
+  ],
+  search_terms: ["certificate of attendance", "certificate of completion", "thank you for attending", "CPD hours", "recording", "course results", "your registration"],
+  never_quick_log: [
+    { from: "mailer@racgp.org.au", what: "RACGP check units and AJGP: these reach myCPD by themselves (kind PROV_ACT). Logging them again makes duplicates." },
+    { from: "any RACGP-accredited provider", what: "Activities done through an accredited provider usually arrive by themselves. Check list_activities first." },
+  ],
+  ignore: ["newsGP", "AMA GP Network News (GPNN)", "LinkedIn", "recruitment and locum agencies", "marketing-only mailboxes and newsletters with no activity in them"],
+  evidence: "An invitation, booking or joining link shows the activity was planned, not attended. Only a certificate, a thank-you-for-attending email or a recording is evidence; otherwise ask the user whether they went.",
+};
 
 // ---------- AVMO prefix ----------
 
@@ -181,7 +207,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   if (total <= 0) errors.push("No hours given.");
   if (total > 24) warnings.push(`${total} h is a lot for one entry: check it isn't several activities.`);
   const notes = d.notes ?? "";
-  if (notes.length > LIMITS.notes) errors.push(`Notes are ${notes.length} characters; myCPD allows ${LIMITS.notes}.`);
+  if (notes.length > LIMITS.notes) errors.push(`Notes are ${notes.length} characters; myCPD allows ${LIMITS.notes} (${notes.length - LIMITS.notes} over).`);
   const levels = d.program_levels ?? [];
   const bad = levels.filter((l) => !(PLRS as readonly string[]).includes(l));
   if (bad.length) errors.push(`Unknown program level ${bad.join(", ")} (use CSP, HI or EP).`);
@@ -190,9 +216,10 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   if (hrs.RP > 0 && !/\b(feedback|reflect|review|discuss|peer|supervis|mentor)/i.test(notes))
     warnings.push("RP is claimed but the notes don't say what feedback or review of own practice happened.");
   for (const l of levels) {
-    const words = l === "CSP" ? /aboriginal|torres strait|first nations|indigenous|cultur/i : l === "HI" ? /inequit|access|rural|remote|socioeconomic|disab|disadvantag|equity|barrier/i : /ethic|consent|confidential|professional|fitness|conflict of interest|regulat|duty/i;
-    if (!words.test(notes)) warnings.push(`${l} is ticked but the notes don't say how the activity engaged it.`);
+    if ((PLRS as readonly string[]).includes(l) && !plrMentioned(l as Plr, notes)) warnings.push(`${l} is ticked but the notes don't say how the activity engaged it.`);
   }
+  const tells = aiTells(notes);
+  if (tells.length) warnings.push(`The notes may read as AI-written (${tells.join(", ")}). Reword in the user's own words.`);
   if (/\bpdp\b|professional development plan/i.test(title)) warnings.push("This looks like the PDP. Don't Quick Log the PDP: it's completed in myCPD and has its own entry.");
   if (/\bracgp\b|gplearning|check program/i.test(title)) warnings.push("RACGP and accredited-provider activities usually arrive in myCPD by themselves. Check it isn't already there.");
   if (isAviation(opts.profile) && !hasAvmoPrefix(title)) {
@@ -205,7 +232,37 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   for (const e of opts.existing ?? []) {
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
   }
-  return { ok: errors.length === 0, errors, warnings, total_hours: total };
+  return { ok: errors.length === 0, errors, warnings, total_hours: total, notes_length: notes.length, notes_limit: LIMITS.notes,
+    ...(notes.length > LIMITS.notes ? { notes_over_by: notes.length - LIMITS.notes } : {}) };
+}
+
+// ---------- PLR mentions ----------
+
+type Plr = (typeof PLRS)[number];
+/** Words that show the notes engage a PLR: its code (as written, e.g. "EP:"), its
+ * full name, or the topics it covers. */
+export const PLR_WORDS: Record<Plr, RegExp[]> = {
+  CSP: [/\bCSP\b/, /aboriginal|torres strait|first nations|indigenous|cultur|\bm[aā]ori\b|pasifika|\bcald\b|interpreter|refugee|migrant/i],
+  HI: [/\bHI\b/, /inequit|inequalit|\baccess|rural|remote|socio-?economic|disab|disadvantag|equity|barrier|underserved|vulnerable|homeless|low[- ]income|health literacy|\bcost of|affordab|occupational group|marginalis/i],
+  EP: [/\bEP\b/, /ethic|consent|confidential|privacy|professional|fitness|fit (to|for) (work|fly|duty)|conflicts? of interest|regulat|duty|governance|scope of practice|supervis|ahpra|medical board|boundar|mandatory report|accountab|probity|medicolegal|medico-legal|disclosure/i],
+};
+export function plrMentioned(level: Plr, notes: string): boolean {
+  return PLR_WORDS[level].some((re) => re.test(notes));
+}
+
+// ---------- AI-style tells ----------
+
+/** Phrases that make CPD notes read as machine-written. Warnings only. */
+export const AI_TELLS: [string, RegExp][] = [
+  ["em dash", /—/], ["delve", /\bdelv(e|es|ed|ing)\b/i], ["invaluable", /\binvaluable\b/i], ["crucial", /\bcrucial\b/i],
+  ["pivotal", /\bpivotal\b/i], ["comprehensive", /\bcomprehensive\b/i], ["furthermore", /\bfurthermore\b/i], ["moreover", /\bmoreover\b/i],
+  ["valuable insights", /\bvaluable insights?\b/i], ["enhanced my understanding", /\b(enhanced|deepened|broadened) my (understanding|knowledge|appreciation)\b/i],
+  ["not only ... but also", /\bnot only\b[^.]{0,80}\bbut also\b/i], ["tapestry", /\btapestry\b/i], ["navigate the complexities", /\bnavigat\w* the complexit/i],
+  ["underscore", /\bunderscor(e|es|ed|ing)\b/i], ["multifaceted", /\bmultifaceted\b/i], ["holistic", /\bholistic\b/i], ["foster", /\bfoster(s|ed|ing)?\b/i],
+  ["leverage", /\bleverag(e|es|ed|ing)\b/i], ["it is important to note", /\bit is (important|worth) (to note|noting)\b/i], ["in conclusion", /\bin (conclusion|summary)\b/i],
+];
+export function aiTells(notes: string): string[] {
+  return AI_TELLS.filter(([, re]) => re.test(notes)).map(([name]) => name);
 }
 
 /** The prefilled Quick Log link the user can tap if the API can't be used. */

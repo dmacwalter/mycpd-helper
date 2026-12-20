@@ -24,6 +24,24 @@ class StoreError(Exception):
     """The query store couldn't be used."""
 
 
+# saveQuickLogActivity answers with a temporary key ("23-50#completed#<uuid>#self_recorded")
+# that myCPD can't open; the real key shows in the activity list a few seconds later.
+# For a moment the list can show the temporary key itself, so it never counts.
+PROVISIONAL_KEY_ERROR = ("That's a temporary key from quick_log and myCPD hasn't shown the entry's real key yet. "
+                         "Call mycpd.list_activities and use the key shown there.")
+KEY_WAIT = 2.0  # seconds between list checks; 6 checks is about 10 s
+
+
+def is_provisional_key(key: str | None) -> bool:
+    return str(key or "").endswith("#self_recorded")
+
+
+def find_new_key(acts: list[dict], date: str, title: str, before: set[str] | list[str]) -> str | None:
+    old = set(before)
+    return next((x["key"] for x in acts if x["key"] not in old and not is_provisional_key(x["key"])
+                 and x["date"] == date and x["title"] == title), None)
+
+
 def today() -> str:
     return dt.datetime.now(BNE).date().isoformat()
 
@@ -139,8 +157,30 @@ class MyCpd:
                 break
         return sorted((_activity(a) for a in items), key=lambda a: a["date"], reverse=True)
 
+    async def resolve_key(self, key: str) -> str:
+        """A temporary quick_log key becomes the entry's real key where it can be found."""
+        if not is_provisional_key(key):
+            return key
+        p = (self.cache.get("pending_keys") or {}).get(key)
+        if not p:
+            return key
+        if not p.get("real"):
+            p["real"] = await self.real_key(p["date"], p["title"], set(p["before"]))
+        return p["real"] or key
+
+    def remember_pending(self, key: str, date: str, title: str, before: set[str]) -> None:
+        self.cache.setdefault("pending_keys", {})[key] = {"date": date, "title": title, "before": sorted(before)}
+
     async def get(self, key: str) -> dict | None:
-        a = (await self._gql("activityByKey", {"activitykey": key})).get("getMemberActivityByKey")
+        k = await self.resolve_key(key)
+        try:
+            a = (await self._gql("activityByKey", {"activitykey": k})).get("getMemberActivityByKey")
+        except RuntimeError as e:
+            if is_provisional_key(k):  # myCPD says "Activity ... is not found"
+                raise RuntimeError(PROVISIONAL_KEY_ERROR) from e
+            raise
+        if not a and is_provisional_key(k):
+            raise RuntimeError(PROVISIONAL_KEY_ERROR)
         if not a:
             return None
         out = _activity(a)
@@ -215,12 +255,13 @@ class MyCpd:
         return {"key": res.get("activitykey") or key, "title": res.get("title") or f["title"]}
 
     async def real_key(self, date: str, title: str, before: set[str]) -> str | None:
-        """The save answers with a temporary key; find the real one in the list."""
-        for _ in range(6):
-            for x in await self.list(int(date[:4])):
-                if x["key"] not in before and x["date"] == date and x["title"] == title:
-                    return x["key"]
-            await asyncio.sleep(2)
+        """The save answers with a temporary key; find the real one in the list (about 10 s)."""
+        for i in range(6):
+            hit = find_new_key(await self.list(int(date[:4])), date, title, before)
+            if hit:
+                return hit
+            if i < 5:
+                await asyncio.sleep(KEY_WAIT)
         return None
 
     async def remove(self, key: str) -> None:

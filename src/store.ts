@@ -3,6 +3,7 @@
 // downloads, evidence waiting to be attached). Files expire within an hour.
 
 import type { Profile } from "./rules";
+import type { PendingKey } from "./keys";
 
 const rand = (n = 18) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -23,6 +24,15 @@ export async function getTags(kv: KVNamespace, member: string): Promise<string[]
 }
 export async function setTags(kv: KVNamespace, member: string, keys: string[]) {
   await kv.put(`avmo_tags:${member}`, JSON.stringify([...new Set(keys)]));
+}
+
+// ---------- temporary keys from quick_log (kept a week) ----------
+
+export async function setPendingKey(kv: KVNamespace, member: string, key: string, p: PendingKey) {
+  await kv.put(`pending_key:${member}:${key}`, JSON.stringify(p), { expirationTtl: 7 * 24 * 3600 });
+}
+export async function getPendingKey(kv: KVNamespace, member: string, key: string): Promise<PendingKey | null> {
+  return (await kv.get(`pending_key:${member}:${key}`, "json")) as PendingKey | null;
 }
 
 // ---------- download links (statements) ----------

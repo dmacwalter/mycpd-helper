@@ -16,6 +16,26 @@ _R = json.loads((Path(__file__).parent / "rules.json").read_text())
 RULES_VERSION = _R["version"]
 RULE_TEXT = _R
 LIKELY, POSSIBLE = _R["aviation_likely"], _R["aviation_possible"]
+EMAIL_HINTS = _R["email_hints"]
+
+
+def _re(source: str, flags: str) -> re.Pattern:
+    return re.compile(source, re.I if "i" in flags else 0)
+
+
+# Same patterns as rules.ts (exported into rules.json).
+PLR_WORDS = {k: [_re(src, fl) for src, fl in v] for k, v in _R["plr_words"].items()}
+AI_TELLS = [(name, _re(src, fl)) for name, src, fl in _R["ai_tells"]]
+
+
+def plr_mentioned(level: str, notes: str) -> bool:
+    """The notes engage a PLR: its code (e.g. "EP:"), its full name or the topics it covers."""
+    return any(p.search(notes or "") for p in PLR_WORDS.get(level, []))
+
+
+def ai_tells(notes: str) -> list[str]:
+    """Phrases that make CPD notes read as machine-written. Warnings only."""
+    return [name for name, p in AI_TELLS if p.search(notes or "")]
 
 HA_NOTES = """Using this helper in Home Assistant
 - The tools above are Home Assistant actions in the mycpd domain (mycpd.check_draft, mycpd.quick_log and so on). Call them with return_response. Where the rules name evidence_upload_link or attach_uploads, use mycpd.attach_files instead; attach_file is mycpd.attach_file.
@@ -136,7 +156,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
         warnings.append(f"{total} h is a lot for one entry: check it isn't several activities.")
     notes = d.get("notes") or ""
     if len(notes) > NOTES_MAX:
-        errors.append(f"Notes are {len(notes)} characters; myCPD allows {NOTES_MAX}.")
+        errors.append(f"Notes are {len(notes)} characters; myCPD allows {NOTES_MAX} ({len(notes) - NOTES_MAX} over).")
     levels = d.get("program_levels") or []
     bad = [x for x in levels if x not in PLRS]
     if bad:
@@ -145,11 +165,12 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
         warnings.append("MO is claimed but the notes don't say how patient or work data was used.")
     if hrs["RP"] > 0 and not re.search(r"\b(feedback|reflect|review|discuss|peer|supervis|mentor)", notes, re.I):
         warnings.append("RP is claimed but the notes don't say what feedback or review of own practice happened.")
-    words = {"CSP": r"aboriginal|torres strait|first nations|indigenous|cultur", "HI": r"inequit|access|rural|remote|socioeconomic|disab|disadvantag|equity|barrier",
-             "EP": r"ethic|consent|confidential|professional|fitness|conflict of interest|regulat|duty"}
     for lv in levels:
-        if lv in words and not re.search(words[lv], notes, re.I):
+        if lv in PLRS and not plr_mentioned(lv, notes):
             warnings.append(f"{lv} is ticked but the notes don't say how the activity engaged it.")
+    tells = ai_tells(notes)
+    if tells:
+        warnings.append(f"The notes may read as AI-written ({', '.join(tells)}). Reword in the user's own words.")
     if re.search(r"\bpdp\b|professional development plan", title, re.I):
         warnings.append("This looks like the PDP. Don't Quick Log the PDP: it's completed in myCPD and has its own entry.")
     if re.search(r"\bracgp\b|gplearning|check program", title, re.I):
@@ -167,7 +188,10 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
     for e in existing or []:
         if e.get("date") == date and _similar(e.get("title") or "", title):
             warnings.append(f'Possible duplicate: "{e["title"]}" on {e["date"]}' + (f' ({e["kind"]})' if e.get("kind") else "") + ".")
-    return {"ok": not errors, "errors": errors, "warnings": warnings, "total_hours": total}
+    out = {"ok": not errors, "errors": errors, "warnings": warnings, "total_hours": total, "notes_length": len(notes), "notes_limit": NOTES_MAX}
+    if len(notes) > NOTES_MAX:
+        out["notes_over_by"] = len(notes) - NOTES_MAX
+    return out
 
 
 def quick_log_link(d: dict) -> str:
