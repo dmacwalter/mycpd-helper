@@ -1,0 +1,14 @@
+# CASA designated aviation medical examiner (DAME) CPD, for keeping the designation.
+# From CASA's "Eligibility and training for DAMEs and DAOs" page (last updated 23 Jul 2025).
+# CASA sets no hours: what you attended in the 3 years before re-appointment sets the next period.
+body: casa
+year: 2026
+name: CASA (DAME designation)
+standing: "must meet (DAMEs): CASA asks for evidence of aviation medicine CPD at each re-appointment, or the designation may not be renewed."
+source: CASA, Eligibility and training for DAMEs and DAOs (casa.gov.au, updated 23 Jul 2025)
+options:
+  - "3 years: one ASAM annual conference, IAASM conference or AsMA conference; or 2 or more state-based education sessions within 2 years"
+  - "2 years: one state-based conference or event (for example AMSVIC or an ASAM regional event)"
+  - "1 year: Medical Review Officer course, RDAQ course or RFDS STAR program"
+  - "1 year, once only: CASA eLearning (CASA update and Class 2 medical certification) via AviationWorx"
+  - "Other CPD (for example AFOEM courses) at the PMO's discretion"

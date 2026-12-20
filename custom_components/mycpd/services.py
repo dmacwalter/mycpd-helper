@@ -297,7 +297,7 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
     extra = _margin_out(thin)
     return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
             "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
-            "minimums": r["minimums"], "minimums_source": r["source"], **extra, "groups": groups}
+            "minimums": r["minimums"], "minimums_source": r["source"], "standing": r.get("standing"), **extra, "groups": groups}
 
 
 def _margin_out(thin: list[dict]) -> dict:
@@ -725,7 +725,7 @@ async def iam_progress(c: Ctx, call: ServiceCall) -> dict:
             lk = aviation_likelihood(x["title"] or "")
             if lk["level"] != "unlikely":
                 maybe.append({"date": x["date"], "title": x["title"], "key": x["key"], **lk})
-    return {"year": y, "role": c.role, "minimums": mn, "minimums_source": r["source"], "pdp_included": inc and any(x["kind"] == "PDP" for x in pick),
+    return {"year": y, "role": c.role, "minimums": mn, "minimums_source": r["source"], "standing": r.get("standing"), "pdp_included": inc and any(x["kind"] == "PDP" for x in pick),
             "totals": totals, "met": not gaps, "short_of": gaps, **_margin_out(_thin_margins(totals, mn)),
             **({"assumption": "RAVMOs share the AVMO 15 h minimum; the AVMO split is assumed."} if c.role == "RAVMO" else {}),
             "avmo_entries": [{"date": x["date"], "title": x["title"], "key": x["key"], "types": x["types"], "kind": x["kind"],
@@ -851,7 +851,7 @@ async def _make_set(c: Ctx, call: ServiceCall, y: int, which: str, pool_set: str
     signed = d.get("signed_on", "")
     flags, gone, need = await _review(c, pick)
     out: dict = {"set": which, "body": r["name"], "year": y, "entries": len(rows), "pdp_included": any(x["kind"] == "PDP" for x in pick),
-                 "totals": t, "minimums": mn, "minimums_source": r["source"], "met": not short, "short_of": short, **_margin_out(_thin_margins(t, mn)),
+                 "totals": t, "minimums": mn, "minimums_source": r["source"], "standing": r.get("standing"), "met": not short, "short_of": short, **_margin_out(_thin_margins(t, mn)),
                  "iam_flags": flags, **({"iam_flags_dismissed": gone} if gone else {}), **({"rp_entries_needing_reflection": need} if need else {})}
     checks: list[str] = list(r.get("notes") or [])
     files: list[dict] = []
@@ -1017,11 +1017,74 @@ async def acasm_progress(c: Ctx, call: ServiceCall) -> dict:
             lk = aviation_likelihood(x["title"] or "")
             if lk["level"] != "unlikely":
                 maybe.append({"date": x["date"], "title": x["title"], "key": x["key"], **lk})
-    return {"year": y, "acasm": c.acasm, "minimums": mn, "totals": totals, "aerospace_specific": {**aero_t, "share": round(share, 2)},
+    standing = (await c.rules_of("acasm", y)).get("standing")
+    return {"year": y, "acasm": c.acasm, "standing": standing, "minimums": mn, "totals": totals, "aerospace_specific": {**aero_t, "share": round(share, 2)},
             "met": not gaps, "short_of": gaps, "pdp_status": pdp_status,
             **({"assumption": "Registrars use the Associate Fellow minimums as a working target; ACAsM sets no separate registrar figure."} if c.acasm == "registrar" else {}),
             "maybe_aviation_unprefixed": maybe,
             "lodge": f"In the ACAsM member portal (CPD, Log your CPD) by 31 March {y + 1}. After 30 April it is non-compliant and needs evidence. Also needs the PDP and a year-end self-evaluation."}
+
+
+CASA_3Y = re.compile(r"\b(asam|iaasm|asma|aerospace medical association|international academy of aviation and space medicine)\b", re.I)
+CASA_REGIONAL = re.compile(r"\b(regional|state|branch|amsvic|amsnz|ams ?vic|seminar|education session)\b", re.I)
+CASA_1Y = re.compile(r"\b(medical review officer|mro course|rdaq|rural doctors association of queensland|rfds|royal flying doctor|star program|casa e-?learning|aviationworx)\b", re.I)
+CASA_EVENT = re.compile(r"\b(conference|congress|scientific meeting|asm|annual meeting)\b", re.I)
+
+
+def _casa_kind(title: str) -> str | None:
+    """Which CASA designation CPD item an entry looks like (titles only, so the user confirms)."""
+    if CASA_1Y.search(title):
+        return "course_1y"
+    if CASA_3Y.search(title) and CASA_EVENT.search(title) and not CASA_REGIONAL.search(title):
+        return "major_conference_3y"
+    if (CASA_3Y.search(title) or re.search(r"\b(ams|amsvic|aviation medicine|aviation medical)\b", title, re.I)) and CASA_REGIONAL.search(title):
+        return "state_event"
+    return None
+
+
+async def casa_progress(c: Ctx, call: ServiceCall) -> dict:
+    """CASA DAME designation CPD: what in myCPD would count at the next re-appointment, and the period it would likely give."""
+    d = call.data
+    st = await c.settings()
+    casa = dict(st.get("casa") or {})
+    for k in ("renewed", "period_years"):
+        if d.get(k) is not None:
+            casa[k] = str(d[k]) if k == "renewed" else int(d[k])
+    if casa != (st.get("casa") or {}):
+        st["casa"] = casa
+        await c.save_settings(st)
+    r = await c.rules_of("casa", int(today()[:4]))
+    if not casa.get("renewed"):
+        return {"standing": r.get("standing"), "made": False, "ask": "When was the designation last renewed (YYYY-MM-DD), and for how many years? Pass renewed and period_years; they are saved."}
+    ren = casa["renewed"]
+    period = casa.get("period_years") or 3
+    due = f"{int(ren[:4]) + period}{ren[4:]}"
+    start = f"{int(due[:4]) - 3}{due[4:]}"
+    since = max(start, ren)
+    found = []
+    for y in range(int(since[:4]), int(today()[:4]) + 1):
+        for a in await c.m.list(y):
+            if since < a["date"] <= today():
+                k = _casa_kind(a["title"] or "")
+                if k:
+                    found.append({"date": a["date"], "title": a["title"], "key": a["key"], "counts_as": k})
+    state = sorted(x["date"] for x in found if x["counts_as"] == "state_event")
+    two_state = any(int(b[:4]) * 12 + int(b[5:7]) - (int(a[:4]) * 12 + int(a[5:7])) <= 24 for a, b in zip(state, state[1:]))
+    if any(x["counts_as"] == "major_conference_3y" for x in found) or two_state:
+        likely = 3
+    elif state:
+        likely = 2
+    elif any(x["counts_as"] == "course_1y" for x in found):
+        likely = 1
+    else:
+        likely = 0
+    return {"standing": r.get("standing"), "source": r.get("source"), "renewed": ren, "period_years": period, "next_reappointment_due": due,
+            "counting_from": since, "qualifying_so_far": found, "likely_next_period_years": likely,
+            "note": ("Nothing found yet since the last renewal. One ASAM, IAASM or AsMA annual conference before the next application gives 3 years; "
+                     "one state-based event gives 2." if not likely else
+                     f"On what's logged so far, the next renewal would likely give {likely} year(s). These are matched on titles; confirm each one, "
+                     "and keep attendance certificates: CASA asks for evidence at renewal."),
+            "options": r.get("options")}
 
 
 async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
@@ -1194,6 +1257,7 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
                             vol.Optional("action", default="dismiss"): vol.In(["dismiss", "restore"])}, True),
     "avmo_logbook": (avmo_logbook, {**FORMS_ARGS, vol.Required("layout"): vol.In(["iam", "serco_ahs", "generic", "ahs"])}, True),
     "year_end_forms": (year_end_forms, {**FORMS_ARGS, vol.Optional("sets"): vol.All(cv.ensure_list, [vol.In(["iam", "serco_ahs", "generic"])])}, True),
+    "casa_progress": (casa_progress, {vol.Optional("renewed"): cv.date, vol.Optional("period_years"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3))}, True),
     "acasm_reference": (acasm_reference, {vol.Required("section"): vol.In(["caps", "codes", "training"])}, "acasm"),
     "acasm_progress": (acasm_progress, {YEAR: vol.Coerce(int)}, "acasm"),
     "acasm_summary": (acasm_summary, {

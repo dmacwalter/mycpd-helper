@@ -4,6 +4,7 @@
 body: iam
 year: 2026
 name: RAAF Institute of Aviation Medicine (IAM)
+standing: "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement."
 source: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2
 period: 1 January to 31 December
 minimums:
@@ -17,5 +18,5 @@ submit_to: iamavmocpdcompliance@resources.defence.gov.au
 submit_note: Attach the log to the coversheet and email it. Don't send evidence of individual activities.
 categories:
   MO: Needs a genuine audit, QA or data element with evidence. A conference or case discussion is EA (plus RP with a written reflection).
-  RP: Needs a professional reflection of at least 250 words as evidence.
+  RP: Needs a written professional reflection as evidence (about 250 words is a guide; short and specific is fine, a few words isn't).
 forms: [iam_coversheet, iam_log]
