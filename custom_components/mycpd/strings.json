@@ -58,7 +58,7 @@
     },
     "set_role": {
       "name": "Set role",
-      "description": "Saves the user's role (MO, AVMO, SAVMO or RAVMO) and ACAsM standing (none, registrar, associate or fellow). Either alone keeps the other. Nothing else about them is kept.",
+      "description": "Saves the role (MO, AVMO, SAVMO, RAVMO) and/or ACAsM standing (none, registrar, associate, fellow). Ask ACAsM only of RAVMOs in training and SAVMOs. Returns only newly added rules.",
       "fields": {
         "role": {
           "name": "Role",
@@ -519,6 +519,20 @@
         "signed_on": {
           "name": "Signed on",
           "description": "YYYY-MM-DD, optional."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "acasm_reference": {
+      "name": "ACAsM reference",
+      "description": "caps: per-activity hour caps; codes: the portal's Activity Codes; training: fellowship training and the RAVMO pathway (registrars only).",
+      "fields": {
+        "section": {
+          "name": "Section",
+          "description": "caps, codes or training."
         },
         "config_entry_id": {
           "name": "Account",

@@ -39,10 +39,17 @@ test("ACAsM PDF is made for one year and for three", () => {
 
 import { pickRules, BUILT_IN_RULES } from "../src/rules";
 test("published rules are used only when newer and made for the same minor version", () => {
-  const r = { version: "2999.01.01", helper: "0.3.9", racgp: "R", avmo: "A", acasm: "C" };
+  const r = { version: "2999.01.01", helper: "0.3.9", racgp: "R", avmo: "A", acasm: "C", acasm_reference: { caps: "x", codes: "y", training: "z" } };
   assert.equal(pickRules(r, "0.3.0").racgp, "R");
   assert.equal(pickRules({ ...r, helper: "0.4.0" }, "0.3.0"), BUILT_IN_RULES);
   assert.equal(pickRules({ ...r, version: "2000.01.01" }, "0.3.0"), BUILT_IN_RULES);
   assert.equal(pickRules({ failed: true }, "0.3.0"), BUILT_IN_RULES);
   assert.equal(pickRules(null, "0.3.0"), BUILT_IN_RULES);
+});
+
+import { ACASM_REFERENCE } from "../src/rules";
+test("ACAsM detail lives in the on-demand reference, not the always-loaded rules", () => {
+  assert.ok(ACASM_RULES.length < 2500);
+  assert.ok(ACASM_REFERENCE.codes.includes("Journal Club") && !ACASM_RULES.includes("DAME Practice Audit"));
+  assert.ok(ACASM_REFERENCE.caps.includes("UWMO") && ACASM_REFERENCE.training.includes("Accelerated Training Pathway"));
 });
