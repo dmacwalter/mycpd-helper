@@ -214,8 +214,9 @@ Cloudflare.
 
 ## Updates
 
-A GitHub Action in your copy pulls the latest release on Monday and Thursday
-mornings (Mondays only if you set up before 21 December 2026), and Cloudflare
+A GitHub Action in your copy pulls the latest release every morning (Mondays
+only if you set up before 21 December 2026; to change that, edit the cron line in
+.github/workflows/update.yml to "17 18 * * *"), and Cloudflare
 redeploys it. Changes to the CPD rules' wording reach your helper within a few
 hours without that. Ask Claude "is my CPD helper up to date?" to check; if an
 update is waiting, Claude tells you how to install it straight away (GitHub,

@@ -110,7 +110,7 @@ export const TOOLS: Tool[] = [
       return {
         version: VERSION, latest_release: latest ?? "unknown", update_waiting: newer, racgp_sign_in: sign_in, profile_set: !!(await getProfile(c.kv, c.memberId)),
         rules_version: (await liveRules(c.kv)).version,
-        ...(newer ? { how_to_update: "Updates install by themselves on Monday and Thursday mornings (Mondays only for copies set up before 21 December 2026). To update now: on github.com open your copy of mycpd-helper, tap Actions, then Weekly update, then Run workflow and the green Run workflow button (on a phone, switch GitHub to desktop view first; if GitHub asks to enable workflows, enable them). Cloudflare redeploys in about 3 minutes; then ask again to check." } : {}),
+        ...(newer ? { how_to_update: "Updates install by themselves each morning (Mondays only for copies set up before 21 December 2026). To update now: on github.com open your copy of mycpd-helper, tap Actions, then Weekly update, then Run workflow and the green Run workflow button (on a phone, switch GitHub to desktop view first; if GitHub asks to enable workflows, enable them). Cloudflare redeploys in about 3 minutes; then ask again to check." } : {}),
       };
     },
   },
