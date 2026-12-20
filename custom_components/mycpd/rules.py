@@ -38,11 +38,13 @@ def ai_tells(notes: str) -> list[str]:
     return [name for name, p in AI_TELLS if p.search(notes or "")]
 
 HA_NOTES = """Using this helper in Home Assistant
-- The tools above are Home Assistant actions in the mycpd domain (mycpd.check_draft, mycpd.quick_log and so on). Call them with return_response. Where the rules name evidence_upload_link or attach_uploads, use mycpd.attach_files instead; attach_file is mycpd.attach_file.
-- DAMEs: mycpd.casa_progress shows what since the last designation renewal would count at CASA re-appointment and the likely period. CASA (for DAMEs) and RACGP must be met; IAM, Serco and ACAsM are advisory.
-- Evidence from the chat: call mycpd.evidence_upload_link (key, filename, size), then either PUT the file from your code sandbox to its put_url (curl -T) or, if the sandbox can't reach that address, give the user the page link to open on their phone and pick the file. Then call mycpd.attach_uploads (key, upload_id, and the SHA-256 if you have it). mycpd.attach_file (base64) is only for tiny files under about 100 KB. Files the user put in Home Assistant themselves (Media, or the config folder's mycpd/evidence) go through mycpd.attach_files. Evidence is deleted from Home Assistant once it's in myCPD. For a document you wrote with the user (such as a reflection), use mycpd.attach_text_document after their yes; reflections are named "Reflection - <entry title>.pdf".
+- The tools above are Home Assistant actions in the mycpd domain (mycpd.check_draft and so on). Call them with return_response.
+- Evidence the user put in the chat: mycpd.evidence_upload_link (key, filename, size), then curl -T the file from your sandbox to put_url; if the sandbox can't reach it, give the user the page link to open on their phone. Then mycpd.attach_uploads (key, upload_id, sha256 if known). Files already in Home Assistant (Media or mycpd/evidence): mycpd.attach_files. attach_file (base64) only under ~100 KB. Reflections: mycpd.attach_text_document after the user's yes.
+- Made files (statements, forms, backups) go to Media, mycpd, with a 1 h download link to fetch from your sandbox or give the user; return_content: true returns the file (up to 2 MB)."""
+
+HA_AVMO_NOTES = """Home Assistant, aviation roles
 - Year-end: mycpd.year_end_forms makes the official sets from the profile (mycpd.set_role sets it). Blank official forms come from the user's copy in Media, mycpd, templates, or the maintainer's store; a form the helper doesn't recognise is refused.
-- Statements, forms and backups are saved in Home Assistant (Media, My media, the mycpd folder) and each result has a download link valid for an hour: fetch it from your sandbox to show or check the file, or give it to the user. return_content: true returns the file itself (up to 2 MB). Nothing is sent anywhere else."""
+- DAMEs: mycpd.casa_progress shows what since the last designation renewal would count at CASA re-appointment and the likely period."""
 
 # Requirements myCPD may show that GPs don't need: listed as optional, never as
 # outstanding. Same pattern as rules.ts.
@@ -66,7 +68,7 @@ def in_acasm(acasm: str | None) -> bool:
 
 
 def rules_for(role: str | None, acasm: str | None = None) -> str:
-    return "\n\n".join([_R["racgp"]] + ([_R["avmo"]] if is_aviation(role) else []) + ([_R["acasm"]] if in_acasm(acasm) else []) + [HA_NOTES])
+    return "\n\n".join([_R["racgp"]] + ([_R["avmo"]] if is_aviation(role) else []) + ([_R["acasm"]] if in_acasm(acasm) else []) + [HA_NOTES] + ([HA_AVMO_NOTES] if is_aviation(role) else []))
 
 
 def acasm_minimums(acasm: str | None) -> dict:
@@ -216,3 +218,7 @@ def quick_log_link(d: dict) -> str:
     if d.get("notes"):
         p.append(("notes", d["notes"]))
     return "https://mycpd.racgp.org.au/log?" + "&".join(f"{k}={quote(v, safe='')}" for k, v in p)
+
+
+def year_end_guide() -> str:
+    return _R.get("year_end_guide", "")

@@ -10,6 +10,7 @@ import {
   iamMinimums, RACGP_MIN, acasmMinimums, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
+  YEAR_END_GUIDE,
 } from "./rules";
 import { shapeActivities } from "./reply";
 import { getProfile, setProfile, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
@@ -431,7 +432,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "avmo_logbook", avmo: true,
-    description: "Year-end AVMO coversheet, declaration and log PDF (link 1 h) from AVMO entries (PDP included for ahs, left out for iam, unless include_pdp says otherwise). layout iam = Defence IAM (family name, given names, PMKeyS, rank, unit); ahs = Serco or Bupa (name). Ask these only now; they aren't saved. descriptions by key add text after each title. Signature left blank; date only if signed_on.",
+    description: "Year-end AVMO coversheet and log PDF (link 1 h). layout iam (Defence IAM; no PDP) or ahs (Serco/Bupa; with PDP). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
     inputSchema: obj({
       year, layout: { type: "string", enum: ["iam", "ahs"] },
       family_name: { type: "string" }, given_names: { type: "string" }, pmkeys: { type: "string" }, rank: { type: "string" }, unit: { type: "string" },
@@ -465,6 +466,7 @@ export const TOOLS: Tool[] = [
         year: y, layout: a.layout, entries: rows.length, pdp_included: !!withPdp && pick.some((x) => x.kind === "PDP"), totals: t, minimums: min, meets_minimums: short.length === 0, short_of: short,
         link: `${c.origin}/files/${id}/${encodeURIComponent(file)}`, expires: "in 1 hour",
         note: "Personal details were used for this document only and not saved. The user signs and dates it. Never attach evidence to the submission.",
+        guide: YEAR_END_GUIDE,
       };
     },
   },
