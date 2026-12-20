@@ -4,6 +4,7 @@
 
 import type { Session } from "./racgp-auth";
 import { fromMyCpdDate, toMyCpdDate, LIMITS } from "./rules";
+import { isProvisionalKey, PROVISIONAL_KEY_ERROR } from "./keys";
 
 export const STORE_URL = "https://mycpd-store.dmacwalter.workers.dev";
 const PACK_KEY = "racgp:query_pack:v2";
@@ -50,7 +51,8 @@ export interface SaveFields {
 export interface Upload { name: string; type: string; data: ArrayBuffer }
 
 export class MyCpd {
-  constructor(private s: Session, private pack: Pack, private ua: string) {}
+  /** resolveKey turns a temporary quick_log key into the real one where it can. */
+  constructor(private s: Session, private pack: Pack, private ua: string, private resolveKey?: (key: string) => Promise<string>) {}
 
   private async gql(name: keyof Pack["queries"], variables: Record<string, unknown>) {
     return this.raw(this.pack.queries[name], variables);
@@ -88,7 +90,15 @@ export class MyCpd {
   }
 
   async get(key: string): Promise<(ActivityDetail & { raw_date: string }) | null> {
-    const a = (await this.gql("activityByKey", { activitykey: key })).getMemberActivityByKey;
+    const k = this.resolveKey && isProvisionalKey(key) ? await this.resolveKey(key) : key;
+    let a: any;
+    try {
+      a = (await this.gql("activityByKey", { activitykey: k })).getMemberActivityByKey;
+    } catch (e) {
+      if (isProvisionalKey(k)) throw new Error(PROVISIONAL_KEY_ERROR); // myCPD says "Activity ... is not found"
+      throw e;
+    }
+    if (!a && isProvisionalKey(k)) throw new Error(PROVISIONAL_KEY_ERROR);
     if (!a) return null;
     return {
       key: a.activitykey, date: fromMyCpdDate(a.date), raw_date: a.date, title: a.title, hours: a.hours,

@@ -3,15 +3,16 @@
 // wait for a clear yes.
 
 import { MyCpd, getPack, StoreError, type Activity } from "./mycpd";
+import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
   iamMinimums, RACGP_MIN, acasmMinimums, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
-  isOptionalRequirement, OPTIONAL_NOTE,
+  isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
 } from "./rules";
 import { shapeActivities } from "./reply";
-import { getProfile, setProfile, getTags, setTags, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
+import { getProfile, setProfile, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
 import { textPdf, wordCount } from "./pdf";
 import { iamPdf, ahsPdf, totalsOf, acasmPdf, acasmCsv, type LogRow, type AcasmRow } from "./logbook";
 import { zip } from "./zip";
@@ -45,7 +46,16 @@ interface Tool { name: string; description: string; inputSchema: Json; annotatio
 
 async function api(c: Ctx) {
   const s = await c.session();
-  return new MyCpd(s, await getPack(c.kv, s), c.ua);
+  const m: MyCpd = new MyCpd(s, await getPack(c.kv, s), c.ua, async (key) => {
+    // A temporary key from quick_log: find the entry's real key (waits up to about 10 s).
+    const p = await getPendingKey(c.kv, c.memberId, key);
+    if (p && !p.real) {
+      p.real = (await waitForKey(m, p)) ?? undefined;
+      if (p.real) await setPendingKey(c.kv, c.memberId, key, p); // later calls with the same temporary key skip the wait
+    }
+    return p?.real || key;
+  });
+  return m;
 }
 const thisYear = () => Number(todayBrisbane().slice(0, 4));
 
@@ -91,6 +101,15 @@ export const TOOLS: Tool[] = [
     name: "get_rules", description: "The CPD rules for this user. Only if they aren't already in your instructions (they normally are).",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
     run: async (_a, c) => { const t = await liveRules(c.kv); return { version: t.version, rules: rulesFor(await getProfile(c.kv, c.memberId), t) }; },
+  },
+  {
+    name: "email_search_hints", description: "Where CPD turns up in email (senders, search terms) and what to skip. Call before searching the user's mail for unlogged CPD.",
+    inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
+    run: async (_a, c) => {
+      const aviation = isAviation(await getProfile(c.kv, c.memberId));
+      const { search_senders_aviation, ...h } = EMAIL_HINTS;
+      return { ...h, search_senders: [...h.search_senders, ...(aviation ? search_senders_aviation : [])] };
+    },
   },
   {
     name: "version", description: "Helper version, latest release, update steps if one is waiting, and whether RACGP sign-in works.",
@@ -159,13 +178,20 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "check_draft", description: "Checks a draft entry against the rules and looks for duplicates. Never saves. Run before showing a draft.",
-    inputSchema: obj(draftProps, ["title", "date"]), annotations: RO,
+    name: "check_draft", description: "Checks a draft entry against the rules and looks for duplicates. Never saves. Run before showing a draft. Give key to check an edit of that entry.",
+    inputSchema: obj({ ...draftProps, key: { type: "string", description: "When rechecking an edit: the entry's key (left out of the duplicate check)" } }, ["title", "date"]), annotations: RO,
     run: async (a, c) => {
       const d = draftFrom(a);
+      let cur: Awaited<ReturnType<MyCpd["get"]>> = null;
+      if (a.key) {
+        cur = await (await api(c)).get(String(a.key));
+        if (!cur) throw new Error("No Quick Log entry with that key.");
+      }
       let existing: Activity[] = [];
       try { existing = await (await api(c)).list(Number(d.date.slice(0, 4)) || thisYear()); } catch { /* checked without duplicates */ }
-      return { ...checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing }), title_as_saved: normaliseTitle(d.title) };
+      if (cur) existing = existing.filter((x) => x.key !== cur!.key && x.key !== a.key);
+      const check = checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing, keepDate: !!cur && d.date === cur.date });
+      return { ...check, title_as_saved: normaliseTitle(d.title), ...(cur ? { checked_as: "edit", key: cur.key } : {}) };
     },
   },
   {
@@ -190,8 +216,12 @@ export const TOOLS: Tool[] = [
       const attachments = files ? await m.upload(files.files) : [];
       const res = await m.save({ ...d, ea_hours: d.ea_hours!, rp_hours: d.rp_hours!, mo_hours: d.mo_hours!, program_levels: d.program_levels!, notes: d.notes! }, null, attachments);
       if (files) await files.clear();
-      const key = await realKey(m, d.date, res.title || d.title, existing.map((x) => x.key));
-      return { saved: true, key: key ?? undefined, ...(key ? {} : { key_note: "Couldn't find the new entry's key yet; call list_activities before attaching anything." }), title: res.title, date: d.date, hours: check.total_hours, evidence: files?.files.map((f) => f.name) ?? [], warnings: check.warnings, note: "Shows in the CPD statement within about 5 minutes." };
+      const pending: PendingKey = { date: d.date, title: res.title || d.title, before: existing.map((x) => x.key) };
+      const real = await waitForKey(m, pending);
+      const temporary = !real && isProvisionalKey(res.key);
+      if (temporary) await setPendingKey(c.kv, c.memberId, res.key!, pending);
+      const key = real ?? res.key ?? undefined;
+      return { saved: true, key, ...(temporary ? { key_note: TEMP_KEY_NOTE } : key ? {} : { key_note: "Couldn't find the new entry's key yet; call list_activities before attaching anything." }), title: res.title, date: d.date, hours: check.total_hours, evidence: files?.files.map((f) => f.name) ?? [], warnings: check.warnings, note: "Shows in the CPD statement within about 5 minutes." };
     },
   },
   {
@@ -559,13 +589,16 @@ async function liveRules(kv: KVNamespace) {
 }
 
 // saveQuickLogActivity answers with a temporary key ("...#self_recorded").
-// The real key shows in the activity list a moment later: find the new entry there.
-async function realKey(m: MyCpd, date: string, title: string, before: string[]): Promise<string | null> {
-  const old = new Set(before);
+// The real key shows in the activity list a moment later: find the new entry
+// there, trying for about 10 s. The temporary key itself never counts (see keys.ts).
+const TEMP_KEY_NOTE = "Temporary key: myCPD hasn't shown the real one yet. The other tools accept it and look the real key up; if one says it can't, call list_activities.";
+export let KEY_WAIT_MS = 2000;
+export const setKeyWaitMs = (ms: number) => { KEY_WAIT_MS = ms; }; // tests
+async function waitForKey(m: MyCpd, p: PendingKey): Promise<string | null> {
   for (let i = 0; i < 6; i++) {
-    const hit = (await m.list(Number(date.slice(0, 4)))).find((x) => !old.has(x.key) && x.date === date && x.title === title);
-    if (hit) return hit.key;
-    await sleep(2000);
+    const hit = findNewKey(await m.list(Number(p.date.slice(0, 4))), p);
+    if (hit) return hit;
+    if (i < 5) await sleep(KEY_WAIT_MS);
   }
   return null;
 }

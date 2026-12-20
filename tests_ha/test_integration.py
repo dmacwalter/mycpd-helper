@@ -190,7 +190,7 @@ async def test_descriptions_and_translations(hass, entry):
     from homeassistant.helpers.service import async_get_all_descriptions
     from homeassistant.helpers.translation import async_get_translations
     desc = (await async_get_all_descriptions(hass))[DOMAIN]
-    assert len(desc) == 25 and desc["quick_log"]["fields"]["title"]["required"]
+    assert len(desc) == 26 and desc["quick_log"]["fields"]["title"]["required"]
     tr = await async_get_translations(hass, "en", "config", [DOMAIN])
     assert any("Sign in to RACGP" in v for v in tr.values())
 

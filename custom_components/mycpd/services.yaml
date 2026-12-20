@@ -98,7 +98,7 @@ get_activity:
     config_entry_id: *id001
 check_draft:
   name: Check draft
-  description: Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft.
+  description: Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft. Give key to recheck an edit of that entry.
   fields:
     title: &id006
       name: Title
@@ -148,6 +148,16 @@ check_draft:
       selector: &id014
         text:
           multiline: true
+    key:
+      name: Activity key
+      description: 'Only when rechecking an edit: the entry''s key. It is left out of the duplicate check.'
+      required: false
+      selector: *id003
+    config_entry_id: *id001
+email_search_hints:
+  name: Email search hints
+  description: Where CPD turns up in email (senders, search terms) and what to skip. Call before searching the user's mail for unlogged CPD.
+  fields:
     config_entry_id: *id001
 quick_log_link:
   name: Quick Log link

@@ -35,7 +35,9 @@ S = {
     "since": x("Since", "Optional: only activities on or after this date (YYYY-MM-DD).", "date"),
     "limit": x("Limit", "Optional: only the newest N. The count still covers every match.", "count")}),
  "get_activity": ("Get activity", "One Quick Log entry in full: notes, PLR ticks and attachment names.", {"key": f("key")}),
- "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft.", DRAFT),
+ "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. Run before showing a draft. Give key to recheck an edit of that entry.",
+    {**DRAFT, "key": f("key", False, description="Only when rechecking an edit: the entry's key. It is left out of the duplicate check.")}),
+ "email_search_hints": ("Email search hints", "Where CPD turns up in email (senders, search terms) and what to skip. Call before searching the user's mail for unlogged CPD.", {}),
  "quick_log_link": ("Quick Log link", "A prefilled myCPD Quick Log link the user can tap to log it themselves.", DRAFT),
  "quick_log": ("Log CPD (Quick Log)", "Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.", {**DRAFT, "paths": f("paths")}),
  "update_activity": ("Update activity", "Changes a Quick Log entry after the user said yes. Fields left out keep their values.", {
