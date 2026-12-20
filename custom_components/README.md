@@ -18,19 +18,23 @@ Buttons (they open your own Home Assistant; the first time, it asks for its addr
 2. Find **myCPD helper (RACGP)** in the Marketplace, download it, and restart Home Assistant.
 3. Tap the second button, or go to **Settings, Devices & services, Add integration, myCPD helper**. Sign in with your RACGP username and password, then pick your role (MO, AVMO, SAVMO or RAVMO).
    - The helper tries to sign in once. If RACGP says no, it tells you and never retries, so your account can't be locked.
-   - Change the role later under the integration's **Configure**.
+   - It also asks who you submit year-end CPD to: the RAAF Institute of Aviation Medicine (IAM; on by default for AVMO, RAVMO and SAVMO) and your employer (Serco AHS has official forms; Bupa and Defence not yet), plus your ACAsM standing.
+   - Change these later under the integration's **Configure**.
 4. In your AI app, say: "Use the mycpd actions in Home Assistant. Start by reading mycpd.get_rules." Then talk as usual: "Log 1 hour of EA for today's hypoxia lecture", "How's my CPD going?".
 5. Before you log or change anything for the first time, say "Back up this year's CPD" (`mycpd.backup_all`) and download the ZIP from **Media, My media, mycpd**.
 
 ## How it works
 
 - Every action is in the `mycpd` domain (`mycpd.progress`, `mycpd.check_draft`, `mycpd.quick_log` and so on) and hands its answer back when called with `return_response`. ha-mcp's call-service tool does that.
-- **Evidence**: small files from the chat go through `mycpd.attach_file`. For bigger ones (certificates, photos), upload them in Home Assistant (**Media, My media, Upload**), then ask Claude to attach them; it passes the file name to `mycpd.attach_files`. Only files in Media or the config folder's `mycpd/evidence` folder can be attached. Once a file is safely in myCPD it's deleted from Home Assistant.
-- **Statements, logbooks and backups** are saved in **Media, My media, mycpd**. Download them from there.
+- **Evidence from a chat**: Claude asks for a one-use upload link (`mycpd.evidence_upload_link`, 15 minutes, for one file and one entry). Its code sandbox sends the file straight to Home Assistant, or Claude gives you the link to open on your phone and pick the file. Then `mycpd.attach_uploads` checks it and puts it in myCPD. This needs Home Assistant's external address (Nabu Casa or your own domain, under **Settings, System, Network**). If Claude's sandbox can't reach that address, allow it in Claude's settings or use the phone page. Tiny files can still go as base64 (`mycpd.attach_file`), and files you put in **Media** yourself through `mycpd.attach_files`. Evidence is deleted from Home Assistant once it's in myCPD.
+- **Statements, forms and backups** are saved in **Media, My media, mycpd**, and each comes with a download link that works for an hour, so Claude can fetch the file to show or check it.
+- **Year-end forms** (`mycpd.year_end_forms`): the official IAM coversheet and log and/or the official Serco AHS coversheet (AHS_CG_215) and log (AHS_CG_209), each made separately, from the forms in your profile. The helper's own layout is made only if you ask. Put the blank official forms in **Media, My media, mycpd, templates** (your copy wins); otherwise the maintainer's copy is used where available. A form the helper doesn't recognise (changed fields or a different form code) is refused rather than guessed at. For the Serco coversheet, a signature image saved as `mycpd/private/signature.png` in the config folder is used only when you say so. Filled forms are marked OFFICIAL: Sensitive and stay in your Home Assistant.
+- **Requirements**: built-in minimums for IAM, Serco, RACGP and ACAsM by year, each shown with its source. If you get new requirements, give them to Claude (`mycpd.set_requirements`): what you upload wins over your own overrides, which win over the defaults.
+- **`sensor.mycpd_progress`** checks the year's progress every morning (states `complete`, `N outstanding` or `error`), and in November reminds you once to check you have the current year-end forms.
 
 ## Privacy
 
 - Your RACGP username and password stay in this Home Assistant and are only sent to RACGP.
 - Your CPD data goes only between Home Assistant and RACGP.
 - To get the myCPD query texts, the helper shows its RACGP access token to the maintainer's store, which checks it's a genuine RACGP sign-in and reads nothing else from it.
-- Your role is the only thing saved about you. Names and service numbers for year-end logbooks are used for that one document and not kept.
+- Your profile (role, who you submit to, ACAsM standing, and an employer address if you give one) is saved. Names and service numbers for year-end forms are printed on that document only and not kept. Upload and download links use their own random one-time tokens, never your Home Assistant login, and expire within an hour.

@@ -110,7 +110,7 @@ async def test_temporary_key_works_in_every_action_once_the_real_one_shows(hass,
     c = await call(hass, "check_draft", key=TEMP, title="Prescribing governance webinar", date=D, ea_hours=1, notes="Reworded again.")
     assert c["checked_as"] == "edit" and not any("duplicate" in w for w in c["warnings"])
     a = await call(hass, "attach_text_document", key=TEMP, title="Reflection", text="Short reflection.")
-    assert a["attached"] and a["attachments_now"] == ["Reflection.pdf"]
+    assert a["attached"] and a["attachments_now"] == ["Reflection - Prescribing governance webinar.pdf"]
     d = await call(hass, "delete_activity", key=TEMP, title="Prescribing governance webinar")
     assert d["deleted"] and REAL not in SERVER.rows
 

@@ -1,7 +1,7 @@
 """Constants for the myCPD helper."""
 
 DOMAIN = "mycpd"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 OKTA = "https://okta.racgp.org.au"
 ISSUER = OKTA + "/oauth2/default"
@@ -19,6 +19,16 @@ CONF_ROLE = "role"
 ROLES = ["MO", "AVMO", "SAVMO", "RAVMO"]
 CONF_ACASM = "acasm"
 ACASM = ["none", "registrar", "associate", "fellow"]
+# Submitter profile: which official year-end sets this user makes.
+CONF_IAM = "iam"                    # submits to the RAAF Institute of Aviation Medicine (default: any aviation role)
+CONF_EMPLOYER = "employer_submission"
+EMPLOYERS = ["none", "serco_ahs", "bupa", "defence"]  # only serco_ahs has official forms so far
+CONF_SUBMIT_EMAIL = "submission_email"  # where the employer set goes, if the user knows it
+CONF_PROGRESS_SENSOR = "progress_sensor"
+
+UPLOAD_TTL = 15 * 60        # evidence upload links
+DOWNLOAD_TTL = 60 * 60      # links to generated files
+RETURN_CONTENT_MAX = 2 * 1024 * 1024
 
 NOTES_MAX = 1000
 MAX_ATTACHMENTS = 5

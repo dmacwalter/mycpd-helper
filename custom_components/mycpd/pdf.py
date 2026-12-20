@@ -45,7 +45,7 @@ def wrap(text: str, size: float, maxw: float) -> list[str]:
     return out
 
 
-def _assemble(pages: list[list[str]], footer: str = "") -> bytes:
+def _assemble(pages: list[list[str]], footer: str = "", size: tuple[float, float] = (W, H)) -> bytes:
     objs: list[str] = []
 
     def add(s: str) -> int:
@@ -61,7 +61,7 @@ def _assemble(pages: list[list[str]], footer: str = "") -> bytes:
         foot = [f"BT /F1 8 Tf 42 30 Td ({esc(ascii_(footer))}) Tj ET", f"BT /F1 8 Tf {W - 92:.2f} 30 Td (Page {i + 1} of {n}) Tj ET"] if footer else []
         body = "\n".join(ops + foot)
         content = add(f"<< /Length {len(body)} >>\nstream\n{body}\nendstream")
-        kids.append(add(f"<< /Type /Page /Parent {pages_obj} 0 R /MediaBox [0 0 {W} {H}] /Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R >> >> /Contents {content} 0 R >>"))
+        kids.append(add(f"<< /Type /Page /Parent {pages_obj} 0 R /MediaBox [0 0 {size[0]} {size[1]}] /Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R >> >> /Contents {content} 0 R >>"))
     objs[catalog - 1] = f"<< /Type /Catalog /Pages {pages_obj} 0 R >>"
     objs[pages_obj - 1] = f"<< /Type /Pages /Kids [{' '.join(f'{k} 0 R' for k in kids)}] /Count {len(kids)} >>"
     pdf = "%PDF-1.4\n"
@@ -73,6 +73,11 @@ def _assemble(pages: list[list[str]], footer: str = "") -> bytes:
     pdf += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n" + "".join(f"{o:010d} 00000 n \n" for o in offsets)
     pdf += f"trailer\n<< /Size {len(objs) + 1} /Root {catalog} 0 R >>\nstartxref\n{xref}\n%%EOF\n"
     return pdf.encode("latin-1")
+
+
+def overlay_pdf(items: list[tuple[float, float, str, float, bool]], size: tuple[float, float] = (W, H)) -> bytes:
+    """One page of text placed at exact points (x, y, text, font size, bold), for stamping onto a form."""
+    return _assemble([[f"BT /F{2 if b else 1} {s} Tf {x:.2f} {y:.2f} Td ({esc(ascii_(t))}) Tj ET" for x, y, t, s, b in items]], size=size)
 
 
 def text_pdf(title: str, body: str) -> bytes:

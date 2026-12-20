@@ -1,0 +1,235 @@
+"""Short-lived links served by Home Assistant itself, each behind its own
+random token (never the user's Home Assistant token):
+
+- /api/mycpd/upload/<token>: evidence for one myCPD entry. Claude's sandbox
+  can PUT the file there (curl -T), or the user opens it on a phone and picks
+  the file. One file, one use, 15 minutes. mycpd.attach_uploads then checks
+  it, puts it in myCPD and deletes it here.
+- /api/mycpd/file/<token>/<name>: a generated form, statement or backup, for
+  an hour, so Claude can fetch it to show or check it.
+
+Only the entry key and file name are logged, never file content."""
+from __future__ import annotations
+
+import hashlib
+import html
+import logging
+import re
+import secrets
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from aiohttp import web
+from homeassistant.components.http import HomeAssistantView
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.network import NoURLAvailableError, get_url
+
+from .const import DOMAIN, DOWNLOAD_TTL, FOLDER, MAX_BYTES, UPLOAD_TTL
+
+_LOG = logging.getLogger(__name__)
+TYPES = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "heic": "image/heic",
+         "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
+MAGIC = {"pdf": [b"%PDF-"], "jpg": [b"\xff\xd8\xff"], "jpeg": [b"\xff\xd8\xff"], "png": [b"\x89PNG"], "docx": [b"PK\x03\x04"], "heic": [b"ftyp"]}
+STALE = 3600  # half-finished uploads are cleared after an hour
+
+
+@dataclass
+class Upload:
+    token: str
+    entry_id: str
+    key: str
+    title: str
+    filename: str
+    expected_size: int | None
+    expires: float
+    path: Path
+    chunks: dict[int, bytes] = field(default_factory=dict)
+    received: bool = False
+    sha256: str | None = None
+
+
+@dataclass
+class Download:
+    path: Path
+    name: str
+    expires: float
+
+
+class Links:
+    def __init__(self, hass: HomeAssistant):
+        self.hass = hass
+        self.uploads: dict[str, Upload] = {}
+        self.downloads: dict[str, Download] = {}
+        self.folder = Path(hass.config.path(FOLDER, "uploads"))
+
+    def base_url(self) -> tuple[str | None, str | None]:
+        try:
+            return get_url(self.hass, allow_internal=False, prefer_external=True), None
+        except NoURLAvailableError:
+            try:
+                return get_url(self.hass), "Home Assistant has no external address set (Settings, System, Network), so this link only works on the home network."
+            except NoURLAvailableError:
+                return None, "Home Assistant has no address set (Settings, System, Network), so no link can be made."
+
+    def new_upload(self, entry_id: str, key: str, title: str, filename: str, size: int | None) -> Upload:
+        self.cleanup()
+        token = secrets.token_urlsafe(24)
+        ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+        u = Upload(token, entry_id, key, title, filename, size, time.time() + UPLOAD_TTL, self.folder / f"{token}.{ext}")
+        self.uploads[token] = u
+        _LOG.info("Upload link made for %s (%s)", key, filename)
+        return u
+
+    def new_download(self, path: Path) -> str:
+        self.cleanup()
+        token = secrets.token_urlsafe(24)
+        self.downloads[token] = Download(path, path.name, time.time() + DOWNLOAD_TTL)
+        return token
+
+    def cleanup(self) -> None:
+        now = time.time()
+        for t, u in list(self.uploads.items()):
+            if (not u.received and now > u.expires) or now > u.expires + STALE:
+                self.uploads.pop(t)
+                self._rm(u.path)
+        for t, d in list(self.downloads.items()):
+            if now > d.expires:
+                self.downloads.pop(t)
+
+    @staticmethod
+    def _rm(p: Path) -> None:
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
+    def drop(self, token: str) -> None:
+        u = self.uploads.pop(token, None)
+        if u:
+            self._rm(u.path)
+
+    async def store(self, u: Upload, data: bytes) -> None:
+        def write() -> None:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            u.path.write_bytes(data)
+        await self.hass.async_add_executor_job(write)
+        u.received, u.sha256 = True, hashlib.sha256(data).hexdigest()
+        _LOG.info("Upload received for %s (%s, %d bytes)", u.key, u.filename, len(data))
+
+
+def check_file(filename: str, data: bytes) -> str | None:
+    """Why this file can't go to myCPD, or None."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in TYPES:
+        return f"{filename}: only PDF, JPEG, PNG, HEIC and Word (.docx) files can be attached."
+    if len(data) > MAX_BYTES:
+        return f"{filename} is {len(data) / 1048576:.1f} MB; myCPD takes at most 15 MB per file."
+    if not data:
+        return f"{filename} is empty."
+    if ext == "heic":
+        return None if b"ftyp" in data[:16] else f"{filename} doesn't look like a HEIC image."
+    if not any(data.startswith(m) for m in MAGIC[ext]):
+        return f"{filename} doesn't look like a real .{ext} file."
+    return None
+
+
+def links(hass: HomeAssistant) -> Links:
+    d = hass.data.setdefault(DOMAIN, {})
+    if "links" not in d:
+        d["links"] = Links(hass)
+    return d["links"]
+
+
+PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload CPD evidence</title><style>body{{font:16px system-ui,sans-serif;margin:2em auto;max-width:32em;padding:0 1em}}button{{font-size:1.1em;padding:.6em 1.4em}}
+.t{{background:#f2f2f2;padding:.8em;border-radius:6px}}</style></head><body><h1>Upload CPD evidence</h1>{body}</body></html>"""
+
+
+class UploadView(HomeAssistantView):
+    url = "/api/mycpd/upload/{token}"
+    name = "api:mycpd:upload"
+    requires_auth = False
+
+    def _get(self, request: web.Request, token: str) -> Upload | None:
+        lk = links(request.app["hass"])
+        lk.cleanup()
+        u = lk.uploads.get(token)
+        return u if u and not u.received and time.time() <= u.expires else None
+
+    async def get(self, request: web.Request, token: str) -> web.Response:
+        u = self._get(request, token)
+        if not u:
+            return web.Response(text=PAGE.format(body="<p>This link has expired or was already used. Ask Claude for a new one.</p>"), content_type="text/html", status=410)
+        body = (f'<p>For the myCPD entry:</p><p class="t">{html.escape(u.title)}</p><p>File: <b>{html.escape(u.filename)}</b></p>'
+                f'<form method="post" enctype="multipart/form-data"><p><input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.heic,.docx"></p>'
+                '<p><button type="submit">Upload</button></p></form><p>The file goes to your Home Assistant, then to myCPD once Claude attaches it. It is deleted from Home Assistant after that.</p>')
+        return web.Response(text=PAGE.format(body=body), content_type="text/html")
+
+    async def _done(self, request: web.Request, u: Upload, data: bytes, page: bool) -> web.Response:
+        problem = check_file(u.filename, data)
+        if u.expected_size and len(data) != u.expected_size and not page:
+            problem = problem or f"Got {len(data)} bytes but {u.expected_size} were expected."
+        if problem:
+            return (web.Response(text=PAGE.format(body=f"<p>{html.escape(problem)}</p>"), content_type="text/html", status=400) if page
+                    else web.json_response({"ok": False, "error": problem}, status=400))
+        await links(request.app["hass"]).store(u, data)
+        if page:
+            return web.Response(text=PAGE.format(body="<p>Uploaded. Go back to Claude and say it's done.</p>"), content_type="text/html")
+        return web.json_response({"ok": True, "bytes": len(data), "sha256": u.sha256})
+
+    async def put(self, request: web.Request, token: str) -> web.Response:
+        u = self._get(request, token)
+        if not u:
+            return web.json_response({"ok": False, "error": "expired or already used"}, status=410)
+        buf = bytearray()
+        async for chunk in request.content.iter_chunked(65536):
+            buf += chunk
+            if len(buf) > MAX_BYTES:
+                return web.json_response({"ok": False, "error": "Over 15 MB; myCPD takes at most 15 MB per file."}, status=413)
+        return await self._done(request, u, bytes(buf), False)
+
+    async def post(self, request: web.Request, token: str) -> web.Response:
+        u = self._get(request, token)
+        if not u:
+            return web.Response(text=PAGE.format(body="<p>This link has expired or was already used.</p>"), content_type="text/html", status=410)
+        reader = await request.multipart()
+        part = await reader.next()
+        while part is not None and part.name != "file":
+            part = await reader.next()
+        if part is None:
+            return web.Response(text=PAGE.format(body="<p>No file was chosen.</p>"), content_type="text/html", status=400)
+        picked = part.filename or u.filename
+        data = await part.read(decode=False)
+        ext = picked.rsplit(".", 1)[-1].lower() if "." in picked else ""
+        if ext and ext != u.filename.rsplit(".", 1)[-1].lower():  # they picked a different kind of file: keep its real type
+            u.filename = f"{u.filename.rsplit('.', 1)[0]}.{ext}"
+            u.path = u.path.with_suffix(f".{ext}")
+        return await self._done(request, u, bytes(data), True)
+
+
+class FileView(HomeAssistantView):
+    url = "/api/mycpd/file/{token}/{name}"
+    name = "api:mycpd:file"
+    requires_auth = False
+
+    async def get(self, request: web.Request, token: str, name: str) -> web.StreamResponse:
+        lk = links(request.app["hass"])
+        lk.cleanup()
+        d = lk.downloads.get(token)
+        if not d or not d.path.is_file():
+            return web.Response(text="This link has expired. Ask Claude for a new one.", status=410)
+        ext = d.name.rsplit(".", 1)[-1].lower()
+        mime = {"zip": "application/zip", **TYPES}.get(ext, "application/octet-stream")
+        return web.FileResponse(d.path, headers={"Content-Type": mime, "Content-Disposition": f'attachment; filename="{_safe(d.name)}"',
+                                                 "Cache-Control": "no-store"})
+
+
+def _safe(name: str) -> str:
+    return re.sub(r"[^\w .()-]", "_", name)
+
+
+def register(hass: HomeAssistant) -> None:
+    if getattr(hass, "http", None) is not None:
+        hass.http.register_view(UploadView())
+        hass.http.register_view(FileView())

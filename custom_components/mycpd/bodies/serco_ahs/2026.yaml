@@ -1,0 +1,18 @@
+# Serco Australian Health Services (AHS) AVMO CPD, IAM pathway, 2026 CPD year.
+body: serco_ahs
+year: 2026
+name: Serco AHS (ADF Health Services Contract)
+source: AVMO CPD_DIR_v1.0_AHSC_CG_108 (Serco directive, effective 23/09/2026)
+period: 1 January to 31 December
+minimums:
+  AVMO: {total: 15, EA: 5, RP: 2, MO: 2, RP_MO: 7}
+  RAVMO: {total: 15, EA: 5, RP: 2, MO: 2, RP_MO: 7}
+  SAVMO: {total: 15, EA: 5, RP: 2, MO: 2, RP_MO: 7}
+pool: aviation
+include_pdp: true       # Duncan's choice: the PDP goes on the Serco/Bupa forms
+due: "01-31"
+submit_to: "MyCred: the CPD - AVMO milestone item"
+submit_note: Submit the coversheet and log via MyCred. Evidence only if selected for the Bupa audit (March/April). Serco staff on the IAM pathway don't also send to IAM unless also employed by Defence.
+categories:
+  MO: Bupa audits against the IAM categories, so the same MO test applies.
+forms: [ahs_coversheet, ahs_log]

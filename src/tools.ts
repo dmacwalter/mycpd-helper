@@ -411,7 +411,8 @@ export const TOOLS: Tool[] = [
       const profile = await getProfile(c.kv, c.memberId);
       const tags = new Set(await getTags(c.kv, c.memberId));
       const acts = await (await api(c)).list(y);
-      const isAvmo = (x: Activity) => (hasAvmoPrefix(x.title ?? "") || tags.has(x.key)) && (x.kind !== "PDP" || !!a.include_pdp);
+      // The PDP is never titled "AVMO: ", so it is counted only when asked for (it used to be dropped either way).
+      const isAvmo = (x: Activity) => (x.kind === "PDP" ? !!a.include_pdp : hasAvmoPrefix(x.title ?? "") || tags.has(x.key));
       const totals = summarise(acts, isAvmo);
       const min = iamMinimums(profile?.role ?? "AVMO");
       const gaps = [
@@ -430,7 +431,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "avmo_logbook", avmo: true,
-    description: "Year-end AVMO coversheet, declaration and log PDF (link 1 h) from AVMO entries (PDP only if include_pdp). layout iam = Defence IAM (family name, given names, PMKeyS, rank, unit); ahs = Serco or Bupa (name). Ask these only now; they aren't saved. descriptions by key add text after each title. Signature left blank; date only if signed_on.",
+    description: "Year-end AVMO coversheet, declaration and log PDF (link 1 h) from AVMO entries (PDP included for ahs, left out for iam, unless include_pdp says otherwise). layout iam = Defence IAM (family name, given names, PMKeyS, rank, unit); ahs = Serco or Bupa (name). Ask these only now; they aren't saved. descriptions by key add text after each title. Signature left blank; date only if signed_on.",
     inputSchema: obj({
       year, layout: { type: "string", enum: ["iam", "ahs"] },
       family_name: { type: "string" }, given_names: { type: "string" }, pmkeys: { type: "string" }, rank: { type: "string" }, unit: { type: "string" },
@@ -445,7 +446,9 @@ export const TOOLS: Tool[] = [
       const role = profile?.role ?? "AVMO";
       const tags = new Set(await getTags(c.kv, c.memberId));
       const acts = await (await api(c)).list(y);
-      const pick = acts.filter((x) => (hasAvmoPrefix(x.title ?? "") || tags.has(x.key)) && (x.kind !== "PDP" || !!a.include_pdp));
+      // Serco and Bupa (ahs) take the PDP by default; IAM's pool is aviation entries only.
+      const withPdp = a.include_pdp ?? a.layout === "ahs";
+      const pick = acts.filter((x) => (x.kind === "PDP" ? !!withPdp : hasAvmoPrefix(x.title ?? "") || tags.has(x.key)));
       const rows: LogRow[] = pick.slice().sort((p, q) => p.date.localeCompare(q.date)).map((x) => ({
         date: x.date, title: withoutAvmoPrefix(x.title ?? ""), description: a.descriptions?.[x.key],
         EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0,
@@ -459,7 +462,7 @@ export const TOOLS: Tool[] = [
       const file = `AVMO CPD ${y} ${a.layout === "iam" ? "IAM" : "Serco-Bupa"} coversheet and log.pdf`;
       const id = await putDownload(c.kv, file, "application/pdf", data);
       return {
-        year: y, layout: a.layout, entries: rows.length, totals: t, minimums: min, meets_minimums: short.length === 0, short_of: short,
+        year: y, layout: a.layout, entries: rows.length, pdp_included: !!withPdp && pick.some((x) => x.kind === "PDP"), totals: t, minimums: min, meets_minimums: short.length === 0, short_of: short,
         link: `${c.origin}/files/${id}/${encodeURIComponent(file)}`, expires: "in 1 hour",
         note: "Personal details were used for this document only and not saved. The user signs and dates it. Never attach evidence to the submission.",
       };

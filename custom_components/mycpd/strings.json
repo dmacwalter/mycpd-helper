@@ -10,11 +10,14 @@
         }
       },
       "role": {
-        "title": "Your role",
-        "description": "Which CPD rules apply. Your name and employer aren't asked now; year-end logbooks ask for them then and don't keep them.",
+        "title": "Your role and submissions",
+        "description": "Which CPD rules apply and which official year-end forms you need. Your name isn't asked now; year-end forms ask for it then and don't keep it.",
         "data": {
           "role": "Role",
-          "acasm": "ACAsM standing"
+          "acasm": "ACAsM standing",
+          "iam": "Submit to the RAAF Institute of Aviation Medicine (IAM)",
+          "employer_submission": "Employer submission",
+          "submission_email": "Employer's submission address (optional)"
         }
       },
       "reauth_confirm": {
@@ -36,11 +39,14 @@
   "options": {
     "step": {
       "init": {
-        "title": "Your role",
-        "description": "Which CPD rules apply.",
+        "title": "Your role and submissions",
+        "description": "Which CPD rules apply and which official year-end forms you need.",
         "data": {
           "role": "Role",
-          "acasm": "ACAsM standing"
+          "acasm": "ACAsM standing",
+          "iam": "Submit to the RAAF Institute of Aviation Medicine (IAM)",
+          "employer_submission": "Employer submission",
+          "submission_email": "Employer's submission address (optional)"
         }
       }
     }
@@ -57,8 +63,8 @@
       }
     },
     "set_role": {
-      "name": "Set role",
-      "description": "Saves the role (MO, AVMO, SAVMO, RAVMO) and/or ACAsM standing (none, registrar, associate, fellow). Ask ACAsM only of RAVMOs in training and SAVMOs. Returns only newly added rules.",
+      "name": "Set profile",
+      "description": "Saves the submitter profile: role (MO, AVMO, SAVMO, RAVMO), whether they submit to IAM, their employer submission, ACAsM standing and the employer's submission address. Returns the year-end sets it gives and only newly added rules.",
       "fields": {
         "role": {
           "name": "Role",
@@ -67,6 +73,68 @@
         "acasm": {
           "name": "ACAsM standing",
           "description": "Australasian College of Aerospace Medicine: none, registrar (training or applying), associate or fellow."
+        },
+        "iam": {
+          "name": "Submits to IAM",
+          "description": "Default: yes for AVMO, RAVMO and SAVMO, including contractors."
+        },
+        "employer_submission": {
+          "name": "Employer submission",
+          "description": "serco_ahs has official forms; bupa and defence not yet."
+        },
+        "submission_email": {
+          "name": "Employer submission address",
+          "description": "Where the employer set goes, if known."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "set_requirements": {
+      "name": "Set requirements",
+      "description": "The user's own requirements for a body and year. kind uploaded (from a document the user supplied; wins over everything) or override (their own choice; wins over the defaults). Give source.",
+      "fields": {
+        "body": {
+          "name": "Body",
+          "description": "iam, serco_ahs, racgp or acasm."
+        },
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "uploaded (default) or override."
+        },
+        "source": {
+          "name": "Source",
+          "description": "The document and date the values come from."
+        },
+        "minimums": {
+          "name": "Minimums",
+          "description": "Hours: total, EA, RP, MO, RP_MO."
+        },
+        "include_pdp": {
+          "name": "Include PDP",
+          "description": "Whether this body counts the PDP."
+        },
+        "due": {
+          "name": "Due",
+          "description": "MM-DD of the following year."
+        },
+        "submit_to": {
+          "name": "Submit to",
+          "description": "Address or portal."
+        },
+        "submit_note": {
+          "name": "Submit note",
+          "description": "How to submit."
+        },
+        "clear": {
+          "name": "Clear",
+          "description": "Remove this kind for that body and year."
         },
         "config_entry_id": {
           "name": "Account",
@@ -384,7 +452,7 @@
     },
     "attach_text_document": {
       "name": "Attach text as PDF",
-      "description": "Turns approved text (such as a reflection) into a PDF and attaches it.",
+      "description": "Turns approved text (such as a reflection) into a PDF and attaches it. A reflection is named 'Reflection - <entry title>.pdf' and its word count kept.",
       "fields": {
         "key": {
           "name": "Activity key",
@@ -392,11 +460,59 @@
         },
         "title": {
           "name": "Title",
-          "description": "Heading and file name."
+          "description": "Heading (and file name for other documents)."
         },
         "text": {
           "name": "Text",
           "description": "The approved text."
+        },
+        "document_type": {
+          "name": "Document type",
+          "description": "reflection or other; default from the title."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "evidence_upload_link": {
+      "name": "Evidence upload link",
+      "description": "A one-use 15-minute link for one file to one entry: Claude's sandbox PUTs the file (curl -T), or the user opens the page on a phone and picks the file. Then call attach_uploads.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "filename": {
+          "name": "File name",
+          "description": "With extension, e.g. certificate.pdf."
+        },
+        "size": {
+          "name": "Size",
+          "description": "Bytes, if known."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "attach_uploads": {
+      "name": "Attach upload",
+      "description": "Checks the file sent to an evidence upload link (type, size, SHA-256), attaches it to the entry and deletes it from Home Assistant.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "upload_id": {
+          "name": "Upload ID",
+          "description": "From evidence_upload_link."
+        },
+        "sha256": {
+          "name": "SHA-256",
+          "description": "What the sandbox sent, if known."
         },
         "config_entry_id": {
           "name": "Account",
@@ -438,11 +554,15 @@
     },
     "statement": {
       "name": "CPD statement",
-      "description": "Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder).",
+      "description": "Saves the RACGP CPD statement PDF for a year in Home Assistant Media (mycpd folder), with a 1-hour download link.",
       "fields": {
         "year": {
           "name": "Year",
           "description": "CPD year; default this year."
+        },
+        "return_content": {
+          "name": "Return content",
+          "description": "Also return the file itself (base64, up to 2 MB)."
         },
         "config_entry_id": {
           "name": "Account",
@@ -462,6 +582,10 @@
           "name": "Statements",
           "description": "Include statement PDFs (default yes)."
         },
+        "return_content": {
+          "name": "Return content",
+          "description": "Also return the file itself (base64, up to 2 MB)."
+        },
         "config_entry_id": {
           "name": "Account",
           "description": "Only needed if more than one myCPD account is set up."
@@ -470,7 +594,7 @@
     },
     "iam_progress": {
       "name": "IAM AVMO progress",
-      "description": "AVMO CPD totals against the IAM minimums for the user's role. Aviation roles only.",
+      "description": "AVMO CPD totals against the IAM minimums for the user's role, with the source of each minimum, IAM flags per entry and RP entries still without a reflection. Aviation roles only.",
       "fields": {
         "year": {
           "name": "Year",
@@ -478,7 +602,29 @@
         },
         "include_pdp": {
           "name": "Include PDP",
-          "description": "Count the PDP entry."
+          "description": "Count the PDP entry (IAM default: no)."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "iam_flag": {
+      "name": "Confirm or restore an IAM flag",
+      "description": "After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.",
+      "fields": {
+        "key": {
+          "name": "Activity key",
+          "description": "The activity's key, from list_activities."
+        },
+        "flag": {
+          "name": "Flag",
+          "description": "The flag code from iam_progress."
+        },
+        "action": {
+          "name": "Action",
+          "description": "dismiss (default) or restore."
         },
         "config_entry_id": {
           "name": "Account",
@@ -487,52 +633,154 @@
       }
     },
     "avmo_logbook": {
-      "name": "AVMO logbook",
-      "description": "Year-end AVMO coversheet, declaration and log PDF. Ask the details only now; they aren't saved. Aviation roles only.",
+      "name": "AVMO forms (one set)",
+      "description": "One year-end set: iam (official IAM coversheet and log), serco_ahs (official Serco AHS coversheet and log) or generic (the helper's own layout; only when the user asks, or no official template exists). Refuses a template it doesn't recognise. Details are printed only, never saved. Aviation roles only.",
       "fields": {
+        "layout": {
+          "name": "Set",
+          "description": "iam, serco_ahs or generic."
+        },
         "year": {
           "name": "Year",
           "description": "CPD year; default this year."
         },
-        "layout": {
-          "name": "Layout",
-          "description": "iam for Defence (IAM); ahs for Serco or Bupa."
+        "pool": {
+          "name": "Pool (generic)",
+          "description": "Which body's entries the generic layout uses."
+        },
+        "include_pdp": {
+          "name": "Include PDP",
+          "description": "Default from the body's rules: Serco yes, IAM no."
+        },
+        "name": {
+          "name": "Name",
+          "description": "As printed on the Serco forms; printed only."
         },
         "family_name": {
           "name": "Family name",
-          "description": "For this document only; not saved."
+          "description": "Printed only."
         },
         "given_names": {
           "name": "Given names",
-          "description": "For this document only; not saved."
+          "description": "Printed only."
         },
-        "pmkeys": {
-          "name": "PMKeyS",
-          "description": "For this document only; not saved."
-        },
-        "rank": {
+        "title": {
           "name": "Rank or title",
-          "description": "For this document only; not saved."
+          "description": "Printed only."
+        },
+        "role": {
+          "name": "Role printed",
+          "description": "AVMO, RAVMO or SAVMO; default the profile's."
+        },
+        "employer": {
+          "name": "Employer",
+          "description": "Printed only, where the form has room."
         },
         "unit": {
           "name": "Unit",
-          "description": "For this document only; not saved."
+          "description": "IAM: usually left for the user."
         },
-        "name": {
-          "name": "Name (AHS layout)",
-          "description": "For this document only; not saved."
+        "pmkeys": {
+          "name": "PMKeyS",
+          "description": "IAM: usually left for the user. Never saved."
+        },
+        "signed_on": {
+          "name": "Signed on",
+          "description": "YYYY-MM-DD, optional."
+        },
+        "use_signature": {
+          "name": "Use signature",
+          "description": "Serco coversheet: insert the user's saved signature image. Only with their consent."
         },
         "descriptions": {
           "name": "Descriptions",
           "description": "Activity key to a short description."
         },
+        "templates": {
+          "name": "Templates",
+          "description": "coversheet and/or log: a path to the user's own blank form."
+        },
+        "return_content": {
+          "name": "Return content",
+          "description": "Also return the file itself (base64, up to 2 MB)."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
+    "year_end_forms": {
+      "name": "Year-end forms",
+      "description": "The official sets the profile points to (IAM and/or Serco), each made separately. Generic only if listed in sets. Aviation roles only.",
+      "fields": {
+        "sets": {
+          "name": "Sets",
+          "description": "Default: from the profile."
+        },
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "pool": {
+          "name": "Pool (generic)",
+          "description": "Which body's entries the generic layout uses."
+        },
         "include_pdp": {
           "name": "Include PDP",
-          "description": "Count the PDP entry."
+          "description": "Default from the body's rules: Serco yes, IAM no."
+        },
+        "name": {
+          "name": "Name",
+          "description": "As printed on the Serco forms; printed only."
+        },
+        "family_name": {
+          "name": "Family name",
+          "description": "Printed only."
+        },
+        "given_names": {
+          "name": "Given names",
+          "description": "Printed only."
+        },
+        "title": {
+          "name": "Rank or title",
+          "description": "Printed only."
+        },
+        "role": {
+          "name": "Role printed",
+          "description": "AVMO, RAVMO or SAVMO; default the profile's."
+        },
+        "employer": {
+          "name": "Employer",
+          "description": "Printed only, where the form has room."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "IAM: usually left for the user."
+        },
+        "pmkeys": {
+          "name": "PMKeyS",
+          "description": "IAM: usually left for the user. Never saved."
         },
         "signed_on": {
           "name": "Signed on",
           "description": "YYYY-MM-DD, optional."
+        },
+        "use_signature": {
+          "name": "Use signature",
+          "description": "Serco coversheet: insert the user's saved signature image. Only with their consent."
+        },
+        "descriptions": {
+          "name": "Descriptions",
+          "description": "Activity key to a short description."
+        },
+        "templates": {
+          "name": "Templates",
+          "description": "coversheet and/or log: a path to the user's own blank form."
+        },
+        "return_content": {
+          "name": "Return content",
+          "description": "Also return the file itself (base64, up to 2 MB)."
         },
         "config_entry_id": {
           "name": "Account",

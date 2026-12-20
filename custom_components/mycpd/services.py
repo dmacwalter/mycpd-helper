@@ -13,7 +13,7 @@ import re
 import zipfile
 from pathlib import Path
 from typing import Any, Awaitable, Callable
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
@@ -24,11 +24,16 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .auth import SignInError
 from .client import StoreError, attachment_names, fields_of, is_provisional_key, today
-from .const import ACASM, CONF_ACASM, CONF_ROLE, DOMAIN, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS, ROLES, VERSION
+from . import bodies, forms
+from .const import (
+    ACASM, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
+    RETURN_CONTENT_MAX, ROLES, VERSION,
+)
 from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
+from .web import check_file, links
 from .rules import (
-    EMAIL_HINTS, OPTIONAL_NOTE, RACGP_MIN, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, iam_minimums, is_aviation, is_optional_requirement,
+    EMAIL_HINTS, OPTIONAL_NOTE, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
@@ -87,6 +92,28 @@ class Ctx:
     def acasm(self) -> str:
         return self.entry.options.get(CONF_ACASM, "none")
 
+    @property
+    def iam(self) -> bool:
+        """Submits to IAM: anyone with an aviation credential unless they said otherwise."""
+        return bool(self.entry.options.get(CONF_IAM, is_aviation(self.role)))
+
+    @property
+    def employer(self) -> str:
+        return self.entry.options.get(CONF_EMPLOYER, "none")
+
+    def profile(self) -> dict:
+        return {"role": self.role, "iam": self.iam, "employer_submission": self.employer, "acasm": self.acasm,
+                **({"submission_email": self.entry.options[CONF_SUBMIT_EMAIL]} if self.entry.options.get(CONF_SUBMIT_EMAIL) else {})}
+
+    async def settings(self) -> dict:
+        return (await self.data.settings.async_load()) or {}
+
+    async def save_settings(self, st: dict) -> None:
+        await self.data.settings.async_save(st)
+
+    async def rules_of(self, body: str, year: int) -> dict:
+        return bodies.resolve(body, year, self.role, self.acasm, (await self.settings()).get("requirements"))
+
     async def tags(self) -> set[str]:
         return set((await self.data.tags.async_load()) or [])
 
@@ -97,7 +124,7 @@ class Ctx:
         media = self.hass.config.media_dirs.get("local")
         return Path(media) / FOLDER if media else Path(self.hass.config.path(FOLDER, "files"))
 
-    async def write_out(self, name: str, data: bytes) -> dict:
+    async def write_out(self, name: str, data: bytes, return_content: bool = False) -> dict:
         folder = self.out_dir()
         path = folder / re.sub(r'[\\/:*?"<>|]', "_", name)
 
@@ -106,7 +133,20 @@ class Ctx:
             path.write_bytes(data)
         await self.hass.async_add_executor_job(write)
         in_media = self.hass.config.media_dirs.get("local") and str(path).startswith(str(self.hass.config.media_dirs["local"]))
-        return {"file": str(path), "find_it": f"Home Assistant: Media, My media, {FOLDER}, {path.name}" if in_media else f"config folder: {FOLDER}/files/{path.name}"}
+        out: dict = {"file": str(path), "find_it": f"Home Assistant: Media, My media, {FOLDER}, {path.name}" if in_media else f"config folder: {FOLDER}/files/{path.name}"}
+        lk = links(self.hass)
+        base, problem = lk.base_url()
+        if base:
+            out["download"] = f"{base}/api/{DOMAIN}/file/{lk.new_download(path)}/{quote(path.name)}"
+            out["download_expires"] = "in 1 hour"
+        if problem:
+            out["download_note"] = problem
+        if return_content:
+            if len(data) <= RETURN_CONTENT_MAX:
+                out["content_base64"] = base64.b64encode(data).decode()
+            else:
+                out["content_note"] = f"{len(data) // 1024} KB is over the {RETURN_CONTENT_MAX // 1048576} MB limit for returning the file itself; use the download link."
+        return out
 
     def evidence_roots(self) -> list[Path]:
         roots = [Path(self.hass.config.path(FOLDER, "evidence"))]
@@ -132,10 +172,12 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | s
                 if "wasn't accepted" in msg or msg.startswith("RACGP said"):
                     c.data.cache[BLOCKED] = msg
                     c.entry.async_start_reauth(call.hass)
+                call.hass.bus.async_fire(f"{DOMAIN}_result", {"state": "error", "stage": call.service, "error": msg[:500]})
                 raise HomeAssistantError(msg) from e
             except StoreError as e:
                 raise HomeAssistantError(str(e)) from e
             except RuntimeError as e:
+                call.hass.bus.async_fire(f"{DOMAIN}_result", {"state": "error", "stage": call.service, "error": str(e)[:500]})
                 raise HomeAssistantError(str(e)) from e
         return res if call.return_response else None
     return handler
@@ -148,11 +190,53 @@ async def get_rules(c: Ctx, call: ServiceCall) -> dict:
 
 
 async def set_role(c: Ctx, call: ServiceCall) -> dict:
+    """The submitter profile: role, IAM, employer submission, ACAsM standing, employer's address."""
     old_role, old_acasm = c.role, c.acasm
     role, acasm = call.data.get("role", old_role), call.data.get("acasm", old_acasm)
-    c.hass.config_entries.async_update_entry(c.entry, options={**c.entry.options, CONF_ROLE: role, CONF_ACASM: acasm})
+    opts = {**c.entry.options, CONF_ROLE: role, CONF_ACASM: acasm}
+    if "iam" in call.data:
+        opts[CONF_IAM] = call.data["iam"]
+    if "employer_submission" in call.data:
+        opts[CONF_EMPLOYER] = call.data["employer_submission"]
+    if "submission_email" in call.data:
+        opts[CONF_SUBMIT_EMAIL] = call.data["submission_email"].strip()
+    c.hass.config_entries.async_update_entry(c.entry, options=opts)
     added = ([RULE_TEXT["avmo"]] if is_aviation(role) and not is_aviation(old_role) else []) + ([RULE_TEXT["acasm"]] if in_acasm(acasm) and not in_acasm(old_acasm) else [])
-    return {"saved": {"role": role, "acasm": acasm}, **({"rules_added": "\n\n".join(added)} if added else {}), "note": "Saved. Follow the rules, plus any added here, from now on."}
+    return {"saved": c.profile(), "year_end_sets": _sets_for(c), **({"rules_added": "\n\n".join(added)} if added else {}),
+            "note": "Saved. Follow the rules, plus any added here, from now on."}
+
+
+def _sets_for(c: Ctx) -> list[str]:
+    """The official year-end sets this profile makes. Generic only when asked."""
+    return (["iam"] if c.iam else []) + (["serco_ahs"] if c.employer == "serco_ahs" else [])
+
+
+async def set_requirements(c: Ctx, call: ServiceCall) -> dict:
+    """The user's own requirements for a body and year: what they uploaded (wins), or their override."""
+    d = call.data
+    body, y, layer = d["body"], int(d["year"]), d.get("kind", "uploaded")
+    st = await c.settings()
+    req = st.setdefault("requirements", {})
+    slot = req.setdefault(f"{body}/{y}", {})
+    if d.get("clear"):
+        slot.pop(layer, None)
+    else:
+        val: dict = {"source": d.get("source") or ""}
+        if d.get("minimums"):
+            mins = {k: float(v) for k, v in d["minimums"].items() if k in ("total", "EA", "RP", "MO", "RP_MO")}
+            if not mins:
+                raise ServiceValidationError("minimums takes total, EA, RP, MO and RP_MO (hours).")
+            val["minimums_all"] = mins
+        for k in bodies.FIELDS:
+            if k in d:
+                val[k] = d[k]
+        if layer == "uploaded" and not val["source"]:
+            raise ServiceValidationError("Say which document these come from (source), e.g. the directive's name and date.")
+        slot[layer] = val
+    if not slot:
+        req.pop(f"{body}/{y}", None)
+    await c.save_settings(st)
+    return {"saved": not d.get("clear"), "now_in_use": await c.rules_of(body, y)}
 
 
 async def acasm_reference(c: Ctx, call: ServiceCall) -> dict:
@@ -208,8 +292,10 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
         pdp_status = ((await c.m.pdp(y)) or {}).get("pdp_status")
     except Exception:  # noqa: BLE001
         pdp_status = None
+    r = await c.rules_of("racgp", y)
     return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
-            "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status, "minimums": RACGP_MIN, "groups": groups}
+            "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
+            "minimums": r["minimums"], "minimums_source": r["source"], "groups": groups}
 
 
 async def list_activities(c: Ctx, call: ServiceCall) -> dict:
@@ -346,11 +432,27 @@ async def attach_file(c: Ctx, call: ServiceCall) -> dict:
     return await _attach(c, call.data["key"], [(name, TYPES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream"), data)])
 
 
+REFLECTION = re.compile(r"^reflection\b|reflect", re.I)
+
+
 async def attach_text_document(c: Ctx, call: ServiceCall) -> dict:
     title, text = call.data["title"], call.data["text"]
-    name = re.sub(r"[^\w .()-]", "", title)[:80].strip() or "Document"
+    kind = call.data.get("document_type") or ("reflection" if REFLECTION.search(title) else "other")
+    if kind == "reflection":  # a recognisable name, so iam_progress can tell the entry has its reflection
+        cur = await c.m.get(call.data["key"])
+        if not cur:
+            raise HomeAssistantError("No Quick Log entry with that key.")
+        base = f"Reflection - {without_avmo(cur['title'])}"
+    else:
+        base = title
+    name = re.sub(r"[^\w .()-]", "", base)[:80].strip() or "Document"
     res = await _attach(c, call.data["key"], [(f"{name}.pdf", "application/pdf", text_pdf(title, text))])
-    return {**res, "words": word_count(text)}
+    words = word_count(text)
+    if res.get("attached") and kind == "reflection":
+        st = await c.settings()
+        st.setdefault("reflections", {})[call.data["key"]] = {"file": f"{name}.pdf", "words": words}
+        await c.save_settings(st)
+    return {**res, "words": words, "document_type": kind}
 
 
 # ---------- writing ----------
@@ -472,7 +574,7 @@ def _as_at(y: int) -> str:
 async def statement(c: Ctx, call: ServiceCall) -> dict:
     y = _year(call)
     _, data = await c.m.statement(_as_at(y))
-    return {"year": y, "as_at": _as_at(y), **await c.write_out(f"myCPD statement {y} as at {_as_at(y)}.pdf", data)}
+    return {"year": y, "as_at": _as_at(y), **await c.write_out(f"myCPD statement {y} as at {_as_at(y)}.pdf", data, call.data.get("return_content", False))}
 
 
 async def backup_all(c: Ctx, call: ServiceCall) -> dict:
@@ -523,7 +625,7 @@ async def backup_all(c: Ctx, call: ServiceCall) -> dict:
                 z.writestr(name, data)
         return out.getvalue()
     data = await c.hass.async_add_executor_job(build)
-    return {"years": summary, **await c.write_out(f"myCPD backup {frm}-{to} ({today()}).zip", data),
+    return {"years": summary, **await c.write_out(f"myCPD backup {frm}-{to} ({today()}).zip", data, call.data.get("return_content", False)),
             "note": "Suggest saving it somewhere safe; RACGP asks you to keep CPD records for 3 years."}
 
 
@@ -540,56 +642,341 @@ def _short(t: dict, mn: dict) -> list[str]:
     return [f"{n} {_num(v)}/{_num(m)} h" for n, v, m in pairs if v < m]
 
 
-async def iam_progress(c: Ctx, call: ServiceCall) -> dict:
-    y = _year(call)
+MO_WORDS = re.compile(r"\b(audit|data|records?|chart|notes review|reviewed (my|our)|pdsa|qa|qi|quality (improvement|assurance)|outcomes?|results|camecr|file review|case review|risk assessment)\b", re.I)
+VAGUE = re.compile(r"^(import(ed)? from|cpd\b|activity\b|misc|untitled|other\b|various\b)", re.I)
+REFLECTION_FILE = re.compile(r"reflect", re.I)
+CUT_LENGTHS = {200, 250, 255, 256}
+
+
+async def _pool(c: Ctx, y: int, body: str, include_pdp: bool | None) -> tuple[dict, bool, list[dict], list[dict]]:
+    """The entries a body counts: aviation entries ("AVMO: " or tagged), plus the PDP where that body takes it."""
+    r = await c.rules_of(body, y)
+    inc = bool(r.get("include_pdp", False)) if include_pdp is None else include_pdp
     tags = await c.tags()
     acts = await c.m.list(y)
-    inc_pdp = call.data.get("include_pdp", False)
+    pick = [x for x in acts if (inc if x["kind"] == "PDP" else has_avmo(x["title"] or "") or x["key"] in tags)]
+    return r, inc, acts, sorted(pick, key=lambda a: a["date"])
 
-    def avmo(x: dict) -> bool:
-        return (has_avmo(x["title"] or "") or x["key"] in tags) and (x["kind"] != "PDP" or inc_pdp)
-    totals, mn = _sum([a for a in acts if avmo(a)]), iam_minimums(c.role)
+
+async def _review(c: Ctx, picked: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """IAM checks per entry (for the user to confirm or dismiss), and RP entries still without a reflection."""
+    try:
+        det = await c.m.details([x["key"] for x in picked if x["kind"] == "QUICK_LOG"])
+    except Exception:  # noqa: BLE001
+        det = {}
+    st = await c.settings()
+    dismissed, words = st.get("iam_flags_dismissed") or {}, st.get("reflections") or {}
+    flags, gone, need = [], [], []
+    for x in picked:
+        d = det.get(x["key"]) or {}
+        notes = d.get("description") or ""
+        files = [unquote(f.get("attachment_name") or "") for f in d.get("attachments") or []]
+        refl = [f for f in files if REFLECTION_FILE.search(f)]
+        found: list[tuple[str, str]] = []
+        if x["types"].get("MO", 0) > 0 and not MO_WORDS.search(f"{x['title']} {notes}"):
+            found.append(("mo_no_audit", f"{_num(x['types']['MO'])} h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case "
+                          "discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours."))
+        if x["types"].get("RP", 0) > 0 and x["kind"] != "PDP" and not refl:
+            found.append(("rp_no_reflection", "RP claimed but no reflection is attached. IAM wants a professional reflection of at least 250 words as evidence."))
+        if VAGUE.search(without_avmo(x["title"] or "")) or len(without_avmo(x["title"] or "")) < 12:
+            found.append(("vague_title", "The title isn't specific enough for an auditor (say what, who ran it and the topic)."))
+        if x["kind"] == "QUICK_LOG" and len(notes) in CUT_LENGTHS and notes[-1:].isalnum():
+            found.append(("notes_may_be_cut", f"The notes stop mid-word at exactly {len(notes)} characters, which looks like they were cut off when imported. myCPD allows 1000."))
+        for code, why in found:
+            item = {"key": x["key"], "date": x["date"], "title": x["title"], "flag": code, "why": why}
+            (gone if code in dismissed.get(x["key"], []) else flags).append(item)
+        if x["types"].get("RP", 0) > 0 and x["kind"] != "PDP":
+            known = words.get(x["key"])
+            if not refl:
+                need.append({"key": x["key"], "title": x["title"], "rp": x["types"]["RP"]})
+            elif known and known.get("words", 0) < 250:
+                need.append({"key": x["key"], "title": x["title"], "rp": x["types"]["RP"], "reflection": known["file"], "words": known["words"],
+                             "why": "The reflection attached is under 250 words."})
+    return flags, gone, need
+
+
+async def iam_progress(c: Ctx, call: ServiceCall) -> dict:
+    y = _year(call)
+    r, inc, acts, pick = await _pool(c, y, "iam", call.data.get("include_pdp"))
+    totals, mn = _sum(pick), r["minimums"]
     gaps = _short(totals, mn)
+    flags, gone, need = await _review(c, pick)
+    tags = await c.tags()
+    keys = {x["key"] for x in pick}
     maybe = []
     for x in acts:
-        if not avmo(x) and x["kind"] != "PDP":
+        if x["key"] not in keys and x["kind"] != "PDP":
             lk = aviation_likelihood(x["title"] or "")
             if lk["level"] != "unlikely":
                 maybe.append({"date": x["date"], "title": x["title"], "key": x["key"], **lk})
-    return {"year": y, "role": c.role, "minimums": mn, "totals": totals, "met": not gaps, "short_of": gaps,
+    return {"year": y, "role": c.role, "minimums": mn, "minimums_source": r["source"], "pdp_included": inc and any(x["kind"] == "PDP" for x in pick),
+            "totals": totals, "met": not gaps, "short_of": gaps,
             **({"assumption": "RAVMOs share the AVMO 15 h minimum; the AVMO split is assumed."} if c.role == "RAVMO" else {}),
             "avmo_entries": [{"date": x["date"], "title": x["title"], "key": x["key"], "types": x["types"], "kind": x["kind"],
-                              "tagged_locally": x["key"] in tags and not has_avmo(x["title"] or "")} for x in acts if avmo(x)],
-            "rp_entries_needing_reflection": [{"title": x["title"], "key": x["key"]} for x in acts if avmo(x) and x["types"].get("RP", 0) > 0],
-            "maybe_aviation_unprefixed": maybe}
+                              "tagged_locally": x["key"] in tags and not has_avmo(x["title"] or "")} for x in pick],
+            "iam_flags": flags, **({"iam_flags_dismissed": gone} if gone else {}),
+            "rp_entries_needing_reflection": need, "maybe_aviation_unprefixed": maybe, **({"notes": r["notes"]} if r.get("notes") else {})}
+
+
+async def iam_flag(c: Ctx, call: ServiceCall) -> dict:
+    """The user confirmed an IAM flag is fine (dismiss) or wants it back (restore)."""
+    st = await c.settings()
+    d = st.setdefault("iam_flags_dismissed", {})
+    codes = set(d.get(call.data["key"], []))
+    (codes.add if call.data.get("action", "dismiss") == "dismiss" else codes.discard)(call.data["flag"])
+    if codes:
+        d[call.data["key"]] = sorted(codes)
+    else:
+        d.pop(call.data["key"], None)
+    await c.save_settings(st)
+    return {"key": call.data["key"], "dismissed": sorted(codes)}
+
+
+# ---------- year-end forms ----------
+
+SET_BODY = {"iam": "iam", "serco_ahs": "serco_ahs"}
+
+
+def _template_roots(c: Ctx) -> list[Path]:
+    roots = [Path(c.hass.config.path(FOLDER, "templates"))]
+    roots += [Path(p) / FOLDER / "templates" for p in c.hass.config.media_dirs.values()]
+    return roots
+
+
+async def _template(c: Ctx, form_id: str, year: int, path: str | None) -> tuple[forms.Template | None, list[str]]:
+    """The user's own copy wins; then the maintainer's copy from the store. Refuses anything it can't identify."""
+    roots = _template_roots(c) + c.evidence_roots()
+
+    def scan() -> list[tuple[Path, bytes]]:
+        if path:
+            raw = Path(path)
+            for f in ([raw] if raw.is_absolute() else [r / raw for r in roots]):
+                f = f.resolve()
+                if any(f.is_relative_to(r.resolve()) for r in roots) and f.is_file():
+                    return [(f, f.read_bytes())]
+            raise HomeAssistantError(f"Couldn't find {path} in Media or the config folder's {FOLDER}/templates folder.")
+        out = []
+        for r in _template_roots(c):
+            if r.is_dir():
+                for f in r.rglob("*"):
+                    if f.suffix.lower() in (".pdf", ".docx") and f.is_file() and f.stat().st_size < 10 * 1024 * 1024:
+                        out.append((f, f.read_bytes()))
+        return out
+    found = await c.hass.async_add_executor_job(scan)
+    if path:
+        f, data = found[0]
+        k, why = forms.identify(data, f.name, form_id)
+        if not k:
+            return None, why
+        t = forms.Template(k, data, f"your copy: {f.name}", f.name)
+        forms.check_year(t, year)
+        return t, []
+    mine = []
+    for f, data in found:
+        try:
+            k, _ = forms.identify(data, f.name)
+        except Exception:  # noqa: BLE001  (a damaged or unrelated file)
+            k = None
+        if k == form_id:
+            mine.append((forms.year_in_name(f.name) == year, f.stat().st_mtime, f, data))
+    if mine:
+        _, _, f, data = sorted(mine, key=lambda m: (m[0], m[1]))[-1]
+        t = forms.Template(form_id, data, f"your copy: {f.name}", f.name)
+        forms.check_year(t, year)
+        return t, []
+    data = await c.m.template(form_id, year)
+    if data:
+        k, why = forms.identify(data, f"the maintainer's {form_id} template", form_id)
+        if not k:
+            return None, why
+        t = forms.Template(k, data, "the maintainer's copy", f"{form_id}_{year}")
+        forms.check_year(t, year)
+        return t, []
+    return None, [f"No blank {forms.FORMS[form_id]['title']} for {year} was found. Put the official blank form in Home Assistant Media, "
+                  f"{FOLDER}, templates (or the config folder's {FOLDER}/templates) and ask again. Nothing was made for this set."]
+
+
+async def _signature(c: Ctx) -> bytes | None:
+    def find() -> bytes | None:
+        for r in [Path(c.hass.config.path(FOLDER, "private"))] + [Path(p) / FOLDER / "private" for p in c.hass.config.media_dirs.values()]:
+            for n in ("signature.png", "signature.jpg", "signature.jpeg"):
+                if (r / n).is_file():
+                    return (r / n).read_bytes()
+        return None
+    return await c.hass.async_add_executor_job(find)
+
+
+def _person(d: dict) -> dict:
+    p = {k: str(d[k]).strip() for k in ("name", "family_name", "given_names", "title", "role", "employer", "unit", "pmkeys") if d.get(k)}
+    if d.get("rank") and not p.get("title"):
+        p["title"] = str(d["rank"]).strip()
+    return p
+
+
+def _display_name(p: dict) -> str:
+    return p.get("name") or " ".join(x for x in (p.get("title"), p.get("given_names"), p.get("family_name")) if x).strip()
+
+
+async def _make_set(c: Ctx, call: ServiceCall, y: int, which: str, pool_set: str | None = None) -> dict:
+    d = call.data
+    body = SET_BODY.get(which) or SET_BODY.get(pool_set or "") or "serco_ahs"
+    r, inc, _, pick = await _pool(c, y, body, d.get("include_pdp"))
+    desc = d.get("descriptions") or {}
+    official = which != "generic"
+    rows = [{"key": x["key"], "kind": x["kind"], "date": x["date"], "title": (x["title"] or "") if official else without_avmo(x["title"] or ""),
+             "description": desc.get(x["key"]), "EA": x["types"].get("EA", 0), "RP": x["types"].get("RP", 0), "MO": x["types"].get("MO", 0)} for x in pick]
+    if not rows:
+        return {"set": which, "made": False, "note": f"No AVMO entries in {y}. Use mycpd.iam_progress or mycpd.tag_avmo first."}
+    t = totals_of(rows)
+    mn = r["minimums"]
+    short = _short(t, mn)
+    p = _person(d)
+    role = p.get("role") if p.get("role") in ("AVMO", "RAVMO", "SAVMO") else (c.role if c.role in ("AVMO", "RAVMO", "SAVMO") else "AVMO")
+    signed = d.get("signed_on", "")
+    flags, gone, need = await _review(c, pick)
+    out: dict = {"set": which, "body": r["name"], "year": y, "entries": len(rows), "pdp_included": any(x["kind"] == "PDP" for x in pick),
+                 "totals": t, "minimums": mn, "minimums_source": r["source"], "met": not short, "short_of": short,
+                 "iam_flags": flags, **({"iam_flags_dismissed": gone} if gone else {}), **({"rp_entries_needing_reflection": need} if need else {})}
+    checks: list[str] = list(r.get("notes") or [])
+    files: list[dict] = []
+    surname = p.get("family_name") or (_display_name(p).split()[-1] if _display_name(p) else "")
+    rc = d.get("return_content", False)
+    if which == "generic":
+        out["pool"] = body
+        if body == "iam":
+            pdf = iam_pdf(y, role, {"family_name": p.get("family_name", ""), "given_names": p.get("given_names", ""), "pmkeys": p.get("pmkeys", ""),
+                                    "rank": p.get("title", ""), "unit": p.get("unit", "")}, rows, signed)
+            printed = {k: p.get(k, "") for k in ("family_name", "given_names", "title", "unit", "pmkeys")} | {"role": role}
+        else:
+            pdf = ahs_pdf(y, _display_name(p), rows, signed)
+            printed = {"name": _display_name(p)}
+        files.append(await c.write_out(f"AVMO CPD {y} {surname} {'IAM' if body == 'iam' else 'Serco-Bupa'} (helper layout).pdf".replace("  ", " "), pdf, rc))
+    else:
+        tpls = d.get("templates") or {}
+        got: dict[str, forms.Template] = {}
+        for form_id in forms.SETS[which]:
+            tp, why = await _template(c, form_id, y, tpls.get(forms.FORMS[form_id]["kind"]))
+            if not tp:
+                return {**out, "made": False, "refused": why, "files": [],
+                        "offer": "The helper's own layout (generic) can be made instead if the user asks; it isn't the official form."}
+            got[form_id] = tp
+            checks += tp.notes
+            checks += forms.minimums_mismatch(form_id, role, mn)
+            out.setdefault("templates_used", {})[forms.FORMS[form_id]["kind"]] = tp.origin
+        if which == "iam":
+            person = {k: p[k] for k in ("family_name", "given_names", "title", "unit", "pmkeys") if p.get(k)}
+            cover = await c.hass.async_add_executor_job(forms.fill_iam_coversheet, got["iam_coversheet"].data, role, person, t)
+            log, pages = await c.hass.async_add_executor_job(forms.fill_iam_log, got["iam_log"].data, role, person, rows)
+            files.append(await c.write_out(forms.file_name("iam_coversheet", surname, y), cover, rc))
+            files.append(await c.write_out(forms.file_name("iam_log", surname, y), log, rc))
+            printed = {**person, "role": role, "log_pages": pages}
+            out["left_for_the_user"] = [k for k in ("PMKeyS", "unit", "signature") if not (k == "PMKeyS" and p.get("pmkeys")) and not (k == "unit" and p.get("unit"))]
+        else:
+            name = _display_name(p)
+            sig = None
+            if d.get("use_signature"):
+                sig = await _signature(c)
+                if not sig:
+                    checks.append(f"No signature image found (put signature.png in the config folder's {FOLDER}/private, or Media, {FOLDER}, private). The signature was left blank.")
+            dated = signed or (today() if d.get("use_signature") else "")
+            cover = await c.hass.async_add_executor_job(forms.fill_ahs_coversheet, got["ahs_coversheet"].data, name, t, dated, sig)
+            log = await c.hass.async_add_executor_job(forms.fill_ahs_log, got["ahs_log"].data, name, y, rows)
+            files.append(await c.write_out(forms.file_name("ahs_coversheet", surname, y), cover, rc))
+            files.append(await c.write_out(forms.file_name("ahs_log", surname, y), log, rc))
+            printed = {"name": name, "period": f"01/{y} to 12/{y}", "signature": "image inserted" if sig else "left blank", "dated": forms.dmy(dated) if dated else "left blank"}
+            if len(rows) > forms.FORMS["ahs_log"]["rows"]:
+                checks.append(f"{len(rows)} entries is more than the form's {forms.FORMS['ahs_log']['rows']} rows; rows were added to the one table. "
+                              "The form says to use a second copy past 18 rows, so check this is acceptable.")
+            if not name:
+                checks.append("No name was given, so the Name boxes are blank.")
+    send_to = r.get("submit_to")
+    if body == "serco_ahs" and c.entry.options.get(CONF_SUBMIT_EMAIL):
+        send_to = c.entry.options[CONF_SUBMIT_EMAIL]
+    due = r.get("due")
+    out.update(made=True, files=files, printed=printed, send_to=send_to, **({"submit_note": r["submit_note"]} if r.get("submit_note") else {}),
+               **({"due": f"{due[3:5]}/{due[0:2]}/{y + 1}"} if due else {}), checks=checks,
+               rows=[{"date": forms.dmy(x["date"]), "title": x["title"], "EA": x["EA"], "RP": x["RP"], "MO": x["MO"]} for x in rows],
+               note="Only the details listed under printed went on the forms; nothing personal is saved. Show the user the files and the checks before they sign.")
+    return out
 
 
 async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
+    """One set: iam, serco_ahs (ahs is the old name) or generic (the helper's own layout, only when asked)."""
     y = _year(call)
-    tags = await c.tags()
-    acts = await c.m.list(y)
-    inc_pdp, desc = call.data.get("include_pdp", False), call.data.get("descriptions") or {}
-    pick = [x for x in acts if (has_avmo(x["title"] or "") or x["key"] in tags) and (x["kind"] != "PDP" or inc_pdp)]
-    rows = [{"date": x["date"], "title": without_avmo(x["title"] or ""), "description": desc.get(x["key"]),
-             "EA": x["types"].get("EA", 0), "RP": x["types"].get("RP", 0), "MO": x["types"].get("MO", 0)} for x in sorted(pick, key=lambda a: a["date"])]
-    if not rows:
-        return {"made": False, "note": f"No AVMO entries in {y}. Use mycpd.iam_progress or mycpd.tag_avmo first."}
-    t = totals_of(rows)
-    mn = iam_minimums(c.role)
-    short = _short({**t}, mn)
-    d = call.data
-    signed = d.get("signed_on", "")
-    if d["layout"] == "iam":
-        pdf = iam_pdf(y, c.role, {k: d.get(k, "") for k in ("family_name", "given_names", "pmkeys", "rank", "unit")}, rows, signed)
-        name = f"AVMO CPD {y} IAM coversheet and log.pdf"
-    else:
-        who = (d.get("name") or " ".join(x for x in (d.get("rank"), d.get("given_names"), d.get("family_name")) if x)).strip()
-        pdf = ahs_pdf(y, who, rows, signed)
-        name = f"AVMO CPD {y} coversheet, declaration and log.pdf"
-    return {"made": True, "year": y, "layout": d["layout"], "entries": len(rows), "totals": t, "minimums": mn, "met": not short, "short_of": short,
-            **await c.write_out(name, pdf),
-            "send_to": "iamavmocpdcompliance@resources.defence.gov.au" if d["layout"] == "iam" else "the email address on your Serco or Bupa instructions",
-            "note": "The name and other details were used for this document only; they aren't saved. Sign and date it before sending."}
+    layout = {"ahs": "serco_ahs"}.get(call.data["layout"], call.data["layout"])
+    pool = call.data.get("pool") or (_sets_for(c) or ["serco_ahs"])[0]
+    res = await _make_set(c, call, y, layout, pool if layout == "generic" else None)
+    if call.data["layout"] == "ahs":
+        res["layout_note"] = "layout ahs is now serco_ahs: the official Serco AHS forms."
+    return res
+
+
+async def year_end_forms(c: Ctx, call: ServiceCall) -> dict:
+    """The official sets the profile points to, each made separately. Generic only when asked."""
+    y = _year(call)
+    sets = call.data.get("sets") or _sets_for(c)
+    if not sets:
+        return {"year": y, "sets": [], "note": "This profile has no IAM or employer submission. The college's certificate of completion is all that's needed: "
+                "use mycpd.statement for the RACGP CPD statement."}
+    out = []
+    for s in dict.fromkeys(sets):
+        out.append(await _make_set(c, call, y, s, call.data.get("pool") or (_sets_for(c) or ["serco_ahs"])[0] if s == "generic" else None))
+    return {"year": y, "profile": c.profile(), "sets": out,
+            **({"other_employers": f"{c.employer}: no official forms are known yet; ask the user for theirs."} if c.employer in ("bupa", "defence") else {})}
+
+
+# ---------- evidence uploads ----------
+
+async def evidence_upload_link(c: Ctx, call: ServiceCall) -> dict:
+    """One-use link for one file to one entry. Claude's sandbox can PUT the file; the user can open the page on a phone."""
+    cur = await c.m.get(call.data["key"])
+    if not cur:
+        raise HomeAssistantError("No Quick Log entry with that key.")
+    if len(cur["attachments"]) >= MAX_ATTACHMENTS:
+        return {"made": False, "error": f"This entry already has {len(cur['attachments'])} files; myCPD allows {MAX_ATTACHMENTS}."}
+    size = call.data.get("size")
+    if size and size > MAX_BYTES:
+        return {"made": False, "error": f"That file is {size / 1048576:.1f} MB; myCPD takes at most 15 MB per file."}
+    name = re.sub(r"[^\w .()-]", "_", call.data["filename"])[:100]
+    lk = links(c.hass)
+    base, problem = lk.base_url()
+    if not base:
+        return {"made": False, "error": problem}
+    u = lk.new_upload(c.entry.entry_id, cur["key"], cur["title"], name, size)
+    url = f"{base}/api/{DOMAIN}/upload/{u.token}"
+    return {"made": True, "upload_id": u.token, "title": cur["title"], "filename": name, "expires": "in 15 minutes", "one_use": True,
+            "sandbox": {"put_url": url, "how": f'curl -sS -T "{name}" "{url}"   (prints the size and SHA-256 it received)'},
+            "phone": {"page_url": url, "how": "Give the user this link. They open it, choose the file and press Upload, then tell you it's done."},
+            **({"note": problem} if problem else {}),
+            "if_sandbox_blocked": f"If the sandbox can't reach {base.split('//')[-1]}, the address isn't on its allow-list. Give the user the page link instead, "
+                                  "and tell them they can let Claude's code sandbox reach their Home Assistant address in Claude's settings (Capabilities, network "
+                                  "access, allowed domains).",
+            "then": "Call mycpd.attach_uploads with the key and upload_id."}
+
+
+async def attach_uploads(c: Ctx, call: ServiceCall) -> dict:
+    lk = links(c.hass)
+    lk.cleanup()
+    u = lk.uploads.get(call.data["upload_id"])
+    if not u or u.entry_id != c.entry.entry_id:
+        return {"attached": False, "error": "That upload link has expired or doesn't exist. Make a new one with mycpd.evidence_upload_link."}
+    if u.key != call.data["key"] and await c.m.resolve_key(call.data["key"]) != u.key:
+        return {"attached": False, "error": "That upload was made for a different entry."}
+    if not u.received:
+        return {"attached": False, "waiting": True, "error": "Nothing has been uploaded to that link yet."}
+    data = await c.hass.async_add_executor_job(u.path.read_bytes)
+    if call.data.get("sha256") and call.data["sha256"].lower() != u.sha256:
+        lk.drop(u.token)
+        return {"attached": False, "error": "The file's SHA-256 doesn't match what was sent, so it was discarded. Upload it again."}
+    problem = check_file(u.filename, data)
+    if problem:
+        lk.drop(u.token)
+        return {"attached": False, "error": problem}
+    try:
+        res = await _attach(c, u.key, [(u.filename, TYPES.get(u.filename.rsplit(".", 1)[-1].lower(), "application/octet-stream"), data)])
+    finally:  # never kept in Home Assistant once tried; a failed attach needs a fresh upload
+        lk.drop(u.token)
+    return {**res, "bytes": len(data), "sha256": u.sha256, "removed_from_home_assistant": True}
 
 
 # ---------- ACAsM ----------
@@ -745,9 +1132,23 @@ async def untag_avmo(c: Ctx, call: ServiceCall) -> dict:
 KEY = {vol.Required("key"): cv.string}
 PATHS = {vol.Optional("paths", default=[]): vol.All(cv.ensure_list, [cv.string])}
 
+RETURN = vol.Optional("return_content", default=False)
+FORMS_ARGS = {
+    YEAR: vol.Coerce(int), vol.Optional("pool"): vol.In(["iam", "serco_ahs"]), vol.Optional("include_pdp"): cv.boolean,
+    **{vol.Optional(k): cv.string for k in ("name", "family_name", "given_names", "title", "rank", "role", "employer", "unit", "pmkeys")},
+    vol.Optional("signed_on"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"), vol.Optional("use_signature", default=False): cv.boolean,
+    vol.Optional("descriptions"): {cv.string: cv.string}, vol.Optional("templates"): {vol.In(["coversheet", "log"]): cv.string}, RETURN: cv.boolean,
+}
+
 SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "get_rules": (get_rules, {}, False),
-    "set_role": (set_role, {vol.Optional("role"): vol.In(ROLES), vol.Optional("acasm"): vol.In(ACASM)}, False),
+    "set_role": (set_role, {vol.Optional("role"): vol.In(ROLES), vol.Optional("acasm"): vol.In(ACASM), vol.Optional("iam"): cv.boolean,
+                            vol.Optional("employer_submission"): vol.In(EMPLOYERS), vol.Optional("submission_email"): cv.string}, False),
+    "set_requirements": (set_requirements, {
+        vol.Required("body"): vol.In(bodies.BODIES), vol.Required("year"): vol.Coerce(int), vol.Optional("kind", default="uploaded"): vol.In(["uploaded", "override"]),
+        vol.Optional("source"): cv.string, vol.Optional("minimums"): {vol.In(["total", "EA", "RP", "MO", "RP_MO"]): vol.Coerce(float)},
+        vol.Optional("include_pdp"): cv.boolean, vol.Optional("due"): vol.Match(r"^\d{2}-\d{2}$"), vol.Optional("submit_to"): cv.string,
+        vol.Optional("submit_note"): cv.string, vol.Optional("clear", default=False): cv.boolean}, False),
     "version": (version, {}, False),
     "progress": (progress, {YEAR: vol.Coerce(int)}, False),
     "list_activities": (list_activities, {YEAR: vol.Coerce(int), vol.Optional("title_contains"): cv.string, vol.Optional("since"): vol.Match(r"^\d{4}-\d{2}-\d{2}$"), vol.Optional("limit"): vol.All(vol.Coerce(int), vol.Range(min=1))}, False),
@@ -764,16 +1165,19 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "delete_activity": (delete_activity, {**KEY, vol.Required("title"): cv.string}, False),
     "attach_files": (attach_files, {**KEY, vol.Required("paths"): vol.All(cv.ensure_list, [cv.string])}, False),
     "attach_file": (attach_file, {**KEY, vol.Required("name"): cv.string, vol.Required("base64"): cv.string}, False),
-    "attach_text_document": (attach_text_document, {**KEY, vol.Required("title"): cv.string, vol.Required("text"): cv.string}, False),
+    "attach_text_document": (attach_text_document, {**KEY, vol.Required("title"): cv.string, vol.Required("text"): cv.string,
+                                                    vol.Optional("document_type"): vol.In(["reflection", "other"])}, False),
+    "evidence_upload_link": (evidence_upload_link, {**KEY, vol.Required("filename"): cv.string, vol.Optional("size"): vol.All(vol.Coerce(int), vol.Range(min=1))}, False),
+    "attach_uploads": (attach_uploads, {**KEY, vol.Required("upload_id"): cv.string, vol.Optional("sha256"): vol.Match(r"^[0-9a-fA-F]{64}$")}, False),
     "get_pdp": (get_pdp, {YEAR: vol.Coerce(int)}, False),
     "append_pdp": (append_pdp, {vol.Required("text"): cv.string, YEAR: vol.Coerce(int)}, False),
-    "statement": (statement, {YEAR: vol.Coerce(int)}, False),
-    "backup_all": (backup_all, {vol.Optional("from_year"): vol.Coerce(int), vol.Optional("statements", default=True): cv.boolean}, False),
-    "iam_progress": (iam_progress, {YEAR: vol.Coerce(int), vol.Optional("include_pdp", default=False): cv.boolean}, True),
-    "avmo_logbook": (avmo_logbook, {
-        YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["iam", "ahs"]),
-        **{vol.Optional(k): cv.string for k in ("family_name", "given_names", "pmkeys", "rank", "unit", "name", "signed_on")},
-        vol.Optional("descriptions"): {cv.string: cv.string}, vol.Optional("include_pdp", default=False): cv.boolean}, True),
+    "statement": (statement, {YEAR: vol.Coerce(int), RETURN: cv.boolean}, False),
+    "backup_all": (backup_all, {vol.Optional("from_year"): vol.Coerce(int), vol.Optional("statements", default=True): cv.boolean, RETURN: cv.boolean}, False),
+    "iam_progress": (iam_progress, {YEAR: vol.Coerce(int), vol.Optional("include_pdp"): cv.boolean}, True),
+    "iam_flag": (iam_flag, {**KEY, vol.Required("flag"): vol.In(["mo_no_audit", "rp_no_reflection", "vague_title", "notes_may_be_cut"]),
+                            vol.Optional("action", default="dismiss"): vol.In(["dismiss", "restore"])}, True),
+    "avmo_logbook": (avmo_logbook, {**FORMS_ARGS, vol.Required("layout"): vol.In(["iam", "serco_ahs", "generic", "ahs"])}, True),
+    "year_end_forms": (year_end_forms, {**FORMS_ARGS, vol.Optional("sets"): vol.All(cv.ensure_list, [vol.In(["iam", "serco_ahs", "generic"])])}, True),
     "acasm_reference": (acasm_reference, {vol.Required("section"): vol.In(["caps", "codes", "training"])}, "acasm"),
     "acasm_progress": (acasm_progress, {YEAR: vol.Coerce(int)}, "acasm"),
     "acasm_summary": (acasm_summary, {

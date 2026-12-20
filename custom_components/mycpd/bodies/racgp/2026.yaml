@@ -1,0 +1,11 @@
+body: racgp
+year: 2026
+name: RACGP CPD Program
+source: RACGP CPD Program 2026 (myCPD requirements summary)
+period: 1 January to 31 December
+minimums:
+  all: {total: 50, EA: 12.5, RP: 5, MO: 5, RP_MO: 25}
+pool: all
+include_pdp: true
+due: "12-31"
+submit_to: Nothing to send; myCPD records it. The PDP and the program level requirements are also needed.
