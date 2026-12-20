@@ -109,7 +109,7 @@ async def test_config_flow(hass: HomeAssistant):
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {"username": "u", "password": "good"})
         assert r["step_id"] == "role"
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {"role": "SAVMO"})
-        assert r["type"] is FlowResultType.CREATE_ENTRY and r["options"] == {"role": "SAVMO"}
+        assert r["type"] is FlowResultType.CREATE_ENTRY and r["options"] == {"role": "SAVMO", "acasm": "none"}
         assert set(r["data"]) == {"username", "password"}
 
 
@@ -190,7 +190,7 @@ async def test_descriptions_and_translations(hass, entry):
     from homeassistant.helpers.service import async_get_all_descriptions
     from homeassistant.helpers.translation import async_get_translations
     desc = (await async_get_all_descriptions(hass))[DOMAIN]
-    assert len(desc) == 22 and desc["quick_log"]["fields"]["title"]["required"]
+    assert len(desc) == 24 and desc["quick_log"]["fields"]["title"]["required"]
     tr = await async_get_translations(hass, "en", "config", [DOMAIN])
     assert any("Sign in to RACGP" in v for v in tr.values())
 
@@ -217,3 +217,21 @@ async def test_what_goes_to_racgp_is_unchanged(hass, entry):
     assert r["saved"]
     assert fake.saved[-1] == ({"title": "Diabetes audit", "date": D, "ea_hours": 0.0, "rp_hours": 1.5, "mo_hours": 2.0, "program_levels": ["HI"],
                                "notes": "Audited 40 records. “Quotes”, émigré."}, None, [], None)
+
+
+async def test_acasm(hass, entry):
+    assert "note" in await call(hass, "acasm_progress")  # no ACAsM standing yet
+    assert "ACAsM add-on" not in (await call(hass, "get_rules"))["rules"]
+    await call(hass, "set_role", acasm="associate")
+    assert entry.options == {**entry.options, "role": "AVMO", "acasm": "associate"}
+    assert "ACAsM add-on" in (await call(hass, "get_rules"))["rules"]
+    p = await call(hass, "acasm_progress")
+    assert p["minimums"]["total"] == 25 and p["totals"]["total"] == 4 and p["aerospace_specific"]["total"] == 3
+    assert p["aerospace_specific"]["share"] == 0.75 and "31 March" in p["lodge"]
+    s = await call(hass, "acasm_summary", layout="annual", year=Y, codes={"k1": "Aerospace Medicine Course"})
+    assert s["made"] and s["without_code"] == 1 and Path(s["pdf"]["file"]).read_bytes().startswith(b"%PDF")
+    csv_text = Path(s["csv"]["file"]).read_text()
+    assert csv_text.startswith('"Category","Activity Code","Date","Activity Name","EA","MO","RP","Notes"')
+    assert '"Aerospace Medicine Course"' in csv_text and "Reviewed my cases with a peer." in csv_text
+    a = await call(hass, "acasm_summary", layout="application", year=Y)
+    assert [y["year"] for y in a["years"]] == [Y - 2, Y - 1, Y]

@@ -6,14 +6,14 @@ import { MyCpd, getPack, StoreError, type Activity } from "./mycpd";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  iamMinimums, RACGP_MIN, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
+  iamMinimums, RACGP_MIN, acasmMinimums, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
   isOptionalRequirement, OPTIONAL_NOTE,
-  type Profile, type Role, type Draft,
+  type Profile, type Role, type Draft, type AcasmStatus,
 } from "./rules";
 import { shapeActivities } from "./reply";
 import { getProfile, setProfile, getTags, setTags, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
 import { textPdf, wordCount } from "./pdf";
-import { iamPdf, ahsPdf, totalsOf, type LogRow } from "./logbook";
+import { iamPdf, ahsPdf, totalsOf, acasmPdf, acasmCsv, type LogRow, type AcasmRow } from "./logbook";
 import { zip } from "./zip";
 import { VERSION, UPSTREAM } from "./version";
 
@@ -41,7 +41,7 @@ const draftProps = {
   notes: { type: "string", description: `At most ${LIMITS.notes} characters` },
 };
 
-interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
+interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; acasm?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
 
 async function api(c: Ctx) {
   const s = await c.session();
@@ -67,17 +67,20 @@ const normaliseTitle = (t: string) => (hasAvmoPrefix(t) ? withAvmoPrefix(t) : t.
 export const TOOLS: Tool[] = [
   // ---------- profile and rules ----------
   {
-    name: "get_profile", description: "The user's role: MO, AVMO, SAVMO or RAVMO. Nothing else about them is kept.",
+    name: "get_profile", description: "The user's role (MO, AVMO, SAVMO or RAVMO) and ACAsM standing (none, registrar, associate or fellow). Nothing else about them is kept.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
     run: async (_a, c) => (await getProfile(c.kv, c.memberId)) ?? { note: "No profile yet. Ask the three setup questions and call set_profile." },
   },
   {
     name: "set_profile",
-    description: "Saves the user's role: MO (medical officer, no aviation credential), AVMO, SAVMO or RAVMO. This is all that's kept; it decides which rules and minimums apply.",
-    inputSchema: obj({ role: { type: "string", enum: ["MO", "AVMO", "SAVMO", "RAVMO"] } }, ["role"]),
+    description: "Saves the user's role: MO (medical officer, no aviation credential), AVMO, SAVMO or RAVMO, and optionally their ACAsM (Australasian College of Aerospace Medicine) standing: none, registrar (in training or applying for Fellowship), associate or fellow. Either can be given alone; the other is kept. This is all that's kept; it decides which rules and minimums apply.",
+    inputSchema: obj({ role: { type: "string", enum: ["MO", "AVMO", "SAVMO", "RAVMO"] }, acasm: { type: "string", enum: [...ACASM_STATUSES] } }),
     annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
     run: async (a, c) => {
-      const p: Profile = { role: a.role as Role };
+      const cur = await getProfile(c.kv, c.memberId);
+      if (!a.role && !cur) return { saved: false, error: "Give a role the first time." };
+      const acasm = (a.acasm ?? cur?.acasm) as AcasmStatus | undefined;
+      const p: Profile = { role: (a.role ?? cur!.role) as Role, ...(acasm && acasm !== "none" ? { acasm } : {}) };
       await setProfile(c.kv, c.memberId, p);
       return { saved: p, rules: rulesFor(p), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
     },
@@ -426,6 +429,90 @@ export const TOOLS: Tool[] = [
       };
     },
   },
+  // ---------- ACAsM add-on ----------
+  {
+    name: "acasm_progress", acasm: true,
+    description: "ACAsM (Australasian College of Aerospace Medicine) CPD for a year against the user's ACAsM minimums: hours by EA/RP/MO from every myCPD entry, the aerospace-specific share (AVMO-prefixed or tagged entries; at least 50% needed), PDP status, unprefixed entries that look aviation-related, and the lodging deadline.",
+    inputSchema: obj({ year }), annotations: RO,
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear();
+      const profile = await getProfile(c.kv, c.memberId);
+      const tags = new Set(await getTags(c.kv, c.memberId));
+      const m = await api(c);
+      const acts = await m.list(y);
+      const aero = (x: Activity) => hasAvmoPrefix(x.title ?? "") || tags.has(x.key);
+      const totals = summarise(acts, () => true), aeroT = summarise(acts, aero);
+      const min = acasmMinimums(profile?.acasm);
+      const share = totals.total ? aeroT.total / totals.total : 0;
+      const gaps = [
+        totals.total < min.total && `total ${totals.total}/${min.total} h`, totals.EA < min.EA && `EA ${totals.EA}/${min.EA} h`,
+        totals.RP < min.RP && `RP ${totals.RP}/${min.RP} h`, totals.MO < min.MO && `MO ${totals.MO}/${min.MO} h`,
+        totals.RP + totals.MO < min.RP_MO && `RP + MO ${totals.RP + totals.MO}/${min.RP_MO} h`,
+        share < min.specialty_share && `aerospace-specific ${aeroT.total} of ${totals.total} h (${Math.round(share * 100)}%, needs 50%)`,
+      ].filter(Boolean);
+      let pdp_status: string | null = null;
+      try { pdp_status = (await m.pdp(y))?.pdp_status ?? null; } catch { /* left unknown */ }
+      return {
+        year: y, acasm: profile?.acasm ?? "not set", minimums: min, totals, aerospace_specific: { ...aeroT, share: Math.round(share * 100) / 100 },
+        met: gaps.length === 0, short_of: gaps, pdp_status,
+        ...(profile?.acasm === "registrar" ? { assumption: "Registrars use the Associate Fellow minimums as a working target; ACAsM sets no separate registrar figure." } : {}),
+        maybe_aviation_unprefixed: acts.filter((x) => !aero(x) && x.kind !== "PDP").map((x) => ({ ...x, ...aviationLikelihood(x.title ?? "") })).filter((x) => x.level !== "unlikely").map((x) => ({ date: x.date, title: x.title, key: x.key, level: x.level, matched: x.matched })),
+        lodge: `In the ACAsM member portal (CPD, Log your CPD) by 31 March ${y + 1}. After 30 April it is non-compliant and needs evidence. Also needs the PDP and a year-end self-evaluation.`,
+      };
+    },
+  },
+  {
+    name: "acasm_summary", acasm: true,
+    description: "Makes an ACAsM CPD summary as a PDF plus a CSV (links valid 1 hour): hours by EA/RP/MO for each year, aerospace-specific share, PDP, a declaration, and every activity with date, title, hours and an aerospace-specific mark. layout 'annual' (one year; the CSV columns follow the ACAsM portal's Submit Activity form: Category, Activity Code, Date, Activity Name, EA, MO, RP, Notes) or 'application' (the last 3 years, for a Fellowship or Associate Fellowship application). aerospace_only lists only aerospace-specific rows. codes (by key) set each row's portal Activity Code: propose them from the rules' ACASM_CODES and get the user's OK first. notes (by key) fill the portal Notes column (default: the myCPD notes for Quick Log entries). descriptions (by key) add a short description after the title. Ask for the name only now; it isn't saved.",
+    inputSchema: obj({
+      layout: { type: "string", enum: ["annual", "application"] }, year: { type: "integer", description: "Annual: the CPD year (default last year before April, else this year). Application: the latest of the 3 years (default last year)." },
+      name: { type: "string" }, aerospace_only: { type: "boolean" },
+      codes: { type: "object", additionalProperties: { type: "string" }, description: "Activity key to ACAsM portal Activity Code" },
+      notes: { type: "object", additionalProperties: { type: "string" }, description: "Activity key to Notes text for the portal" },
+      descriptions: { type: "object", additionalProperties: { type: "string" }, description: "Activity key to short description" },
+      signed_on: { type: "string", description: "YYYY-MM-DD, optional" },
+    }, ["layout"]),
+    annotations: RO,
+    run: async (a, c) => {
+      const now = todayBrisbane(), ty = Number(now.slice(0, 4)), early = Number(now.slice(5, 7)) <= 4;
+      const last = Number(a.year) || (a.layout === "annual" && !early ? ty : ty - 1);
+      const years = a.layout === "application" ? [last - 2, last - 1, last] : [last];
+      const profile = await getProfile(c.kv, c.memberId);
+      const tags = new Set(await getTags(c.kv, c.memberId));
+      const m = await api(c);
+      const rows: AcasmRow[] = [], pdp: Record<number, string | null> = {};
+      for (const y of years) {
+        const acts = await m.list(y);
+        try { pdp[y] = (await m.pdp(y))?.pdp_status ?? null; } catch { pdp[y] = null; }
+        for (const x of acts.slice().sort((p, q) => p.date.localeCompare(q.date))) {
+          const aerospace = hasAvmoPrefix(x.title ?? "") || tags.has(x.key);
+          if (a.aerospace_only && !aerospace) continue;
+          let notes: string | undefined = a.notes?.[x.key];
+          if (notes === undefined && x.kind === "QUICK_LOG") { try { notes = (await m.get(x.key))?.notes || undefined; } catch { /* left blank */ } }
+          rows.push({ year: y, date: x.date, title: withoutAvmoPrefix(x.title ?? ""), description: a.descriptions?.[x.key], code: a.codes?.[x.key] ?? (x.kind === "PDP" ? "CPD Plan" : undefined), notes, aerospace, EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0 });
+        }
+      }
+      if (!rows.length) return { made: false, note: `No entries in ${years.join(", ")}.` };
+      const min = acasmMinimums(profile?.acasm);
+      const status = ({ registrar: "Registrar", associate: "Associate Fellow", fellow: "Fellow" } as Record<string, string>)[profile?.acasm ?? ""] ?? "";
+      const byYear = years.map((y) => {
+        const r = rows.filter((x) => x.year === y), t = totalsOf(r), ae = totalsOf(r.filter((x) => x.aerospace)).total;
+        return { year: y, ...t, aerospace_specific: ae, share: t.total ? Math.round((ae / t.total) * 100) / 100 : 0, pdp: pdp[y] ?? "none found" };
+      });
+      const span = years.length > 1 ? `${years[0]}-${years[years.length - 1]}` : String(years[0]);
+      const pdfName = `ACAsM CPD summary ${span}.pdf`, csvName = `ACAsM CPD summary ${span}.csv`;
+      const pdfId = await putDownload(c.kv, pdfName, "application/pdf", acasmPdf(years, status, String(a.name ?? ""), rows, min, pdp, a.signed_on));
+      const csvId = await putDownload(c.kv, csvName, "text/csv", new TextEncoder().encode(acasmCsv(rows)).buffer as ArrayBuffer);
+      return {
+        layout: a.layout, years: byYear, minimums: min, entries: rows.length,
+        ...(rows.some((r) => !r.code) ? { without_code: rows.filter((r) => !r.code).length } : {}),
+        pdf: `${c.origin}/files/${pdfId}/${encodeURIComponent(pdfName)}`, csv: `${c.origin}/files/${csvId}/${encodeURIComponent(csvName)}`, expires: "in 1 hour",
+        note: a.layout === "application"
+          ? "ACAsM's application asks for its own CPD template (a points-based spreadsheet). This summary gives the same activities in hours; ask the secretariat whether it can be attached as is. Each upload must be under 500 KB."
+          : "Key these into the ACAsM member portal (CPD, Log your CPD) by 31 March. The name was used for this document only and isn't saved.",
+      };
+    },
+  },
   {
     name: "tag_avmo", avmo: true,
     description: "Adds the AVMO prefix to past activities. mode=preview (default) lists unprefixed activities with likely/possible/unlikely and why; changes nothing. mode=apply takes the keys the user confirmed: Quick Log titles become 'AVMO: <title>' with everything else unchanged; provider, PDP and self-directed entries are tagged locally instead. Safe to repeat.",
@@ -532,7 +619,10 @@ async function tagRun(a: any, c: Ctx, adding: boolean) {
 // Every tool is always listed, so a profile change never needs a new chat.
 // AVMO tools explain themselves if the profile has no aviation role.
 export async function toolsFor(_c: Ctx) {
-  return TOOLS.map((t) => (t.avmo ? { ...t, description: `${t.description} For aviation medical officers only.`, run: async (a: any, c: Ctx) => {
+  return TOOLS.map((t) => t.acasm ? { ...t, description: `${t.description} For ACAsM members and registrars only.`, run: async (a: any, c: Ctx) => {
+    if (!inAcasm(await getProfile(c.kv, c.memberId))) return { note: "This is for ACAsM (Australasian College of Aerospace Medicine) members and registrars. Ask the user their ACAsM standing (registrar, associate or fellow) and call set_profile with acasm first." };
+    return t.run(a, c);
+  } } : (t.avmo ? { ...t, description: `${t.description} For aviation medical officers only.`, run: async (a: any, c: Ctx) => {
     if (!isAviation(await getProfile(c.kv, c.memberId))) return { note: "This is for aviation medical officers. The user's profile has no AVMO role; if they hold one, call set_profile first." };
     return t.run(a, c);
   } } : t));
@@ -541,7 +631,7 @@ export async function toolsFor(_c: Ctx) {
 export async function instructionsFor(c: Ctx) {
   const p = await getProfile(c.kv, c.memberId);
   const intro = "CPD helper: logs and manages the user's RACGP myCPD. Follow these rules.";
-  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? Then call set_profile. Don't ask for their name or employer now.";
+  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? If aviation, also ask whether they are an ACAsM (Australasian College of Aerospace Medicine) registrar, Associate Fellow or Fellow, or none. Then call set_profile. Don't ask for their name or employer now.";
   return `${intro}${setup}\n\n${rulesFor(p)}`;
 }
 

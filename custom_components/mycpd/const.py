@@ -1,7 +1,7 @@
 """Constants for the myCPD helper."""
 
 DOMAIN = "mycpd"
-VERSION = "0.2.3"
+VERSION = "0.3.0"
 
 OKTA = "https://okta.racgp.org.au"
 ISSUER = OKTA + "/oauth2/default"
@@ -17,6 +17,8 @@ UA = (
 
 CONF_ROLE = "role"
 ROLES = ["MO", "AVMO", "SAVMO", "RAVMO"]
+CONF_ACASM = "acasm"
+ACASM = ["none", "registrar", "associate", "fellow"]
 
 NOTES_MAX = 1000
 MAX_ATTACHMENTS = 5

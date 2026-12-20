@@ -38,8 +38,19 @@ def is_aviation(role: str | None) -> bool:
     return role in ("AVMO", "SAVMO", "RAVMO")
 
 
-def rules_for(role: str | None) -> str:
-    return "\n\n".join([_R["racgp"]] + ([_R["avmo"]] if is_aviation(role) else []) + [HA_NOTES])
+def in_acasm(acasm: str | None) -> bool:
+    return acasm in ("registrar", "associate", "fellow")
+
+
+def rules_for(role: str | None, acasm: str | None = None) -> str:
+    return "\n\n".join([_R["racgp"]] + ([_R["avmo"]] if is_aviation(role) else []) + ([_R["acasm"]] if in_acasm(acasm) else []) + [HA_NOTES])
+
+
+def acasm_minimums(acasm: str | None) -> dict:
+    """ACAsM CPD minimums: Fellows 50 h; Associate Fellows (and registrars, as a working target) 25 h."""
+    if acasm == "fellow":
+        return {"total": 50, "EA": 12.5, "RP": 5, "MO": 5, "RP_MO": 25, "specialty_share": 0.5}
+    return {"total": 25, "EA": 6.25, "RP": 2.5, "MO": 2.5, "RP_MO": 12.5, "specialty_share": 0.5}
 
 
 def iam_minimums(role: str | None) -> dict:
