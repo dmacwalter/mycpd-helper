@@ -707,6 +707,26 @@ acasm_reference:
           - codes
           - training
     config_entry_id: *id001
+casa_progress:
+  name: CASA DAME progress
+  description: 'CASA DAME designation CPD: entries since the last renewal that would count at re-appointment (ASAM/IAASM/AsMA conference, state events, MRO/RDAQ/RFDS courses, CASA eLearning) and the period
+    they''d likely give. Aviation roles only.'
+  fields:
+    renewed:
+      name: Last renewed
+      description: Date the designation was last renewed (YYYY-MM-DD). Saved.
+      required: false
+      selector: *id005
+    period_years:
+      name: Period (years)
+      description: Length of the current designation, 1 to 3. Saved.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 3
+          mode: box
+    config_entry_id: *id001
 acasm_progress:
   name: ACAsM progress
   description: ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.

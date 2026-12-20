@@ -1,7 +1,7 @@
 """Writes custom_components/mycpd/services.yaml, strings.json and translations/en.json.
 Run from custom_components/mycpd: python3 ../../scripts/gen-ha-strings.py"""
 import json, yaml
-T = {"text": {"text": None}, "multi": {"text": {"multiline": True}}, "num": {"number": {"min": 0, "max": 24, "step": 0.5, "mode": "box"}},
+T = {"text": {"text": None}, "period": {"number": {"min": 1, "max": 3, "mode": "box"}}, "multi": {"text": {"multiline": True}}, "num": {"number": {"min": 0, "max": 24, "step": 0.5, "mode": "box"}},
      "year": {"number": {"min": 2023, "max": 2100, "mode": "box"}}, "bool": {"boolean": None}, "obj": {"object": None},
      "date": {"text": None}, "plr": {"select": {"options": ["CSP", "HI", "EP"], "multiple": True}},
      "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}}, "acasm": {"select": {"options": ["none", "registrar", "associate", "fellow"]}},
@@ -90,6 +90,9 @@ S = {
  "year_end_forms": ("Year-end forms", "The official sets the profile points to (IAM and/or Serco), each made separately. Generic only if listed in sets. Aviation roles only.", {
     "sets": x("Sets", "Default: from the profile.", "sets"), **FORM_FIELDS}),
  "acasm_reference": ("ACAsM reference", "caps: per-activity hour caps; codes: the portal's Activity Codes; training: fellowship training and the RAVMO pathway (registrars only).", {"section": x("Section", "caps, codes or training.", "acasm_section", True)}),
+ "casa_progress": ("CASA DAME progress", "CASA DAME designation CPD: entries since the last renewal that would count at re-appointment (ASAM/IAASM/AsMA conference, state events, MRO/RDAQ/RFDS courses, CASA eLearning) and the period they'd likely give. Aviation roles only.", {
+    "renewed": x("Last renewed", "Date the designation was last renewed (YYYY-MM-DD). Saved.", "date"),
+    "period_years": x("Period (years)", "Length of the current designation, 1 to 3. Saved.", "period")}),
  "acasm_progress": ("ACAsM progress", "ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.", {"year": f("year")}),
  "acasm_summary": ("ACAsM CPD summary", "PDF and CSV in the ACAsM portal's field order (annual), or the last 3 years for a Fellowship application. Propose Activity Codes and get the user's OK first. ACAsM members and registrars only.", {
     "year": f("year"), "layout": x("Layout", "annual: one year to key into the portal; application: last 3 years.", "acasm_layout", True),

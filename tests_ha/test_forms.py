@@ -214,3 +214,24 @@ def test_thin_margins_from_totals():
     from custom_components.mycpd.services import _thin_margins
     got = _thin_margins({"EA": 23.5, "RP": 10, "MO": 2.5, "RP_MO": 12.5, "total": 36}, {"total": 15, "EA": 5, "RP": 2, "MO": 2, "RP_MO": 7})
     assert got == [{"category": "MO", "hours": 2.5, "minimum": 2, "margin": 0.5}]
+
+
+def test_casa_kinds():
+    from custom_components.mycpd.services import _casa_kind
+    assert _casa_kind("AVMO: ASAM Conference") == "major_conference_3y"
+    assert _casa_kind("AsMA annual scientific meeting") == "major_conference_3y"
+    assert _casa_kind("AVMO: ASAM regional meeting Brisbane") == "state_event"
+    assert _casa_kind("AMSVIC seminar") == "state_event"
+    assert _casa_kind("CASA eLearning - Class 2 medical certification") == "course_1y"
+    assert _casa_kind("AVMO: CASA Grand Rounds - ADHD") is None
+
+
+async def test_casa_progress(hass, entry):
+    ask = await call(hass, "casa_progress")
+    assert not ask["made"] and ask["standing"].startswith("must meet")
+    entry.runtime_data.client.acts["k1"] = act("k1", f"{Y}-03-01", "AVMO: ASAM regional meeting", ea=2)
+    p = await call(hass, "casa_progress", renewed=f"{Y}-01-15", period_years=3)
+    assert p["next_reappointment_due"] == f"{Y + 3}-01-15" and p["likely_next_period_years"] in (2, 3)
+    assert any(x["key"] == "k1" and x["counts_as"] == "state_event" for x in p["qualifying_so_far"])
+    again = await call(hass, "casa_progress")  # saved
+    assert again["renewed"] == f"{Y}-01-15" and len(again["options"]) == 5

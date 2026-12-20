@@ -802,6 +802,24 @@
         }
       }
     },
+    "casa_progress": {
+      "name": "CASA DAME progress",
+      "description": "CASA DAME designation CPD: entries since the last renewal that would count at re-appointment (ASAM/IAASM/AsMA conference, state events, MRO/RDAQ/RFDS courses, CASA eLearning) and the period they'd likely give. Aviation roles only.",
+      "fields": {
+        "renewed": {
+          "name": "Last renewed",
+          "description": "Date the designation was last renewed (YYYY-MM-DD). Saved."
+        },
+        "period_years": {
+          "name": "Period (years)",
+          "description": "Length of the current designation, 1 to 3. Saved."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only needed if more than one myCPD account is set up."
+        }
+      }
+    },
     "acasm_progress": {
       "name": "ACAsM progress",
       "description": "ACAsM CPD for a year against the user's ACAsM minimums, the 50% aerospace-specific test, PDP status and the lodging deadline. ACAsM members and registrars only.",
