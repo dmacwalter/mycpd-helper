@@ -1,7 +1,7 @@
 """Constants for the myCPD helper."""
 
 DOMAIN = "mycpd"
-VERSION = "0.6.1"
+VERSION = "0.6.2"
 
 OKTA = "https://okta.racgp.org.au"
 ISSUER = OKTA + "/oauth2/default"

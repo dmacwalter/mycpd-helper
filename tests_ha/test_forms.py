@@ -111,6 +111,15 @@ async def test_progress_thin_margin(hass, entry):
     p = await call(hass, "progress", year=Y)
     assert {"category": "MO", "hours": 5, "minimum": 5, "margin": 0} in p["no_margin"] and "no_margin_note" in p
 
+    async def capped(year):  # myCPD counts MO up to its own caps: its parts win over summing the entries
+        parts = [{"category_code": k, "description": k, "hours": h, "minimum": 0, "completed": True} for k, h in (("EA", 73.5), ("RP", 29), ("MO", 5))]
+        return {"cycle": str(year), "requirements": [{"category_group_requirements": [
+            {"category_group_code": "RPMOEU", "description": "Any", "hours": 107.5, "minimum": 12.5, "completed": True, "category_requirements": parts}]}]}
+    entry.runtime_data.client.acts["c7"] = act("c7", f"{Y}-11-02", "Another audit", mo=5)
+    entry.runtime_data.client.requirements = capped
+    p = await call(hass, "progress", year=Y)
+    assert [t["category"] for t in p["no_margin"]] == ["MO"]
+
 
 async def test_requirements_precedence(hass, entry):
     await call(hass, "set_requirements", body="iam", year=Y, kind="override", minimums={"total": 20}, source="my own target")
