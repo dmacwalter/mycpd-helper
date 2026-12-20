@@ -2,6 +2,7 @@
 body: serco_ahs
 year: 2026
 name: Serco AHS (ADF Health Services Contract)
+standing: "advisory: an employer (contract) expectation that sits under your RACGP CPD, not a registration requirement."
 source: AVMO CPD_DIR_v1.0_AHSC_CG_108 (Serco directive, effective 23/09/2026)
 period: 1 January to 31 December
 minimums:

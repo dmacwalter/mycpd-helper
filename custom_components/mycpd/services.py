@@ -297,7 +297,7 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
     extra = _margin_out(thin)
     return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
             "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
-            "minimums": r["minimums"], "minimums_source": r["source"], **extra, "groups": groups}
+            "minimums": r["minimums"], "minimums_source": r["source"], "standing": r.get("standing"), **extra, "groups": groups}
 
 
 def _margin_out(thin: list[dict]) -> dict:
@@ -725,7 +725,7 @@ async def iam_progress(c: Ctx, call: ServiceCall) -> dict:
             lk = aviation_likelihood(x["title"] or "")
             if lk["level"] != "unlikely":
                 maybe.append({"date": x["date"], "title": x["title"], "key": x["key"], **lk})
-    return {"year": y, "role": c.role, "minimums": mn, "minimums_source": r["source"], "pdp_included": inc and any(x["kind"] == "PDP" for x in pick),
+    return {"year": y, "role": c.role, "minimums": mn, "minimums_source": r["source"], "standing": r.get("standing"), "pdp_included": inc and any(x["kind"] == "PDP" for x in pick),
             "totals": totals, "met": not gaps, "short_of": gaps, **_margin_out(_thin_margins(totals, mn)),
             **({"assumption": "RAVMOs share the AVMO 15 h minimum; the AVMO split is assumed."} if c.role == "RAVMO" else {}),
             "avmo_entries": [{"date": x["date"], "title": x["title"], "key": x["key"], "types": x["types"], "kind": x["kind"],
@@ -851,7 +851,7 @@ async def _make_set(c: Ctx, call: ServiceCall, y: int, which: str, pool_set: str
     signed = d.get("signed_on", "")
     flags, gone, need = await _review(c, pick)
     out: dict = {"set": which, "body": r["name"], "year": y, "entries": len(rows), "pdp_included": any(x["kind"] == "PDP" for x in pick),
-                 "totals": t, "minimums": mn, "minimums_source": r["source"], "met": not short, "short_of": short, **_margin_out(_thin_margins(t, mn)),
+                 "totals": t, "minimums": mn, "minimums_source": r["source"], "standing": r.get("standing"), "met": not short, "short_of": short, **_margin_out(_thin_margins(t, mn)),
                  "iam_flags": flags, **({"iam_flags_dismissed": gone} if gone else {}), **({"rp_entries_needing_reflection": need} if need else {})}
     checks: list[str] = list(r.get("notes") or [])
     files: list[dict] = []
@@ -1017,7 +1017,8 @@ async def acasm_progress(c: Ctx, call: ServiceCall) -> dict:
             lk = aviation_likelihood(x["title"] or "")
             if lk["level"] != "unlikely":
                 maybe.append({"date": x["date"], "title": x["title"], "key": x["key"], **lk})
-    return {"year": y, "acasm": c.acasm, "minimums": mn, "totals": totals, "aerospace_specific": {**aero_t, "share": round(share, 2)},
+    standing = (await c.rules_of("acasm", y)).get("standing")
+    return {"year": y, "acasm": c.acasm, "standing": standing, "minimums": mn, "totals": totals, "aerospace_specific": {**aero_t, "share": round(share, 2)},
             "met": not gaps, "short_of": gaps, "pdp_status": pdp_status,
             **({"assumption": "Registrars use the Associate Fellow minimums as a working target; ACAsM sets no separate registrar figure."} if c.acasm == "registrar" else {}),
             "maybe_aviation_unprefixed": maybe,

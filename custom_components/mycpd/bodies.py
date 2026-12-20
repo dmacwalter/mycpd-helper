@@ -13,7 +13,7 @@ import yaml
 
 HERE = Path(__file__).parent / "bodies"
 BODIES = ("iam", "serco_ahs", "racgp", "acasm")
-FIELDS = ("include_pdp", "due", "submit_to", "submit_note")
+FIELDS = ("standing", "include_pdp", "due", "submit_to", "submit_note")
 
 
 @lru_cache(maxsize=32)

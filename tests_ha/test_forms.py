@@ -112,6 +112,7 @@ async def test_progress_thin_margin(hass, entry):
     assert {"category": "MO", "hours": 5, "minimum": 5, "margin": 0} in p["no_margin"] and "no_margin_note" in p
 
     i = await call(hass, "iam_progress", year=Y)  # IAM totals get the same check
+    assert p["standing"].startswith("must meet") and i["standing"].startswith("advisory")
     assert all(t["minimum"] <= t["hours"] < t["minimum"] + 1 for t in i.get("no_margin", []))
 
 

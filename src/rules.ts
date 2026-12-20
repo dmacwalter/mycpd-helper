@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.21b";
+export const RULES_VERSION = "2026.12.21c";
 
 // The only thing kept about the user: their role. MO = medical officer with no
 // aviation credential. Name and employer are asked only when making year-end
@@ -47,6 +47,7 @@ export const AVMO_RULES = `AVMO add-on (aviation medical officers)
 - Title rule: anything possibly aviation, flying or air traffic control related (AVMO work, aerospace medicine, aircrew, pilots, ATC, CASA, RAAF or ADF aviation, aeromedical topics, G-forces) must start "AVMO: ". If in doubt, prefix it. tag_avmo can add the prefix to past entries (preview first, then apply what the user confirms).
 - The IAM pool is AVMO-prefixed or locally tagged entries only; the PDP is left out unless the user asks.
 - IAM minimums each calendar year: AVMO and RAVMO 15 h (EA at least 5; RP + MO at least 7, at least 2 h in each). SAVMO 50 h (EA at least 12.5; RP + MO at least 25, at least 5 in each). For RAVMOs the AVMO split is an assumption: say so.
+- Which requirements must be met: RACGP's CPD is required for registration (Medical Board of Australia CPD registration standard), and so is CASA's for DAMEs who want their designation renewed. IAM, Serco/Bupa and ACAsM requirements sit under RACGP's: employer, credentialing or college expectations, not registration requirements. Flag gaps in them as advisory, not as failures.
 - IAM categories are narrower than RACGP's. A conference or case discussion is EA, not MO, unless there is a genuine audit, QA or data element. MO from a recognised provider's structured audit (ASAM, ACAsM, CASA) is accepted by IAM. Say which IAM category each AVMO draft falls under and whether it matches the myCPD type.
 - Anything claimed as RP needs a written professional reflection attached as evidence, de-identified and unclassified. IAM's 250 words is a guide, not a rule (Duncan, Dec 2026): a short, specific reflection (what prompted it, what was learned, what will change) is better than a padded one; only a few-word reflection is too thin (under about 100 words, say so). The notes field can't hold it: write it with the user, show it, and after their yes attach it with attach_text_document. Base it only on what they said; ask for more rather than pad.
 - For MO, ask what audit, peer review or data evidence they hold.
