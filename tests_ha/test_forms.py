@@ -35,7 +35,7 @@ class YearFake(FakeMyCpd):
     def __init__(self, *a):
         super().__init__(*a)
         self.acts = {x["key"]: x for x in [
-            act("c1", f"{Y}-02-09", "AVMO: ASAM Conference", ea=12, mo=6, notes="Attended the conference and the pre-conference case activities."),
+            act("c1", f"{Y}-02-09", "AVMO: Aviation medicine conference", ea=12, mo=6, notes="Attended the conference and the pre-conference case activities."),
             act("c2", f"{Y}-03-01", "AVMO: Case discussion / reflection - review of physical forces", rp=1.5, mo=0.5,
                 notes="Audit of my own aircrew cases. Reflections of ongoing management for specific case s"),
             act("c3", f"{Y}-04-01", "AVMO: IAM AVMO CPD webinar - hypoxia", ea=1, rp=1, notes="Reflected on it.", files=["Reflection - IAM AVMO CPD webinar - hypoxia.pdf"]),
@@ -97,6 +97,19 @@ async def test_iam_flags_and_reflections(hass, entry):
     i2 = await call(hass, "iam_progress", year=Y)
     assert ("c1", "mo_no_audit") not in {(f["key"], f["flag"]) for f in i2["iam_flags"]}
     assert i2["iam_flags_dismissed"][0]["key"] == "c1"
+    entry.runtime_data.client.acts["c5"] = act("c5", f"{Y}-09-11", "AVMO: ASAM Conference", ea=13.5, mo=2.5)  # ASAM/ACAsM/CASA structured audit counts as MO
+    i3 = await call(hass, "iam_progress", year=Y)
+    assert ("c5", "mo_no_audit") not in {(f["key"], f["flag"]) for f in i3["iam_flags"]}
+
+
+async def test_progress_thin_margin(hass, entry):
+    p = await call(hass, "progress", year=Y)
+    assert all(t["minimum"] <= t["hours"] < t["minimum"] + 1 for t in p.get("no_margin", []))
+    for a in entry.runtime_data.client.acts.values():
+        a["types"].pop("MO", None)
+    entry.runtime_data.client.acts["c6"] = act("c6", f"{Y}-11-01", "Audit of my own records", mo=5)
+    p = await call(hass, "progress", year=Y)
+    assert {"category": "MO", "hours": 5, "minimum": 5, "margin": 0} in p["no_margin"] and "no_margin_note" in p
 
 
 async def test_requirements_precedence(hass, entry):
@@ -184,7 +197,7 @@ async def test_official_sets(hass, entry):
                      f"AVMO_CPD_Coversheet_FRM_v1.0_AHS_CG_215_Smith_{Y}.docx", f"AVMO_CPD_Log_FRM_v1.0_AHS_CG_209_Smith_{Y}.docx"]
     from pypdf import PdfReader
     log = PdfReader(Path(iam["files"][1]["file"]))
-    assert "ASAM Conference" in log.get_fields()["TextActivity 1"]["/V"] and "Dropdown1" not in log.get_fields()
+    assert "Aviation medicine conference" in log.get_fields()["TextActivity 1"]["/V"] and "Dropdown1" not in log.get_fields()
     doc = zipfile.ZipFile(io.BytesIO(Path(serco["files"][1]["file"]).read_bytes())).read("word/document.xml").decode()
     assert "Professional Development Plan" in doc and doc.count("Click or tap") == 0 and "01/2026" in doc
     assert serco["printed"]["signature"] == "image inserted"
