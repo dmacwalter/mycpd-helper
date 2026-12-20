@@ -131,11 +131,11 @@ test("AI-sounding phrases are flagged, plain notes aren't", () => {
 test("email_search_hints adds aviation senders only for aviation roles", async () => {
   fakeMyCpd(0);
   const mo = await run("email_search_hints", {}, await ctx("MO"));
-  for (const s of ["racgp.org.au", "acrrm.org.au", "thinkgp.com.au"]) assert.ok(JSON.stringify(mo.search_senders).includes(s), s);
+  for (const s of ["racgp.org.au", "acrrm.org.au", "thinkgp.com.au", "avant.org.au", "gpsa.org.au"]) assert.ok(JSON.stringify(mo.search_senders).includes(s), s);
   assert.ok(!JSON.stringify(mo).includes("casa.gov.au"));
   assert.ok(mo.never_quick_log.some((x: any) => x.from === "mailer@racgp.org.au"));
   const avmo = await run("email_search_hints", {}, await ctx("AVMO"));
-  assert.ok(JSON.stringify(avmo.search_senders).includes("updates@communication.casa.gov.au"));
+  for (const s of ["casa.gov.au", "asam.org.au", "acasm.org.au"]) assert.ok(JSON.stringify(avmo.search_senders).includes(s), s);
 });
 
 test("temporary keys are recognised", () => {

@@ -137,11 +137,11 @@ async def test_check_draft_reports_notes_length(hass, entry):
 async def test_email_search_hints(hass, entry):
     h = await call(hass, "email_search_hints")
     senders = " ".join(s["from"] for s in h["search_senders"])
-    assert all(x in senders for x in ("racgp.org.au", "acrrm.org.au", "thinkgp.com.au")) and "casa.gov.au" not in senders  # MO: no aviation senders
+    assert all(x in senders for x in ("racgp.org.au", "acrrm.org.au", "thinkgp.com.au", "avant.org.au", "gpsa.org.au")) and "casa.gov.au" not in senders  # MO: no aviation senders
     assert any("mailer@racgp.org.au" in x["from"] for x in h["never_quick_log"]) and "attended" in h["evidence"]
     await call(hass, "set_role", role="AVMO")
     senders = " ".join(s["from"] for s in (await call(hass, "email_search_hints"))["search_senders"])
-    assert "updates@communication.casa.gov.au" in senders and "clinicaldevelopment@serco-ap.com" in senders
+    assert all(x in senders for x in ("casa.gov.au", "asam.org.au", "acasm.org.au")) and "clinicaldevelopment@serco-ap.com" in senders
 
 
 @pytest.mark.parametrize("notes", [

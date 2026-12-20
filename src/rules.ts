@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.20d";
+export const RULES_VERSION = "2026.12.20e";
 
 // The only thing kept about the user: their role. MO = medical officer with no
 // aviation credential. Name and employer are asked only when making year-end
@@ -109,14 +109,16 @@ export const EMAIL_HINTS = {
     { from: "racgp.org.au (including mailer@racgp.org.au and check, and cpd.assist@racgp.org.au)", what: "RACGP events, check units, gplearning, AJGP and CPD support. Many of these reach myCPD by themselves: see never_quick_log" },
     { from: "acrrm.org.au", what: "ACRRM courses, webinars and certificates" },
     { from: "thinkgp.com.au", what: "thinkGP courses and webinars (certificates of completion)" },
-    { from: "communications@m.avant.org.au", what: "Avant webinars and courses (certificates follow)" },
+    { from: "avant.org.au (e.g. communications@m.avant.org.au)", what: "Avant webinars, courses and risk education (certificates follow)" },
+    { from: "gpsa.org.au", what: "GPSA (General Practice Supervisors Australia) supervisor education and webinars" },
     { from: "info@amaqeti.edu.au", what: "AMA Queensland education (AMAQ ETI) courses" },
     { from: "Australia Wide First Aid, Coast2Country and other first aid or CPR providers", what: "CPR and first aid certificates (the triennial hands-on CPR requirement)" },
   ],
   search_senders_aviation: [
     { from: "clinicaldevelopment@serco-ap.com", what: "Serco Quick Rounds and AVMO clinical development sessions" },
-    { from: "updates@communication.casa.gov.au", what: "CASA DAME newsletter, MRS notices and Grand Rounds" },
-    { from: "info@asam.org.au", what: "ASAM (aviation medicine society) meetings and webinars" },
+    { from: "casa.gov.au (e.g. updates@communication.casa.gov.au)", what: "CASA DAME newsletter, DAME webinars, MRS notices and Grand Rounds" },
+    { from: "asam.org.au (e.g. info@asam.org.au)", what: "ASAM (aviation medicine society) conference, meetings and webinars" },
+    { from: "acasm.org.au", what: "ACAsM (Australasian College of Aerospace Medicine) meetings, webinars and CPD notices" },
   ],
   search_terms: ["certificate of attendance", "certificate of completion", "thank you for attending", "CPD hours", "recording", "course results", "your registration"],
   never_quick_log: [
