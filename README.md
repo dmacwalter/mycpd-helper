@@ -8,8 +8,8 @@ Logging CPD is one of those wee jobs that piles up. This makes it a lot
 quicker. Tell Claude what you did, or drop in the certificate or the
 course details, and it uses that to help you write the entry. It'll ask for
 anything that's missing, give you a hand with the reflection, and suggest
-whether the hours are EA, MO or RP. You check the draft, and nothing goes into
-myCPD until you say yes.
+whether the hours are EA, MO or RP. You check the draft, and once you say yes,
+it'll log it for you in myCPD, with the evidence.
 
 It's free, it's private, and it was built by a GP who'd rather be doing
 anything else than typing up CPD.
