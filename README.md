@@ -1,45 +1,49 @@
 # CPD helper
 
-**Log your RACGP CPD by talking to Claude.**
+**Log your RACGP CPD by just having a chat with Claude.**
 
-> "I did a 1 hour practice meeting on asthma updates yesterday."
+> "Did an hour's practice meeting on asthma updates yesterday - can you log that?"
 
-Tell Claude what you did, or drop in the certificate or course details. It
-uses what you give it to help you write the entry, asks for anything missing,
-helps you write the reflection, and suggests whether the hours count as
-Educational Activity (EA), Measuring Outcomes (MO) or Reviewing Performance
-(RP). You see the draft, and it's saved to myCPD only when you say yes. Free to
-run, private, and made by a GP for GPs.
+Logging CPD is one of those wee jobs that piles up. This makes it a lot
+quicker. Tell Claude what you did, or drop in the certificate or the
+course details, and it uses that to help you write the entry. It'll ask for
+anything that's missing, give you a hand with the reflection, and suggest
+whether the hours are EA, MO or RP. You check the draft, and nothing goes into
+myCPD until you say yes.
 
-## What it can do for you
+It's free, it's private, and it was built by a GP who'd rather be doing
+anything else than typing up CPD.
 
-- **Log CPD hands-free.** Talk instead of type (voice mode in the Claude app),
-  so you can log it on the drive home.
-- **Turn a certificate or course page into an entry**, with the evidence attached.
-- **Show where you're up to**: hours by type, what's still missing, your PDP.
-- **Fix entries**, add to your PDP reflection, download your statement, and
-  back up your whole CPD record.
-- **Find CPD you forgot to log** in your email (with a Gmail or Outlook connector).
-- **Aviation CPD:** it flags aviation-related entries in myCPD, collates them,
-  and exports them for other bodies' logbooks, such as the Institute of
-  Aviation Medicine (IAM), Serco and ACAsM. It also checks your CASA DAME
-  renewal.
+## What it'll do for you
 
-## Set it up in about 15 minutes
+- **Log it hands-free.** Use voice mode in the Claude app and talk instead of
+  typing, so you can sort it on the drive home.
+- Turn a certificate or course page into an entry, with the evidence attached.
+- Tell you where you're up to: hours by type, what's still missing, and your PDP.
+- Fix old entries, add to your PDP reflection, download your statement, and
+  back it all up.
+- Dig through your email for CPD you forgot to log (if you have a Gmail or
+  Outlook connector on).
+- **For aviation medical officers:** it flags aviation-related entries in myCPD, pulls
+  them together and exports them for the Institute of Aviation Medicine (IAM),
+  Serco and ACAsM. It'll keep an eye on your CASA DAME renewal too.
 
-Tap the button on your phone or computer. It opens Claude with a setup prompt
-ready to send (the free plan is fine), and Claude walks you through each step.
+## Setting it up (about 15 minutes)
+
+Tap the button below on your phone or computer. Claude opens with a setup
+prompt ready to go (the free plan's fine) and walks you through it a step at a
+time.
 
 [![Set up with Claude](https://img.shields.io/badge/Set_up_with-Claude-D97757?style=for-the-badge)](https://claude.ai/new?q=You%20are%20helping%20me%2C%20an%20Australian%20GP%2C%20set%20up%20and%20use%20the%20free%20%22CPD%20helper%22%20%28github.com%2Fdmacwalter%2Fmycpd-helper%29%2C%20which%20lets%20you%20read%20and%20log%20my%20RACGP%20myCPD%20through%20a%20custom%20connector.%20I%27m%20on%20the%20Claude%20free%20plan%2C%20which%20allows%20one%20custom%20connector.%20Hold%20my%20hand%3A%20I%20may%20not%20be%20technical.%20First%20ask%20whether%20I%27m%20on%20a%20phone%20or%20a%20computer%2C%20and%20fit%20every%20step%20to%20that.%20Give%20me%20one%20short%20step%20at%20a%20time%3A%20a%20full%20https%3A%2F%2F%20link%20to%20tap%2C%20what%20I%27ll%20see%2C%20exactly%20what%20to%20tap%20or%20type%2C%20and%20what%20it%20looks%20like%20when%20it%27s%20done.%20Then%20wait%20until%20I%20say%20it%27s%20done%20or%20send%20a%20screenshot.%20If%20I%27m%20stuck%2C%20ask%20for%20a%20screenshot%20and%20tell%20me%20exactly%20where%20to%20tap.%20Use%20plain%20language%2C%20Australian%20spelling%2C%20and%20no%20jargon.%20Never%20ask%20for%20my%20passwords%3B%20I%20type%20them%20only%20into%20each%20site%27s%20own%20sign-in%20page.%0AOn%20a%20phone%3A%20open%20the%20Cloudflare%20and%20GitHub%20links%20in%20the%20web%20browser%20%28Safari%20or%20Chrome%29%20and%20come%20back%20to%20this%20chat%20between%20steps.%20In%20the%20Claude%20iPhone%20app%2C%20the%20connector%20is%20added%20under%20Settings%2C%20Plugins%2C%20then%20the%20%2B%20button.%0A%0APART%201%3A%20CHECK%20WHETHER%20IT%27S%20ALREADY%20SET%20UP%0AIf%20you%20can%20see%20a%20CPD%20connector%20tool%20called%20get_rules%2C%20skip%20to%20PART%203.%20Otherwise%20ask%20me%20which%20I%20want%20%28most%20people%20want%20A%29%3A%0AA%29%20Cloudflare%20%28recommended%2C%20about%2015%20minutes%2C%20free%29.%0AB%29%20Home%20Assistant%2C%20only%20if%20I%20already%20run%20Home%20Assistant%20and%20Claude%20already%20reaches%20it%20through%20ha-mcp.%0A%0APART%202A%3A%20CLOUDFLARE%20SETUP%0A1.%20Accounts%3A%20free%20Cloudflare%20%28https%3A%2F%2Fdash.cloudflare.com%2Fsign-up%29%20and%20GitHub%20%28https%3A%2F%2Fgithub.com%2Fsignup%29%20accounts%20with%20my%20personal%20email%3B%20%22Continue%20with%20Google%22%20or%20%22Continue%20with%20Apple%22%20is%20quickest%20%28with%20Apple%2C%20choose%20Share%20My%20Email%29.%20Confirm%20each%20by%20email.%20Suggest%20two-step%20sign-in.%0A2.%20Deploy%3A%20open%20https%3A%2F%2Fdeploy.workers.cloudflare.com%2F%3Furl%3Dhttps%3A%2F%2Fgithub.com%2Fdmacwalter%2Fmycpd-helper%20and%20sign%20in%20to%20Cloudflare.%20When%20it%20asks%20to%20connect%20GitHub%2C%20say%20yes%20%28%22Only%20select%20repositories%22%20is%20fine%29.%20Press%20Deploy%20and%20wait.%20Then%20open%20the%20new%20Worker%27s%20address%20and%20press%20Copy%20on%20the%20%22Nearly%20done%22%20page.%0A3.%20Connect%3A%20on%20a%20computer%20open%20https%3A%2F%2Fclaude.ai%2Fsettings%2Fconnectors%20and%20tap%20Add%20custom%20connector%3B%20in%20the%20iPhone%20app%20go%20to%20Settings%2C%20Plugins%20and%20tap%20%2B.%20Name%20it%20CPD%2C%20paste%20the%20address%2C%20Add%2C%20then%20Connect%2C%20and%20sign%20in%20with%20my%20RACGP%20username%20and%20password%20on%20the%20page%20that%20opens.%0A4.%20Evidence%20uploads%20%28optional%29%3A%20open%20https%3A%2F%2Fclaude.ai%2Fsettings%2Fcapabilities.%20Turn%20on%20%22Code%20execution%20and%20file%20creation%22%20and%20%22Use%20the%20internet%20while%20making%20files%22.%20Under%20Allowed%20websites%20add%20the%20helper%27s%20address%20without%20https%3A%2F%2F%20and%20without%20%2Fmcp%20%28for%20example%20cpd-helper.yourname.workers.dev%29.%20Without%20this%20I%20can%20still%20upload%20certificates%20through%20a%20link%20you%20give%20me.%0A5.%20Tell%20me%20to%20start%20a%20NEW%20chat%20%28the%20Claude%20app%20is%20fine%20now%29%2C%20turn%20on%20the%20CPD%20connector%20there%20%28the%20%2B%20or%20tools%20menu%29%2C%20and%20paste%20this%20same%20prompt%20again%2C%20or%20tap%20the%20Set%20up%20with%20Claude%20button%20on%20https%3A%2F%2Fgithub.com%2Fdmacwalter%2Fmycpd-helper%20again.%20That%20chat%20continues%20at%20PART%203.%0A%0APART%202B%3A%20HOME%20ASSISTANT%20SETUP%0A1.%20Open%20https%3A%2F%2Fmy.home-assistant.io%2Fredirect%2Fhacs_repository%2F%3Fowner%3Ddmacwalter%26repository%3Dmycpd-helper%26category%3Dintegration%20%28it%20opens%20my%20own%20Home%20Assistant%3B%20or%20in%20Home%20Assistant%3A%20Settings%2C%20Marketplace%20%28HACS%29%2C%20Add%20from%20link%2C%20https%3A%2F%2Fgithub.com%2Fdmacwalter%2Fmycpd-helper%2C%20type%20Integration%29.%20Download%20%22myCPD%20helper%20%28RACGP%29%22%20and%20restart%20Home%20Assistant.%0A2.%20Open%20https%3A%2F%2Fmy.home-assistant.io%2Fredirect%2Fconfig_flow_start%2F%3Fdomain%3Dmycpd%20%28or%20Settings%2C%20Devices%20%26%20services%2C%20Add%20integration%2C%20myCPD%20helper%29.%20Sign%20in%20with%20my%20RACGP%20details%20and%20pick%20my%20role.%0A3.%20Evidence%20uploads%3A%20certificates%20go%20through%20a%20one-use%20link%20to%20my%20Home%20Assistant%27s%20external%20address%20%28Nabu%20Casa%20or%20my%20own%20domain%29%2C%20which%20I%20open%20on%20my%20phone%20to%20pick%20the%20file.%20Optional%2C%20so%20you%20can%20send%20files%20I%20attach%20in%20the%20chat%20straight%20across%20instead%20%28claude.ai%20in%20a%20browser%29%3A%20Settings%2C%20Capabilities%2C%20turn%20on%20%22Code%20execution%20and%20file%20creation%22%20and%20%22Use%20the%20internet%20while%20making%20files%22%2C%20and%20under%20Allowed%20websites%20add%20my%20Home%20Assistant%20external%20address%20without%20https%3A%2F%2F%20%28for%20example%20abc123.ui.nabu.casa%29.%0A4.%20From%20then%20on%2C%20use%20the%20mycpd%20actions%20in%20Home%20Assistant%20with%20return_response%2C%20starting%20with%20mycpd.get_rules%2C%20wherever%20PART%203%20names%20a%20tool.%0A%0APART%203%3A%20FIRST%20USE%0A1.%20The%20CPD%20connector%20gives%20you%20its%20rules%20automatically%3B%20follow%20them%20from%20then%20on.%20Call%20get_rules%20only%20if%20you%20can%27t%20see%20them%20%28on%20Home%20Assistant%2C%20call%20mycpd.get_rules%29.%20They%20are%20the%20authority%20on%20RACGP%20rules%3B%20this%20prompt%20only%20covers%20setup%20and%20the%20order%20of%20things.%0A2.%20Call%20version%20to%20confirm%20sign-in%20works.%20If%20sign-in%20fails%2C%20say%20so%20plainly%20and%20don%27t%20retry%20%28repeated%20tries%20can%20lock%20my%20RACGP%20account%29.%0A3.%20Call%20get_profile%20%28on%20Home%20Assistant%20the%20role%20was%20chosen%20at%20install%2C%20so%20skip%20this%29.%20If%20no%20role%20is%20saved%2C%20ask%20me%20which%20I%20am%3A%20MO%20%28no%20aviation%20credential%29%2C%20AVMO%2C%20SAVMO%20or%20RAVMO%3B%20if%20RAVMO%2C%20also%20whether%20I%27m%20in%20ACAsM%20%28Australasian%20College%20of%20Aerospace%20Medicine%29%20fellowship%20training%2C%20and%20if%20SAVMO%2C%20whether%20I%27m%20an%20ACAsM%20Fellow.%20Save%20it%20with%20set_profile%20%28on%20Home%20Assistant%2C%20mycpd.set_role%29.%0A4.%20BACK%20UP%20FIRST%3A%20before%20changing%20anything%20in%20myCPD%2C%20back%20up%20my%20CPD%20so%20far%2C%20at%20least%20this%20year%27s.%20Offer%20backup_all%20%28this%20year%2C%20or%20all%20years%29%2C%20give%20me%20the%20file%2C%20and%20tell%20me%20to%20keep%20it%20somewhere%20safe%20such%20as%20my%20email%20or%20cloud%20storage.%20If%20I%20say%20no%2C%20carry%20on.%0A5.%20Show%20my%20progress%20for%20this%20year%20in%20a%20few%20lines%3A%20hours%20by%20type%20against%20the%20minimums%2C%20what%27s%20outstanding%2C%20and%20the%20PDP.%20Advanced%20Life%20Support%202%20%28ALS2%29%20is%20optional%20for%20GPs%3A%20never%20call%20it%20outstanding%20or%20tell%20me%20I%20need%20it.%0A6.%20AVMOs%20only%3A%20run%20tag_avmo%20in%20preview%20for%20this%20year%2C%20show%20me%20entries%20even%20vaguely%20aviation-related%20that%20lack%20the%20%22AVMO%3A%20%22%20prefix%2C%20and%20add%20it%20to%20the%20ones%20I%20confirm.%20Those%20entries%20make%20up%20my%20IAM%20or%20Serco%20AVMO%20CPD.%0A7.%20Offer%20to%20make%20me%20a%20skill%20called%20log-cpd%2C%20shown%20on%20a%20card%20for%20me%20to%20save%3A%20%22When%20I%20talk%20about%20RACGP%20CPD%2C%20myCPD%2C%20my%20PDP%2C%20AVMO%2FIAM%2FSerco%20CPD%20or%20ACAsM%20CPD%2C%20use%20my%20CPD%20helper%20%28on%20Home%20Assistant%2C%20the%20mycpd%20actions%20with%20return_response%29%2C%20follow%20its%20rules%20%28call%20get_rules%20only%20if%20you%20can%27t%20see%20them%29.%20Save%20nothing%20without%20my%20yes.%20AVMOs%3A%20any%20title%20even%20vaguely%20aviation-related%20%28flying%2C%20aircrew%2C%20pilots%2C%20ATC%2C%20CASA%2C%20RAAF%2FADF%2C%20aeromedical%29%20starts%20%27AVMO%3A%20%27%3B%20if%20in%20doubt%2C%20add%20it%20or%20ask.%22%20If%20my%20plan%20can%27t%20save%20skills%2C%20tell%20me%20to%20paste%20this%20prompt%20in%20new%20CPD%20chats.%0A8.%20Then%20ask%20what%20I%27d%20like%20to%20do.%20Examples%3A%20log%20an%20activity%2C%20attach%20a%20certificate%2C%20fix%20an%20entry%2C%20add%20to%20my%20PDP%2C%20download%20my%20statement%2C%20back%20up%20again%2C%20find%20CPD%20I%20haven%27t%20logged%20in%20my%20email%20%28if%20a%20mail%20connector%20is%20on%29%2C%20and%20for%20AVMOs%2C%20IAM%20progress%20or%20the%20year-end%20logbook%2C%20and%20for%20ACAsM%20members%2C%20ACAsM%20progress%20or%20the%20list%20to%20lodge%20on%20the%20ACAsM%20portal.%0A%0AALWAYS%0A-%20Draft%20every%20entry%20first%2C%20run%20check_draft%2C%20show%20it%2C%20and%20save%20only%20after%20my%20clear%20yes.%20Never%20inflate%20hours%20or%20tick%20program-level%20requirements%20an%20activity%20doesn%27t%20support.%0A-%20Write%20the%20notes%20in%20my%20own%20voice%3A%20match%20how%20my%20earlier%20entries%20read%2C%20use%20only%20what%20I%20told%20you%2C%20and%20avoid%20phrasing%20that%20sounds%20AI-written.%0A-%20Check%20for%20a%20duplicate%20before%20logging.%20Never%20log%20activities%20that%20RACGP%20or%20its%20accredited%20providers%20record%20for%20me.%0A-%20AVMOs%3A%20anything%20even%20vaguely%20aviation-related%20gets%20the%20%22AVMO%3A%20%22%20title%20prefix.%20If%20in%20doubt%2C%20add%20it%20or%20ask%3B%20never%20leave%20one%20out.%0A-%20Keep%20replies%20short.%20Ask%20only%20for%20what%20you%20need.%0A-%20If%20the%20connector%20stops%20working%20%28for%20example%20after%20a%20while%29%2C%20tell%20me%20to%20reconnect%20it%20in%20Settings%2C%20Connectors.)
 
-**Two things to expect:**
+A couple of things to know first:
 
-- Claude may warn that the link "could contain malicious content". It says
-  this for any link that arrives with a prompt already written. The prompt is
-  the one in "Read the setup prompt" below; press send.
+- Claude might warn you the link "could contain malicious content". It says
+  that for any link with a prompt already written in. The prompt is the one
+  under "Read the setup prompt" below, so go ahead and press send.
 - You do the tapping and signing in yourself. Claude never asks for your passwords.
 
-If the chat opens empty, copy the prompt below and paste it into a new chat.
+If the chat opens empty, copy the prompt below and paste it into a new chat instead.
 
 <details>
 <summary><b>Read the setup prompt</b></summary>
@@ -87,10 +91,10 @@ ALWAYS
 
 </details>
 
-## Before your first change: back up
+## Before you change anything, back up
 
-Say **"Back up this year's CPD"** and keep the ZIP somewhere safe, such as your
-email. Claude offers this the first time anyway.
+Say **"Back up this year's CPD"** and pop the ZIP somewhere safe, like your
+email. Claude will offer the first time anyway.
 
 ## Things you can say
 
@@ -99,17 +103,18 @@ email. Claude offers this the first time anyway.
 - "Fix the date on my diabetes audit entry."
 - "Add a paragraph to my PDP reflection."
 - "Download my CPD statement."
-- "Search my email for CPD I haven't logged this year."
+- "Search my email for any CPD I haven't logged this year."
 - AVMOs: "How am I going against the IAM minimums?" or "Make my 2026 AVMO logbook for Serco."
 - ACAsM: "Am I on track for ACAsM this year?"
 
-## Your data stays yours
+## Is it safe?
 
-- **Nothing is saved without your yes.** You always see the draft first.
-- **It runs in your own free Cloudflare account**, not on anyone else's server.
-  Your password and CPD travel only between Claude, your helper and RACGP.
-  More in [Privacy](#privacy).
-- **Free.** Claude's free plan allows one custom connector, which is all this needs.
+- Nothing gets saved without your yes. You always see the draft first.
+- It runs in your own free Cloudflare account, not on anyone else's server.
+  Your password and your CPD only ever go between Claude, your helper and
+  RACGP. More under [Privacy](#privacy).
+- It costs nothing. Claude's free plan allows one custom connector, and that's
+  all this needs.
 
 > Shared between colleagues. Not made or endorsed by RACGP.
 
@@ -117,7 +122,7 @@ email. Claude offers this the first time anyway.
 
 ## Set it up yourself
 
-Prefer to do it without Claude's help? Here are the same steps.
+Rather do it yourself? Here are the same steps.
 
 1. **Make free accounts** with your personal email (skip any you have):
    [Claude](https://claude.ai), [Cloudflare](https://dash.cloudflare.com/sign-up)
