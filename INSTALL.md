@@ -1,24 +1,25 @@
 # Install the CPD helper
 
-About 15 minutes. Use a computer if you can.
+About 15 minutes, on a phone or a computer. On a phone, do it in your web
+browser (Safari or Chrome), not the Claude app: the app can't add connectors.
 
 1. **Make two free accounts.** Sign up to [Cloudflare](https://dash.cloudflare.com/sign-up)
    and [GitHub](https://github.com/signup) with your personal email. Open the
    confirmation email from each and tap the link. We recommend turning on
    two-step sign-in for both.
-2. **Set up your helper.** Tap the orange **Deploy to Cloudflare** button in the
-   [README](README.md). Sign in to Cloudflare when asked. It then asks to connect your GitHub: say yes, so it can put your own copy of the helper there (that's how updates reach you). If GitHub offers **Only select repositories**, that's fine. Then tap **Deploy** and wait for it to finish.
+2. **Set up your helper.** Tap **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)**. Sign in to Cloudflare when asked. It then asks to connect your GitHub: say yes, so it can put your own copy of the helper there (that's how updates reach you). If GitHub offers **Only select repositories**, that's fine. Then tap **Deploy** and wait for it to finish.
    Open your new Worker's address and tap **Copy** on the "Nearly done" page.
-3. **Connect it to Claude.** In the Claude app or claude.ai: Settings,
-   Connectors, Add custom connector. Name it **CPD**, paste the address, tap
+3. **Connect it to Claude.** Open **[claude.ai/settings/connectors](https://claude.ai/settings/connectors)**
+   in your browser and tap **Add custom connector**. Name it **CPD**, paste the address, tap
    **Add**, then **Connect**. Sign in with your RACGP username and password.
-4. **Let Claude send evidence to your helper.** On claude.ai (in a web
-   browser): Settings, Capabilities. Make sure **Code execution and file
+4. **Let Claude send evidence to your helper.** Open
+   **[claude.ai/settings/capabilities](https://claude.ai/settings/capabilities)**. Make sure **Code execution and file
    creation** and **Use the internet while making files** are on. Under
    **Allowed websites**, add your helper's address without `https://` and
    without `/mcp`, for example `cpd-helper.yourname.workers.dev`. Without this,
    Claude gives you a link to upload certificates yourself instead.
-5. **Check it works.** Start a new chat and type: **check my CPD helper**.
+5. **Check it works.** Start a new chat (the app is fine from now on), turn on
+   the CPD connector in the + menu, and type: **check my CPD helper**.
 6. **Back up before you start.** Before you log or change anything, type:
    **back up this year's CPD**. Save the ZIP somewhere safe.
 
