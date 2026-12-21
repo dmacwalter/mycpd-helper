@@ -1,7 +1,7 @@
 # Install the CPD helper
 
-About 15 minutes, on a phone or a computer. On a phone, do it in your web
-browser (Safari or Chrome), not the Claude app: the app can't add connectors.
+About 15 minutes, on a phone or a computer. On a phone, open the Cloudflare
+and GitHub links in your web browser (Safari or Chrome).
 
 1. **Make two free accounts.** Sign up to [Cloudflare](https://dash.cloudflare.com/sign-up)
    and [GitHub](https://github.com/signup) with your personal email. Open the
@@ -10,7 +10,8 @@ browser (Safari or Chrome), not the Claude app: the app can't add connectors.
 2. **Set up your helper.** Tap **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)**. Sign in to Cloudflare when asked. It then asks to connect your GitHub: say yes, so it can put your own copy of the helper there (that's how updates reach you). If GitHub offers **Only select repositories**, that's fine. Then tap **Deploy** and wait for it to finish.
    Open your new Worker's address and tap **Copy** on the "Nearly done" page.
 3. **Connect it to Claude.** Open **[claude.ai/settings/connectors](https://claude.ai/settings/connectors)**
-   in your browser and tap **Add custom connector**. Name it **CPD**, paste the address, tap
+   and tap **Add custom connector** (in the Claude iPhone app: **Settings,
+   Plugins**, then **+**). Name it **CPD**, paste the address, tap
    **Add**, then **Connect**. Sign in with your RACGP username and password.
 4. **Let Claude send evidence to your helper.** Open
    **[claude.ai/settings/capabilities](https://claude.ai/settings/capabilities)**. Make sure **Code execution and file
