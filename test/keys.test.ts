@@ -8,8 +8,8 @@ import { findNewKey, isProvisionalKey } from "../src/keys";
 import { PACK } from "./racgp-calls";
 
 const D = todayBrisbane();
-const TEMP = "23-50#completed#981862d4-2fa1-49d3-b7d6-b309c88912bb#self_recorded";
-const REAL = "23-50#completed#28375766";
+const TEMP = "23-50#completed#00000000-0000-4000-8000-000000000001#self_recorded";
+const REAL = "23-50#completed#10000001";
 setKeyWaitMs(0);
 
 class FakeKv {

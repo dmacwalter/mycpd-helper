@@ -40,8 +40,8 @@ class YearFake(FakeMyCpd):
                 notes="Audit of my own aircrew cases. Talked through three invented cases"),
             act("c3", f"{Y}-04-01", "AVMO: IAM AVMO CPD webinar - hypoxia", ea=1, rp=1, notes="Reflected on it.", files=["Reflection - IAM AVMO CPD webinar - hypoxia.pdf"]),
             act("c4", f"{Y}-05-01", "AVMO: Import from ACASM diary", ea=1),
-            act("p1", f"{Y}-09-13", "Professional Development Plan", rp=2, kind="PDP"),
-            act("n1", f"{Y}-06-01", "Supervision of students or registrars", ea=2),
+            act("p1", f"{Y}-08-13", "Professional Development Plan", rp=2, kind="PDP"),
+            act("n1", f"{Y}-06-01", "Made-up supervision session", ea=2),
             act("n2", f"{Y}-07-01", "Planned MEC review of a made-up case", rp=1),
         ]}
         self.acts["c2"]["notes"] = self.acts["c2"]["notes"].ljust(200, "x")[:199] + "s"  # stops mid-word at exactly 200
@@ -65,7 +65,7 @@ async def call(hass, svc, **data):
 
 
 def test_aviation_words_are_whole_words():
-    assert aviation_likelihood("Supervision of students or registrars")["level"] == "unlikely"
+    assert aviation_likelihood("Made-up supervision session")["level"] == "unlikely"
     assert aviation_likelihood("Planned MEC review of a made-up case")["level"] == "unlikely"
     assert aviation_likelihood("Match day sports medicine")["level"] == "unlikely"  # "atc" inside "match"
     assert aviation_likelihood("Hypoxia lecture")["matched"] == ["hypoxia"]
@@ -97,7 +97,7 @@ async def test_iam_flags_and_reflections(hass, entry):
     i2 = await call(hass, "iam_progress", year=Y)
     assert ("c1", "mo_no_audit") not in {(f["key"], f["flag"]) for f in i2["iam_flags"]}
     assert i2["iam_flags_dismissed"][0]["key"] == "c1"
-    entry.runtime_data.client.acts["c5"] = act("c5", f"{Y}-09-11", "AVMO: ASAM Conference", ea=13.5, mo=2.5)  # ASAM/ACAsM/CASA structured audit counts as MO
+    entry.runtime_data.client.acts["c5"] = act("c5", f"{Y}-08-20", "AVMO: ASAM made-up conference", ea=6, mo=3)  # ASAM/ACAsM/CASA structured audit counts as MO
     i3 = await call(hass, "iam_progress", year=Y)
     assert ("c5", "mo_no_audit") not in {(f["key"], f["flag"]) for f in i3["iam_flags"]}
 
@@ -217,18 +217,18 @@ async def test_official_sets(hass, entry):
 
 def test_thin_margins_from_totals():
     from custom_components.mycpd.services import _thin_margins
-    got = _thin_margins({"EA": 23.5, "RP": 10, "MO": 2.5, "RP_MO": 12.5, "total": 36}, {"total": 15, "EA": 5, "RP": 2, "MO": 2, "RP_MO": 7})
+    got = _thin_margins({"EA": 20, "RP": 9, "MO": 2.5, "RP_MO": 11.5, "total": 31.5}, {"total": 15, "EA": 5, "RP": 2, "MO": 2, "RP_MO": 7})
     assert got == [{"category": "MO", "hours": 2.5, "minimum": 2, "margin": 0.5}]
 
 
 def test_casa_kinds():
     from custom_components.mycpd.services import _casa_kind
-    assert _casa_kind("AVMO: ASAM Conference") == "major_conference_3y"
+    assert _casa_kind("AVMO: ASAM made-up conference") == "major_conference_3y"
     assert _casa_kind("AsMA annual scientific meeting") == "major_conference_3y"
     assert _casa_kind("AVMO: ASAM regional meeting Brisbane") == "state_event"
     assert _casa_kind("AMSVIC seminar") == "state_event"
     assert _casa_kind("CASA eLearning - Class 2 medical certification") == "course_1y"
-    assert _casa_kind("AVMO: CASA Grand Rounds - ADHD") is None
+    assert _casa_kind("AVMO: CASA Grand Rounds - made-up topic") is None
 
 
 async def test_casa_progress(hass, entry):
