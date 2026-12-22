@@ -25,7 +25,12 @@ MFA = "Your RACGP account asks for an extra sign-in step (probably MFA), which t
 
 
 class SignInError(Exception):
-    """A sign-in problem to show a person. Never retried."""
+    """A sign-in problem to show a person. Never retried. rejected: RACGP turned
+    these details down, so trying them again could lock the account."""
+
+    def __init__(self, message: str, rejected: bool = False) -> None:
+        super().__init__(message)
+        self.rejected = rejected
 
 
 def _b64url(raw: bytes) -> str:
@@ -39,6 +44,16 @@ def claims(jwt: str) -> dict:
         return json.loads(base64.urlsafe_b64decode(part))
     except Exception:  # noqa: BLE001
         return {}
+
+
+def pass_info(access_token: str, id_token: str) -> dict:
+    """What the access token (the pass shown to the maintainer's store) carries:
+    field names only, and which of the user's personal details appear in it."""
+    a, i = claims(access_token), claims(id_token)
+    values = {str(x).lower() for v in a.values() for x in (v if isinstance(v, list) else [v])}
+    personal = [k for k in ("name", "given_name", "family_name", "email", "memberid")
+                if k in a or (i.get(k) and str(i[k]).lower() in values)]
+    return {"fields": sorted(a), "personal": personal}
 
 
 # ---------- RACGP's client ID, read from the myCPD web app's public script ----------
@@ -78,7 +93,7 @@ async def find_client_id(session: aiohttp.ClientSession) -> str:
 # ---------- sign-in ----------
 
 async def sign_in(username: str, password: str, client_id: str) -> dict:
-    """Return {"access_token", "member_id", "expires_at"}."""
+    """Return {"access_token", "member_id", "expires_at", "pass"}."""
     verifier = _b64url(secrets.token_bytes(32))
     challenge = _b64url(hashlib.sha256(verifier.encode()).digest())
     state = _b64url(secrets.token_bytes(16))
@@ -96,14 +111,15 @@ async def sign_in(username: str, password: str, client_id: str) -> dict:
             if not member.isdigit():
                 raise SignInError("RACGP signed you in but didn't give a member number.")
             return {"access_token": j["access_token"], "member_id": member,
-                    "expires_at": time.time() + int(j.get("expires_in") or 3600)}
+                    "expires_at": time.time() + int(j.get("expires_in") or 3600),
+                    "pass": pass_info(j["access_token"], j.get("id_token", ""))}
 
         async with s.post(OKTA + "/api/v1/authn", json={"username": username, "password": password},
                           headers={"Accept": "application/json"}) as a:
             status = a.status
             body = await a.json(content_type=None) if status == 200 else None
         if status == 401:
-            raise SignInError("Your RACGP username or password wasn't accepted. Check them and try again.")
+            raise SignInError("Your RACGP username or password wasn't accepted. Check them and try again.", rejected=True)
         if status == 429:
             raise SignInError("RACGP is limiting sign-ins right now. Wait a few minutes before trying again.")
         if status == 200:
@@ -144,7 +160,7 @@ async def sign_in(username: str, password: str, client_id: str) -> dict:
                 return await exchange({"grant_type": "interaction_code", "client_id": client_id,
                                        "interaction_code": code, "code_verifier": verifier})
             if "messages" in resp:
-                raise SignInError("RACGP said: " + "; ".join(m.get("message", "") for m in resp["messages"].get("value", [])))
+                raise SignInError("RACGP said: " + "; ".join(m.get("message", "") for m in resp["messages"].get("value", [])), rejected=True)
             sh = resp["stateHandle"]
             rem = {x["name"]: x for x in resp.get("remediation", {}).get("value", [])}
             if "identify" in rem:

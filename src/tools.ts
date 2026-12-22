@@ -125,11 +125,12 @@ export const TOOLS: Tool[] = [
         const mine = VERSION.split(".").map(Number);
         return arr.slice(0, i).every((m, j) => m === mine[j]) && n > (mine[i] ?? 0);
       });
-      let sign_in = "works";
-      try { await c.session(); } catch (e) { sign_in = (e as Error).message; }
+      let sign_in = "works", pass: Session["pass"];
+      try { pass = (await c.session()).pass; } catch (e) { sign_in = (e as Error).message; }
       return {
         version: VERSION, latest_release: latest ?? "unknown", update_waiting: newer, racgp_sign_in: sign_in, profile_set: !!(await getProfile(c.kv, c.memberId)),
         rules_version: (await liveRules(c.kv)).version,
+        ...(pass ? { store_pass_fields: pass.fields, store_pass_personal_details: pass.personal } : {}),
         ...(newer ? { how_to_update: "Updates install by themselves each morning (Mondays only for copies set up before 21 December 2026). To update now: on github.com open your copy of mycpd-helper, tap Actions, then Weekly update, then Run workflow and the green Run workflow button (on a phone, switch GitHub to desktop view first; if GitHub asks to enable workflows, enable them). Cloudflare redeploys in about 3 minutes; then ask again to check." } : {}),
       };
     },

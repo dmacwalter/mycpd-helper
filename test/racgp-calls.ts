@@ -4,7 +4,7 @@ import { MyCpd, type Pack } from "../src/mycpd";
 
 const q = (name: string, field: string) => `query ${name}($memberid: String) { ${field}(memberid: $memberid) { x } }`;
 export const PACK: Pack = {
-  version: "test", graphql_url: "https://racgp.test/graphql", attachment_type: "ATT",
+  version: "test", graphql_url: "https://api.racgp.org.au/graphql", attachment_type: "ATT",
   queries: {
     saveQuickLog: "mutation saveQuickLog { saveQuickLogActivity { activitykey title } }",
     deleteQuickLog: "mutation deleteQuickLog { deleteQuickLogActivity }",

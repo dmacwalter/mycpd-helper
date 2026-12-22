@@ -1,10 +1,14 @@
 // myCPD client. The query texts are not in this repository: they come from
-// the maintainer's store as a "query pack", fetched with this helper's own
-// short-lived RACGP id_token (never the password or access token) and cached.
+// the maintainer's store as a "query pack", cached for a week. The store is
+// shown this sign-in's RACGP access token, as proof of a genuine RACGP login.
+// It was chosen over the id_token, which carries name, email and member number.
+// It does work on the user's myCPD until it expires (about an hour), so the
+// store must never keep or log it. Each pack is checked before use (pack.ts).
 
 import type { Session } from "./racgp-auth";
 import { fromMyCpdDate, toMyCpdDate, LIMITS } from "./rules";
 import { isProvisionalKey, PROVISIONAL_KEY_ERROR } from "./keys";
+import { packProblem, type EXPECTED } from "./pack";
 
 export const STORE_URL = "https://mycpd-store.dmacwalter.workers.dev";
 const PACK_KEY = "racgp:query_pack:v2";
@@ -13,7 +17,7 @@ export interface Pack {
   version: string;
   graphql_url: string;
   attachment_type: string;
-  queries: Record<"saveQuickLog" | "deleteQuickLog" | "activityByKey" | "listActivities" | "uploadUrls" | "requirements" | "pdp" | "savePdp" | "statement", string>;
+  queries: Record<keyof typeof EXPECTED, string>;
 }
 
 export class StoreError extends Error { name = "StoreError"; }
@@ -21,7 +25,7 @@ export class StoreError extends Error { name = "StoreError"; }
 export async function getPack(kv: KVNamespace, s: Session, refresh = false): Promise<Pack> {
   if (!refresh) {
     const cached = await kv.get(PACK_KEY, "json");
-    if (cached) return cached as Pack;
+    if (cached && !packProblem(cached)) return cached as Pack;
   }
   let r: Response;
   try {
@@ -30,7 +34,9 @@ export async function getPack(kv: KVNamespace, s: Session, refresh = false): Pro
     throw new StoreError("The CPD helper's query store can't be reached. Try again later.");
   }
   if (!r.ok) throw new StoreError(`The CPD helper's query store refused this request (${r.status}). Tell Duncan.`);
-  const pack = (await r.json()) as Pack;
+  const pack = (await r.json().catch(() => null)) as Pack;
+  const problem = packProblem(pack);
+  if (problem) throw new StoreError(`The CPD helper's query store sent something unexpected (${problem}), so nothing was sent to RACGP. Tell Duncan.`);
   await kv.put(PACK_KEY, JSON.stringify(pack), { expirationTtl: 7 * 24 * 3600 });
   return pack;
 }

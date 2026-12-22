@@ -227,10 +227,16 @@ Two things leave that path:
 
 - What you type and attach in the chat is seen by Claude, as with any chat.
 - Once a week your helper fetches the myCPD request formats from the
-  maintainer's store, showing a RACGP sign-in pass that proves you signed in.
-  The pass carries your RACGP username, but not your name, email or member
-  number. The store only checks the pass is genuine; it keeps and logs nothing,
-  and never sees your password or your CPD.
+  maintainer's store. To confirm you've logged in to RACGP successfully, and so
+  are a genuine user, it shows the store the pass RACGP gave it at sign-in.
+  Your name, email and member number aren't sent. The pass does carry your
+  RACGP username. Until it expires, about an hour after sign-in, a pass like this could
+  also open your myCPD, so the store only checks that it's genuine and never
+  saves or logs it. The store never sees your password or your CPD.
+
+To see for yourself, ask Claude for your CPD helper's version: it lists what's
+in the pass (`store_pass_fields`) and any of your personal details found in it
+(`store_pass_personal_details`).
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.
@@ -244,3 +250,7 @@ redeploys it. Changes to the CPD rules' wording reach your helper within a few
 hours without that. Ask Claude "is my CPD helper up to date?" to check; if an
 update is waiting, Claude tells you how to install it straight away (GitHub,
 your copy of mycpd-helper, Actions, Weekly update, Run workflow).
+
+If you'd rather choose when to update, open your copy on GitHub, tap Actions,
+then Weekly update, then the "..." menu and **Disable workflow**. You'd then
+miss fixes until you turn it back on.
