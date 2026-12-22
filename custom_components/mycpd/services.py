@@ -255,15 +255,14 @@ async def version(c: Ctx, call: ServiceCall) -> dict:
         pass
     newer = bool(latest) and tuple(int(x) for x in re.findall(r"\d+", latest)) > tuple(int(x) for x in re.findall(r"\d+", VERSION))
     try:
-        carried = (await c.m.session()).get("pass")
+        await c.m.session()
         sign = "works"
     except SignInError as e:
-        carried, sign = None, str(e)
+        sign = str(e)
         if e.rejected:
             c.entry.async_start_reauth(c.hass)
     return {"version": VERSION, "latest_release": latest or "unknown", "update_waiting": newer, "racgp_sign_in": sign, "role": c.role, "acasm": c.acasm,
-            "where": "Home Assistant integration (updates through HACS)",
-            **({"store_pass_fields": carried["fields"], "store_pass_personal_details": carried["personal"]} if carried else {})}
+            "where": "Home Assistant integration (updates through HACS)"}
 
 
 # ---------- reading ----------

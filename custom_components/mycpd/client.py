@@ -1,8 +1,8 @@
 """myCPD client. The query texts come from the maintainer's store as a
-"query pack", kept in memory for up to a week. The store is shown this sign-in's RACGP
-access token as proof of a genuine RACGP login; it works on the user's myCPD
-until it expires (about an hour), so the store must never keep or log it. Each
-pack is checked before use (pack.py). Ported from the Cloudflare helper."""
+"query pack", kept in memory for up to a week and checked before use
+(pack.py). The store is told nothing about the user for that. Only the blank
+official forms need proof of a RACGP login: see template(). Ported from the
+Cloudflare helper."""
 from __future__ import annotations
 
 import asyncio
@@ -82,6 +82,7 @@ class MyCpd:
         self.username = username
         self.password = password
         self.cache = cache  # shared dict: pack, client id, session
+        self.pass_store: Any = None  # Home Assistant storage for the forms pass
         self._lock = asyncio.Lock()
 
     # ---------- sign-in and pack ----------
@@ -124,9 +125,8 @@ class MyCpd:
         p = self.cache.get("pack")
         if p and p[1] > time.time():
             return p[0]
-        s = await self.session()
         try:
-            async with self.http.get(STORE_URL + "/v1/pack", headers={"Authorization": "Bearer " + s["access_token"]}) as r:
+            async with self.http.get(STORE_URL + "/v1/pack") as r:
                 if r.status != 200:
                     raise StoreError(f"The CPD helper's query store refused this request ({r.status}). Tell Duncan.")
                 pack = await r.json(content_type=None)
@@ -221,18 +221,45 @@ class MyCpd:
             out[k] = (await self._gql("activityByKey", {"activitykey": k})).get("getMemberActivityByKey")
         return out
 
+    async def _new_forms_pass(self) -> str | None:
+        """Swap one proof of a RACGP login for the store's forms pass. This is the
+        only request that shows the store the RACGP access token, which carries
+        the user's name and member number. The pass is the same for everyone."""
+        s = await self.session()
+        async with self.http.post(STORE_URL + "/v1/forms-pass", headers={"Authorization": "Bearer " + s["access_token"]},
+                                  timeout=aiohttp.ClientTimeout(total=60)) as r:
+            if r.status != 200:
+                return None
+            p = (await r.json(content_type=None) or {}).get("pass")
+        if not isinstance(p, str) or not re.fullmatch(r"[\w-]{8,200}", p):
+            return None
+        if self.pass_store:
+            await self.pass_store.async_save({"pass": p})
+        self.cache["forms_pass"] = p
+        return p
+
     async def template(self, form_id: str, year: int) -> bytes | None:
         """The maintainer's blank copy of an official form, or None if the store hasn't got it."""
-        s = await self.session()
         try:
-            async with self.http.get(f"{STORE_URL}/v1/templates/{form_id}/{year}", headers={"Authorization": "Bearer " + s["access_token"]},
-                                     timeout=aiohttp.ClientTimeout(total=60)) as r:
-                if r.status != 200:
+            saved = self.cache.get("forms_pass")
+            if not saved and self.pass_store:
+                saved = ((await self.pass_store.async_load()) or {}).get("pass")
+            # A saved pass is used first; a new one is asked for only if there's none or the store has withdrawn it.
+            for p in ([saved] if saved else []) + [None]:
+                p = p or await self._new_forms_pass()
+                if not p:
                     return None
-                data = await r.read()
-                return data if len(data) <= 10 * 1024 * 1024 else None
-        except (aiohttp.ClientError, TimeoutError):
-            return None
+                async with self.http.get(f"{STORE_URL}/v1/templates/{form_id}/{year}", headers={"Authorization": "Bearer " + p},
+                                         timeout=aiohttp.ClientTimeout(total=60)) as r:
+                    if r.status == 401:
+                        continue
+                    if r.status != 200:
+                        return None
+                    data = await r.read()
+                    return data if len(data) <= 10 * 1024 * 1024 else None
+        except (aiohttp.ClientError, TimeoutError, ValueError):
+            pass
+        return None
 
     async def requirements(self, year: int) -> dict:
         return (await self._gql("requirements", {"date": f"{year}-01-01"})).get("getRequirementsSummary") or {}

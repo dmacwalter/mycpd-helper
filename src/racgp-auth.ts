@@ -21,10 +21,7 @@ export class SignInError extends Error {
   constructor(message: string, readonly rejected = false) { super(message); }
 }
 
-/** What the access token (the pass shown to the maintainer's store) carries:
- * field names only, and which of the user's personal details appear in it. */
-export interface PassInfo { fields: string[]; personal: string[] }
-export interface Session { accessToken: string; memberId: string; expiresAt: number; pass?: PassInfo }
+export interface Session { accessToken: string; memberId: string; expiresAt: number }
 export interface Config { clientId: string; userAgent?: string }
 
 const b64url = (buf: ArrayBuffer | Uint8Array) =>
@@ -39,14 +36,6 @@ function claims(jwt: string): Record<string, unknown> {
     p += "=".repeat((4 - (p.length % 4)) % 4);
     return JSON.parse(atob(p));
   } catch { return {}; }
-}
-
-export function passInfo(accessToken: string, idToken: string): PassInfo {
-  const a = claims(accessToken), id = claims(idToken);
-  const values = Object.values(a).flat().map((v) => String(v).toLowerCase());
-  const personal = ["name", "given_name", "family_name", "email", "memberid"]
-    .filter((k) => k in a || (id[k] && values.includes(String(id[k]).toLowerCase())));
-  return { fields: Object.keys(a).sort(), personal };
 }
 
 export async function signIn(username: string, password: string, cfg: Config): Promise<Session> {
@@ -65,7 +54,7 @@ export async function signIn(username: string, password: string, cfg: Config): P
     if (!r.ok) throw new SignInError(`RACGP sign-in failed at the last step (${j.error || r.status}).`);
     const member = String(claims(j.id_token || "").memberid ?? "");
     if (!/^\d+$/.test(member)) throw new SignInError("RACGP signed you in but didn't give a member number.");
-    return { accessToken: j.access_token as string, memberId: member, expiresAt: Date.now() + (j.expires_in ?? 3600) * 1000, pass: passInfo(j.access_token, j.id_token) };
+    return { accessToken: j.access_token as string, memberId: member, expiresAt: Date.now() + (j.expires_in ?? 3600) * 1000 };
   };
 
   const a = await fetch(OKTA + "/api/v1/authn", {

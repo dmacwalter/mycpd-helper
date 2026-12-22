@@ -226,17 +226,18 @@ Kept in your Cloudflare account:
 Two things leave that path:
 
 - What you type and attach in the chat is seen by Claude, as with any chat.
-- Once a week your helper fetches the myCPD request formats from the
-  maintainer's store. To confirm you've logged in to RACGP successfully, and so
-  are a genuine user, it shows the store the pass RACGP gave it at sign-in.
-  RACGP puts your name, member number and username in that pass; your email
-  isn't in it unless it's your username. Until it expires, about an hour after sign-in, a pass like this could
-  also open your myCPD, so the store only checks that it's genuine and never
-  saves or logs it. The store never sees your password or your CPD.
+- Once a week your helper fetches the wording of its myCPD requests from the
+  maintainer's store. Nothing about you goes with it: no name, email, member
+  number, username or sign-in. The store keeps and logs nothing.
 
-To see for yourself, ask Claude for your CPD helper's version: it lists what's
-in the pass (`store_pass_fields`) and any of your personal details found in it
-(`store_pass_personal_details`).
+That's from version 0.6.7. Older versions show the store the pass RACGP gave
+them at sign-in, which has your name, member number and username in it, and
+they carry on doing that until they update. The store doesn't look at it,
+save it or log it.
+
+The Home Assistant version can also fetch blank IAM and Serco forms, which
+needs one check that you can sign in to RACGP. Its
+[privacy notes](custom_components/README.md#privacy) explain what that sends.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.
