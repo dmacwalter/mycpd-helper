@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getPack } from "../src/mycpd";
 import { isRacgpUrl, isExpectedQuery, packProblem } from "../src/pack";
-import { passInfo, SignInError } from "../src/racgp-auth";
+import { SignInError } from "../src/racgp-auth";
 import { signInUnlessPaused, pauseKey, forgetPausesInMemory } from "../src/signin-pause";
 import { PACK } from "./racgp-calls";
 
@@ -45,14 +45,14 @@ test("a bad pack is refused, and never saved", async () => {
   const swapped = { ...PACK, queries: { ...PACK.queries, listActivities: PACK.queries.deleteQuickLog } };
   for (const bad of [evil, swapped, {}, null]) {
     const kv = fakeKv();
-    await withStore(bad, () => assert.rejects(getPack(kv, S), /something unexpected/));
+    await withStore(bad, () => assert.rejects(getPack(kv), /something unexpected/));
     assert.equal(kv.m.size, 0);
   }
 });
 
 test("a bad pack saved earlier is replaced", async () => {
   const kv = fakeKv({ "racgp:query_pack:v2": JSON.stringify({ ...PACK, graphql_url: "https://evil.example/graphql" }) });
-  assert.equal((await withStore(PACK, () => getPack(kv, S))).graphql_url, PACK.graphql_url);
+  assert.equal((await withStore(PACK, () => getPack(kv))).graphql_url, PACK.graphql_url);
 });
 
 test("a rejected password is tried once, until the user reconnects", async () => {
@@ -74,10 +74,9 @@ test("other sign-in problems don't pause", async () => {
   assert.equal(await signInUnlessPaused(kv, "k", async () => S), S);
 });
 
-test("passInfo spots personal details in the access token", () => {
-  const jwt = (o: object) => `h.${Buffer.from(JSON.stringify(o)).toString("base64url")}.s`;
-  const id = jwt({ name: "Jo Smith", email: "jo@x.test", memberid: "123456" });
-  assert.deepEqual(passInfo(jwt({ sub: "smit1", cid: "c", scp: ["openid"] }), id), { fields: ["cid", "scp", "sub"], personal: [] });
-  assert.deepEqual(passInfo(jwt({ sub: "Jo@x.test" }), id).personal, ["email"]);
-  assert.deepEqual(passInfo(jwt({ sub: "a", memberid: "123456" }), id).personal, ["memberid"]);
+test("the store is sent nothing about the user", async () => {
+  const real = globalThis.fetch, sent: unknown[] = [];
+  globalThis.fetch = (async (...a: unknown[]) => { sent.push(a); return new Response(JSON.stringify(PACK)); }) as typeof fetch;
+  try { await getPack(fakeKv()); } finally { globalThis.fetch = real; }
+  assert.deepEqual(sent, [["https://mycpd-store.dmacwalter.workers.dev/v1/pack"]]);
 });

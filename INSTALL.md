@@ -37,12 +37,9 @@ including Duncan, can see them.
 
 Two things to know:
 - What you type and attach in the chat is seen by Claude, as with any chat.
-- Once a week, your helper fetches the myCPD request formats from Duncan's
-  small server. To confirm you've logged in to RACGP successfully, it shows the
-  server the pass RACGP gave it at sign-in. RACGP puts your name,
-  member number and username in that pass; your email isn't in it unless it's your username. Until it expires, about
-  an hour after sign-in, a pass like this could also open your myCPD, so the server only
-  checks that it's genuine and never saves or logs it. It never sees your
-  password or CPD.
+- Once a week, your helper fetches the wording of its myCPD requests from
+  Duncan's small server. Nothing about you goes with it: no name, email, member
+  number, username or sign-in. (Versions before 0.6.7 did show the server your
+  RACGP sign-in pass, which has your name in it.)
 
 Stuck? Send Duncan a photo of the screen. Never give anyone your RACGP password.

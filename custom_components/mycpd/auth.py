@@ -46,16 +46,6 @@ def claims(jwt: str) -> dict:
         return {}
 
 
-def pass_info(access_token: str, id_token: str) -> dict:
-    """What the access token (the pass shown to the maintainer's store) carries:
-    field names only, and which of the user's personal details appear in it."""
-    a, i = claims(access_token), claims(id_token)
-    values = {str(x).lower() for v in a.values() for x in (v if isinstance(v, list) else [v])}
-    personal = [k for k in ("name", "given_name", "family_name", "email", "memberid")
-                if k in a or (i.get(k) and str(i[k]).lower() in values)]
-    return {"fields": sorted(a), "personal": personal}
-
-
 # ---------- RACGP's client ID, read from the myCPD web app's public script ----------
 
 _CID = re.compile(r"\b0oa[0-9A-Za-z]{17}\b")
@@ -93,7 +83,7 @@ async def find_client_id(session: aiohttp.ClientSession) -> str:
 # ---------- sign-in ----------
 
 async def sign_in(username: str, password: str, client_id: str) -> dict:
-    """Return {"access_token", "member_id", "expires_at", "pass"}."""
+    """Return {"access_token", "member_id", "expires_at"}."""
     verifier = _b64url(secrets.token_bytes(32))
     challenge = _b64url(hashlib.sha256(verifier.encode()).digest())
     state = _b64url(secrets.token_bytes(16))
@@ -111,8 +101,7 @@ async def sign_in(username: str, password: str, client_id: str) -> dict:
             if not member.isdigit():
                 raise SignInError("RACGP signed you in but didn't give a member number.")
             return {"access_token": j["access_token"], "member_id": member,
-                    "expires_at": time.time() + int(j.get("expires_in") or 3600),
-                    "pass": pass_info(j["access_token"], j.get("id_token", ""))}
+                    "expires_at": time.time() + int(j.get("expires_in") or 3600)}
 
         async with s.post(OKTA + "/api/v1/authn", json={"username": username, "password": password},
                           headers={"Accept": "application/json"}) as a:

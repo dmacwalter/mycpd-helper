@@ -1,8 +1,8 @@
 """myCPD helper for Home Assistant: log and manage RACGP myCPD through
 Home Assistant actions, so an AI assistant connected to Home Assistant
 (for example through ha-mcp) can use it. Everything runs in this Home
-Assistant; the only other place contacted is RACGP itself, plus the
-maintainer's query store, which sees only the RACGP access token."""
+Assistant; the only other places contacted are RACGP, GitHub (for the latest
+version number) and the maintainer's store (see client.py for what it's sent)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -45,6 +45,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: MyCpdConfigEntry) -> bool:
     cache: dict = {}
     client = MyCpd(async_get_clientsession(hass), entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD], cache)
+    client.pass_store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.forms_pass")
     entry.runtime_data = MyCpdData(client, Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.avmo_tags"), Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.settings"), cache)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -57,3 +58,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: MyCpdConfigEntry) -> bo
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.avmo_tags").async_remove()
     await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.settings").async_remove()
+    await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.forms_pass").async_remove()

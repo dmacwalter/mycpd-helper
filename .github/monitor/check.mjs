@@ -54,7 +54,9 @@ await check("Your query store", async () => {
   const h = await get(STORE + "/health");
   if (!h.ok) throw new Error(`/health returned HTTP ${h.status}`);
   const p = await get(STORE + "/v1/pack");
-  if (p.status !== 401) throw new Error(`/v1/pack without a token returned HTTP ${p.status}, expected 401`);
+  if (!p.ok || !(await p.json()).queries) throw new Error(`/v1/pack returned HTTP ${p.status} or no request wording`);
+  const t = await get(STORE + "/v1/templates/iam_log/2026");
+  if (t.status !== 401) throw new Error(`the blank forms without a pass returned HTTP ${t.status}, expected 401`);
 });
 
 await check("RACGP CPD program page", async () => {

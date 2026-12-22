@@ -1,9 +1,7 @@
 // myCPD client. The query texts are not in this repository: they come from
 // the maintainer's store as a "query pack", cached for a week. The store is
-// shown this sign-in's RACGP access token, as proof of a genuine RACGP login.
-// It was chosen over the id_token, which carries name, email and member number.
-// It does work on the user's myCPD until it expires (about an hour), so the
-// store must never keep or log it. Each pack is checked before use (pack.ts).
+// told nothing about the user: no sign-in, token or name goes with the request.
+// Each pack is checked before use (pack.ts).
 
 import type { Session } from "./racgp-auth";
 import { fromMyCpdDate, toMyCpdDate, LIMITS } from "./rules";
@@ -22,14 +20,14 @@ export interface Pack {
 
 export class StoreError extends Error { name = "StoreError"; }
 
-export async function getPack(kv: KVNamespace, s: Session, refresh = false): Promise<Pack> {
+export async function getPack(kv: KVNamespace, refresh = false): Promise<Pack> {
   if (!refresh) {
     const cached = await kv.get(PACK_KEY, "json");
     if (cached && !packProblem(cached)) return cached as Pack;
   }
   let r: Response;
   try {
-    r = await fetch(STORE_URL + "/v1/pack", { headers: { Authorization: "Bearer " + s.accessToken } });
+    r = await fetch(STORE_URL + "/v1/pack");
   } catch {
     throw new StoreError("The CPD helper's query store can't be reached. Try again later.");
   }
