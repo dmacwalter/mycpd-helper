@@ -9,25 +9,32 @@ and GitHub links in your web browser (Safari or Chrome).
    two-step sign-in for both.
 2. **Set up your helper.** Tap **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)**. Sign in to Cloudflare when asked. It then asks to connect your GitHub: say yes, so it can put your own copy of the helper there (that's how updates reach you). If GitHub offers **Only select repositories**, that's fine. Then tap **Deploy** and wait for it to finish.
    Open your new Worker's address and tap the first **Copy** button on the "Nearly done" page.
-   Use that button, not the address at the top of your browser: the one you want ends in `/mcp`.
 3. **Connect it to Claude.** Open **[claude.ai/settings/connectors](https://claude.ai/settings/connectors)**
    and tap **Add custom connector** (in the Claude iPhone app: **Settings,
-   Plugins**, then **+**). Name it **CPD**, paste the address, check it ends in `/mcp`, tap
+   Plugins**, then **+**). Name it **CPD**, paste the address, tap
    **Add**, then **Connect**. Sign in with your RACGP username and password.
-4. **Let Claude send evidence to your helper.** Open
+   (The address works with or without `/mcp` on the end.)
+4. **Let Claude reach your helper.** Open
    **[claude.ai/settings/capabilities](https://claude.ai/settings/capabilities)**. Make sure **Code execution and file
    creation** and **Use the internet while making files** are on. Under
-   **Allowed websites**, add your helper's address without `https://` and
-   without `/mcp`, for example `cpd-helper.yourname.workers.dev`. Without this,
-   Claude gives you a link to upload certificates yourself instead. AVMOs: it
-   also lets Claude fetch and fill in your year-end forms by itself.
-5. **Check it works.** Start a new chat (the app is fine from now on), turn on
-   the CPD connector in the + menu, and type: **check my CPD helper**.
-6. **Back up before you start.** Before you log or change anything, type:
+   **Allowed websites**, add your own helper's address without `https://` and
+   without `/mcp`, for example `cpd-helper.yourname.workers.dev`. That lets
+   Claude send your certificates across and, for AVMOs, fetch and fill in your
+   year-end forms.
+   **Nowhere to add a website?** The free plan may only allow package managers.
+   Skip this step. Claude gives you a link to upload certificates, and a link
+   to a page that fills in your year-end forms.
+5. **Tell it your role.** Start a new chat (the app is fine from now on), turn on
+   the CPD connector in the + menu, and type **I'm an MO, save my role** (or
+   AVMO, SAVMO or RAVMO). Don't skip this: it decides which rules and tools you
+   get. AVMOs who also send CPD to Serco, say that too.
+6. **Check it works.** Type: **check my CPD helper**. It should say the sign-in
+   works.
+7. **Back up before you start.** Before you log or change anything, type:
    **back up this year's CPD**. Save the ZIP somewhere safe.
 
 **Signs in, but then won't connect?** Remove the CPD connector in Claude and add
-it again with the address from the "Nearly done" page, ending in `/mcp`. Tapping
+it again with the first Copy button on the "Nearly done" page. Tapping
 Reconnect isn't enough, because it keeps the old address. Then start a new chat.
 
 Prefer to be walked through it? Paste the prompt at the [top of the README](README.md#quickest-start-let-claude-walk-you-through-it)
@@ -39,9 +46,10 @@ Your helper runs in **your own** Cloudflare account. Your RACGP password is
 kept there, encrypted so that only your Claude connection can unlock it, and it
 is only ever sent to RACGP's own sign-in page. Your entries, certificates and
 statements go straight between Claude, your helper and RACGP. Nobody else,
-including Duncan, can see them.
+including Duncan, can see them. The [README](README.md#privacy) lists what your
+helper keeps.
 
-Two things to know:
+Three things to know:
 - What you type and attach in the chat is seen by Claude, as with any chat.
 - Once a week, your helper fetches the wording of its myCPD requests from
   Duncan's small server. Nothing about you goes with it: no name, email, member

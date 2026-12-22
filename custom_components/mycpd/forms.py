@@ -19,6 +19,7 @@ import struct
 import zipfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+from urllib.parse import unquote
 
 from .pdf import overlay_pdf, width
 
@@ -26,6 +27,8 @@ from .pdf import overlay_pdf, width
 
 IAM_LOG_TEXT = ["TextActivity 1", "Text1Activity2", "Text1Activity3", "Text1Activity4", "TextActivity5", "TextActivity6",
                 "TextActivity7", "TextActivity8", "TextActivity9", "TectActivity9", "TextActivity10"]  # "Tect" is the form's own typo
+IAM_LOG_IDENTITY = ("TextPMKEYS", "TextFamily Name", "TextGiven Name", "TextRank or Title", "Text Unit")  # the same on every page
+LOG_LABELS_Y, LOG_ROW_HEIGHT = 598.0, 43.2  # baseline of the first row's "EA Hours:" label; the dropdowns sit about 7 pt lower, unevenly
 IAM_ROLE_CHOICE = {"AVMO": "/Choice1", "RAVMO": "/Choice2", "SAVMO": "/Choice3"}
 _IAM_BOX = {"AVMO": {"total": 15, "EA": 5, "RP": 2, "MO": 2, "RP_MO": 7}, "RAVMO": {"total": 15, "EA": 5, "RP": 2, "MO": 2, "RP_MO": 7},
             "SAVMO": {"total": 50, "EA": 12.5, "RP": 5, "MO": 5, "RP_MO": 25}}
@@ -101,7 +104,7 @@ def fingerprint(data: bytes) -> tuple[str, str, dict]:
 
 
 def year_in_name(name: str) -> int | None:
-    m = re.search(r"(?<!\d)(20\d\d)(?!\d)", name or "")
+    m = re.search(r"(?<!\d)(20\d\d)(?!\d)", unquote(name or ""))  # curl -O keeps %20, which would run into the year
     return int(m.group(1)) if m else None
 
 
@@ -251,6 +254,49 @@ def _stamp(page, items: list[tuple[float, float, str, float, bool]]) -> None:
     page.merge_page(over)
 
 
+def _blank_dropdowns(writer, page, names: set[str]) -> None:
+    """Clears the form's default 0 from unused rows. The dropdowns still work."""
+    from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject
+    for ref in page.get("/Annots") or []:
+        a = ref.get_object()
+        par = a["/Parent"].get_object() if a.get("/Parent") else a
+        if (a.get("/T") or par.get("/T")) not in names:
+            continue
+        for d in (a, par):
+            for k in ("/V", "/DV", "/I"):
+                d.pop(NameObject(k), None)
+        x0, y0, x1, y1 = (float(v) for v in a["/Rect"])
+        empty = DecodedStreamObject()
+        empty.set_data(b"")
+        empty.update({NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
+                      NameObject("/BBox"): ArrayObject([FloatObject(v) for v in (0, 0, x1 - x0, y1 - y0)])})
+        a[NameObject("/AP")] = DictionaryObject({NameObject("/N"): writer._add_object(empty)})
+
+
+def _share_fields(writer, names: tuple[str, ...]) -> None:
+    """Makes "name", "name p2", ... one field with a box on each page, so typing in one fills them all."""
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
+    af = writer._root_object["/AcroForm"]
+    fields = list(af["/Fields"])
+    for name in names:
+        same = [f for f in fields if re.fullmatch(re.escape(name) + r"( p\d+)?", str(f.get_object().get("/T") or ""))]
+        if len(same) < 2:
+            continue
+        first = same[0].get_object()
+        parent = DictionaryObject({NameObject(k): first[k] for k in ("/FT", "/V", "/DV", "/DA", "/Ff", "/MaxLen", "/Q", "/TU") if k in first})
+        parent[NameObject("/T")] = TextStringObject(name)
+        ref = writer._add_object(parent)
+        for f in same:
+            kid = f.get_object()
+            for k in ("/T", "/FT", "/V", "/DV", "/Ff", "/MaxLen", "/TU"):
+                kid.pop(NameObject(k), None)
+            kid[NameObject("/Parent")] = ref
+        parent[NameObject("/Kids")] = ArrayObject(same)
+        fields[fields.index(same[0])] = ref
+        fields = [f for f in fields if f not in same]
+    af[NameObject("/Fields")] = ArrayObject(fields)
+
+
 def _hours_at(rect: list[float], text: str, size: float = 10) -> tuple[float, float, str, float, bool]:
     x0, y0, x1, y1 = rect
     return (x0 + 3, y0 + (y1 - y0 - size) / 2 + 2, text, size, False)
@@ -300,9 +346,12 @@ def _iam_log_page(tpl: bytes, role: str, person: dict, rows: list[dict], suffix:
         for j, k in enumerate(("EA", "RP", "MO")):
             rc = rects.get(f"Dropdown{3 * i + j + 1}")
             if rc:
-                stamps.append(_hours_at(rc, _h(r[k]), 9))
+                x, y, *rest = _hours_at(rc, _h(r[k]), 9)
+                label = LOG_LABELS_Y - LOG_ROW_HEIGHT * i
+                stamps.append((x, label if abs(label - y - 7) < 4 else y + 7, *rest))  # y + 7 if the rows ever move
     _stamp(page, stamps)
-    if suffix:  # a second page mustn't share values with the first
+    _blank_dropdowns(w, page, {f"Dropdown{n}" for n in range(3 * len(rows) + 1, 3 * FORMS["iam_log"]["slots"] + 1)})
+    if suffix:  # a second page's rows mustn't share values with the first's (fill_iam_log joins the name boxes again)
         for f in w._root_object["/AcroForm"]["/Fields"]:
             f = f.get_object()
             if f.get("/T"):
@@ -321,6 +370,7 @@ def fill_iam_log(tpl: bytes, role: str, person: dict, rows: list[dict]) -> tuple
     w = PdfWriter()
     for i, ch in enumerate(chunks):
         w.append(PdfReader(io.BytesIO(_iam_log_page(tpl, role, person, ch, f" p{i + 1}" if i else ""))))
+    _share_fields(w, IAM_LOG_IDENTITY)
     out = io.BytesIO()
     w.write(out)
     return out.getvalue(), len(chunks)

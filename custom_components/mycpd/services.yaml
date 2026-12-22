@@ -101,7 +101,7 @@ set_requirements:
       name: Minimums
       description: 'Hours: total, EA, RP, MO, RP_MO.'
       required: false
-      selector: &id018
+      selector: &id019
         object: null
     include_pdp:
       name: Include PDP
@@ -563,6 +563,25 @@ iam_flag:
           - dismiss
           - restore
     config_entry_id: *id001
+blank_forms:
+  name: Blank year-end forms
+  description: The official blank coversheet and log themselves, with 1 h download links. Aviation roles only.
+  fields:
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id004
+    layout:
+      name: Set
+      description: iam or serco_ahs.
+      required: true
+      selector: &id018
+        select:
+          options:
+          - iam
+          - serco_ahs
+    config_entry_id: *id001
 avmo_logbook:
   name: AVMO forms (one set)
   description: 'One year-end set: iam, serco_ahs (official forms) or generic (only if asked). Aviation roles only.'
@@ -577,53 +596,44 @@ avmo_logbook:
           - iam
           - serco_ahs
           - generic
-    year: &id019
+    year: &id020
       name: Year
       description: CPD year; default this year.
       required: false
       selector: *id004
-    pool: &id020
+    pool: &id021
       name: Pool (generic)
       description: Which body's entries the generic layout uses.
       required: false
-      selector:
-        select:
-          options:
-          - iam
-          - serco_ahs
-    include_pdp: &id021
+      selector: *id018
+    include_pdp: &id022
       name: Include PDP
       description: 'Default from the body''s rules: Serco yes, IAM no.'
       required: false
       selector: *id003
-    name: &id022
+    name: &id023
       name: Name
       description: As printed on the Serco forms; printed only.
       required: false
       selector: *id002
-    family_name: &id023
+    family_name: &id024
       name: Family name
       description: Printed only.
       required: false
       selector: *id002
-    given_names: &id024
+    given_names: &id025
       name: Given names
       description: Printed only.
       required: false
       selector: *id002
-    title: &id025
+    title: &id026
       name: Rank or title
       description: Printed only.
       required: false
       selector: *id002
-    role: &id026
+    role: &id027
       name: Role printed
       description: AVMO, RAVMO or SAVMO; default the profile's.
-      required: false
-      selector: *id002
-    employer: &id027
-      name: Employer
-      description: Printed only, where the form has room.
       required: false
       selector: *id002
     unit: &id028
@@ -650,12 +660,12 @@ avmo_logbook:
       name: Descriptions
       description: Activity key to a short description.
       required: false
-      selector: *id018
+      selector: *id019
     templates: &id033
       name: Templates
       description: 'coversheet and/or log: a path to the user''s own blank form.'
       required: false
-      selector: *id018
+      selector: *id019
     return_content: *id017
     config_entry_id: *id001
 year_end_forms:
@@ -673,15 +683,14 @@ year_end_forms:
           - serco_ahs
           - generic
           multiple: true
-    year: *id019
-    pool: *id020
-    include_pdp: *id021
-    name: *id022
-    family_name: *id023
-    given_names: *id024
-    title: *id025
-    role: *id026
-    employer: *id027
+    year: *id020
+    pool: *id021
+    include_pdp: *id022
+    name: *id023
+    family_name: *id024
+    given_names: *id025
+    title: *id026
+    role: *id027
     unit: *id028
     pmkeys: *id029
     signed_on: *id030
@@ -766,17 +775,17 @@ acasm_summary:
       name: Activity codes
       description: Activity key to ACAsM portal Activity Code.
       required: false
-      selector: *id018
+      selector: *id019
     notes:
       name: Notes
       description: Activity key to Notes for the portal.
       required: false
-      selector: *id018
+      selector: *id019
     descriptions:
       name: Descriptions
       description: Activity key to a short description.
       required: false
-      selector: *id018
+      selector: *id019
     signed_on:
       name: Signed on
       description: YYYY-MM-DD, optional.

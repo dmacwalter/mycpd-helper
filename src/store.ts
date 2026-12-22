@@ -3,6 +3,7 @@
 // downloads, evidence waiting to be attached). Files expire within an hour.
 
 import type { Profile } from "./rules";
+import type { Requirements } from "./bodies";
 import type { PendingKey } from "./keys";
 
 const rand = (n = 18) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -10,9 +11,10 @@ const rand = (n = 18) => btoa(String.fromCharCode(...crypto.getRandomValues(new 
 export async function getProfile(kv: KVNamespace, member: string): Promise<Profile | null> {
   const raw = (await kv.get(`profile:${member}`, "json")) as any;
   if (!raw) return null;
-  const p: Profile = { role: raw.role === "none" ? "MO" : raw.role, ...(raw.acasm ? { acasm: raw.acasm } : {}) };
+  const p: Profile = { role: raw.role === "none" ? "MO" : raw.role };
+  for (const k of ["acasm", "iam", "employer_submission", "submission_email"] as const) if (raw[k] !== undefined) (p as any)[k] = raw[k];
   // Older builds also kept name and employers: drop them.
-  if (Object.keys(raw).some((k) => k !== "role" && k !== "acasm") || raw.role === "none") await setProfile(kv, member, p);
+  if (Object.keys(raw).some((k) => !(k in p)) || raw.role === "none") await setProfile(kv, member, p);
   return p;
 }
 export async function setProfile(kv: KVNamespace, member: string, p: Profile) {
@@ -24,6 +26,21 @@ export async function getTags(kv: KVNamespace, member: string): Promise<string[]
 }
 export async function setTags(kv: KVNamespace, member: string, keys: string[]) {
   await kv.put(`avmo_tags:${member}`, JSON.stringify([...new Set(keys)]));
+}
+
+// ---------- settings: what the user confirmed or entered, besides the profile ----------
+
+export interface Settings {
+  requirements?: Requirements; // their own minimums for a body and year
+  iam_flags_dismissed?: Record<string, string[]>; // activity key to flag codes they said are fine
+  reflections?: Record<string, { file: string; words: number }>; // activity key to the reflection attached
+  casa?: { renewed?: string; period_years?: number }; // DAME designation
+}
+export async function getSettings(kv: KVNamespace, member: string): Promise<Settings> {
+  return ((await kv.get(`settings:${member}`, "json")) as Settings | null) ?? {};
+}
+export async function setSettings(kv: KVNamespace, member: string, s: Settings) {
+  await kv.put(`settings:${member}`, JSON.stringify(s));
 }
 
 // ---------- temporary keys from quick_log (kept a week) ----------
@@ -46,6 +63,18 @@ export async function getDownload(kv: KVNamespace, id: string) {
   if (!/^[\w-]{20,40}$/.test(id)) return null;
   const { value, metadata } = await kv.getWithMetadata<{ name: string; type: string }>(`file:${id}`, "arrayBuffer");
   return value && metadata ? { data: value, ...metadata } : null;
+}
+
+// ---------- fill pages: official forms filled in the user's own browser (fill-page.ts) ----------
+
+export interface FillPage { title: string; script: string; blanks: { name: string; link: string }[] }
+export async function putFillPage(kv: KVNamespace, p: FillPage): Promise<string> {
+  const id = rand();
+  await kv.put(`fill:${id}`, JSON.stringify(p), { expirationTtl: 3600 });
+  return id;
+}
+export async function getFillPage(kv: KVNamespace, id: string): Promise<FillPage | null> {
+  return /^[\w-]{20,40}$/.test(id) ? ((await kv.get(`fill:${id}`, "json")) as FillPage | null) : null;
 }
 
 // ---------- evidence uploads ----------

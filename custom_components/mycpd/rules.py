@@ -27,6 +27,8 @@ def _re(source: str, flags: str) -> re.Pattern:
 PLR_WORDS = {k: [_re(src, fl) for src, fl in v] for k, v in _R["plr_words"].items()}
 AI_TELLS = [(name, _re(src, fl)) for name, src, fl in _R["ai_tells"]]
 
+AVMO_PATTERNS = {k: _re(src, fl) for k, (src, fl) in _R["avmo_patterns"].items()}
+
 
 def plr_mentioned(level: str, notes: str) -> bool:
     """The notes engage a PLR: its code (e.g. "EP:"), its full name or the topics it covers."""
@@ -44,7 +46,7 @@ HA_NOTES = """Using this helper in Home Assistant
 
 HA_AVMO_NOTES = """Home Assistant, aviation roles
 - Year-end: mycpd.year_end_forms makes the official sets from the profile (mycpd.set_role sets it). Blank official forms come from the user's copy in Media, mycpd, templates, or the maintainer's store; a form the helper doesn't recognise is refused.
-- DAMEs: mycpd.casa_progress shows what since the last designation renewal would count at CASA re-appointment and the likely period."""
+- mycpd.blank_forms hands over the blank official forms."""
 
 # Requirements myCPD may show that GPs don't need: listed as optional, never as
 # outstanding. Same pattern as rules.ts.
@@ -97,6 +99,12 @@ def with_avmo(t: str) -> str:
 
 def without_avmo(t: str) -> str:
     return _PREFIX.sub("", t or "").strip()
+
+
+def is_vague_title(t: str) -> bool:
+    """A title that doesn't tell an auditor what was done, such as "Import from ..." or one word."""
+    t = without_avmo(t)
+    return bool(AVMO_PATTERNS["vague_title"].search(t)) or len(t) < 12
 
 
 def normalise_title(t: str) -> str:
@@ -166,7 +174,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
     if total <= 0:
         errors.append("No hours given.")
     if total > 24:
-        warnings.append(f"{total} h is a lot for one entry: check it isn't several activities.")
+        warnings.append(f"{total:g} h is a lot for one entry: check it isn't several activities.")
     notes = d.get("notes") or ""
     if len(notes) > NOTES_MAX:
         errors.append(f"Notes are {len(notes)} characters; myCPD allows {NOTES_MAX} ({len(notes) - NOTES_MAX} over).")
@@ -198,6 +206,8 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
         warnings.append("IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).")
     if is_aviation(role) and has_avmo(title) and hrs["MO"] > 0 and not re.search(r"\b(asam|acasm|casa)\b", f"{title} {notes}", re.I):
         warnings.append("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.")
+    if is_aviation(role) and has_avmo(title) and is_vague_title(title):
+        warnings.append("IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic.")
     for e in existing or []:
         if e.get("date") == date and _similar(e.get("title") or "", title):
             warnings.append(f'Possible duplicate: "{e["title"]}" on {e["date"]}' + (f' ({e["kind"]})' if e.get("kind") else "") + ".")

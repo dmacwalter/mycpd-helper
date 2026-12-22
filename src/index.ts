@@ -14,6 +14,7 @@ import { signInUnlessPaused, pauseKey } from "./signin-pause";
 import { VERSION } from "./version";
 import { toolsFor, instructionsFor, friendlyError, type Ctx } from "./tools";
 import { getDownload, getUploadSlot, addUploadFile } from "./store";
+import { fillRoutes } from "./fill-page";
 import { LIMITS } from "./rules";
 import { MCP_PATH, toMcpPath } from "./bare-address";
 
@@ -170,15 +171,17 @@ const defaultHandler = {
         "Content-Disposition": `attachment; filename="${f.name.replace(/[^\w .()-]/g, "_")}"`,
       } });
     }
+    const fill = await fillRoutes(request, env.OAUTH_KV, page);
+    if (fill) return fill;
     const up = url.pathname.match(/^\/upload\/([\w-]+)$/);
     if (up) return uploadPage(request, env, up[1]);
     if (url.pathname === "/") {
       return page(`<h1>Nearly done</h1><p>Your CPD helper is running. Copy this address and add it in Claude as a custom connector:</p>
 ${copyBox(url.origin + MCP_PATH)}
-<p class="note">Use the Copy button, not the address at the top of your browser: this one ends in <strong>${MCP_PATH}</strong>.</p>
 <p>Then, on claude.ai in a web browser, go to Settings, Capabilities, Allowed websites, and add:</p>
 ${copyBox(url.host)}
-<p class="note">That lets Claude send certificates from the chat straight to your helper.</p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
+<p class="note">That lets Claude send certificates from the chat straight to your helper, and fetch year-end forms from it. If your plan has nowhere to add a website, skip this: Claude gives you a link instead.</p>
+<p>Last, start a new chat, turn on the CPD connector and tell Claude your role: MO, AVMO, SAVMO or RAVMO.</p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
     }
     return new Response("Not found", { status: 404 });
   },

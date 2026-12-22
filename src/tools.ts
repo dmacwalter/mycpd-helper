@@ -7,18 +7,19 @@ import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  iamMinimums, RACGP_MIN, acasmMinimums, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
+  acasmMinimums, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
-  YEAR_END_GUIDE,
+  YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
 } from "./rules";
 import { shapeActivities } from "./reply";
-import { getProfile, setProfile, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
+import { getProfile, setProfile, getSettings, setSettings, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
 import { textPdf, wordCount } from "./pdf";
-import { iamPdf, ahsPdf, totalsOf, acasmPdf, acasmCsv, type LogRow, type AcasmRow } from "./logbook";
+import { totalsOf, acasmPdf, acasmCsv, type AcasmRow } from "./logbook";
 import { zip } from "./zip";
-import { blankForms, type FormSet } from "./forms";
-import { formFillerScript } from "./form-filler";
+import { BODIES, BODY_FIELDS, type Layer } from "./bodies";
+import { casaReport, margins, poolOf, requirementsFor, review, shortOf, sumHours } from "./avmo";
+import { LAYOUTS, blankFormLinks, layoutName, makeSet, setsFor, submitsToIam } from "./year-end";
 import { VERSION, UPSTREAM } from "./version";
 
 export interface Ctx {
@@ -45,6 +46,16 @@ const draftProps = {
   notes: { type: "string", description: `At most ${LIMITS.notes} characters` },
 };
 
+const IAM_FLAGS = ["mo_no_audit", "rp_no_reflection", "vague_title", "notes_may_be_cut"] as const;
+/** What the year-end forms print, and which entries go on them. */
+const formProps = {
+      name: { type: "string", description: "Serco: name as it should appear" }, family_name: { type: "string" }, given_names: { type: "string" }, title: { type: "string", description: "Rank or title" },
+      role: { type: "string", description: "AVMO, RAVMO or SAVMO; default the profile's" }, unit: { type: "string" }, pmkeys: { type: "string" },
+      descriptions: { type: "object", additionalProperties: { type: "string" }, description: "Activity key to short description" },
+      include_pdp: { type: "boolean", description: "Default from the body's rules: Serco yes, IAM no" }, signed_on: { type: "string", description: "YYYY-MM-DD, optional" },
+      pool: { type: "string", enum: ["iam", "serco_ahs"], description: "generic only: whose entries to use" },
+};
+
 interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; acasm?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
 
 async function api(c: Ctx) {
@@ -60,23 +71,10 @@ async function api(c: Ctx) {
   });
   return m;
 }
-/** Links to the official blank forms, or a note saying where else to get them. */
-async function blankFormLinks(c: Ctx, set: FormSet, y: number) {
-  const links = [];
-  for (const f of await blankForms(c.kv, c.session, set, y)) {
-    const file = `${f.title} ${y} (blank).${f.ext}`;
-    links.push({ form: f.title, link: `${c.origin}/files/${await putDownload(c.kv, file, f.type, f.data)}/${encodeURIComponent(file)}` });
-  }
-  return links.length ? { official_blank_forms: links, forms_expire: "in 1 hour" }
-    : { official_blank_forms: [], forms_note: `No blank ${set === "iam" ? "IAM" : "Serco"} forms for ${y} here. ${set === "iam" ? "IAM emails them to AVMOs each November" : "Serco posts them in the MyCred CPD - AVMO milestone"}.` };
-}
 const thisYear = () => Number(todayBrisbane().slice(0, 4));
 
-function summarise(acts: Activity[], include: (a: Activity) => boolean) {
-  const t = { EA: 0, RP: 0, MO: 0 };
-  for (const a of acts) if (include(a)) for (const k of ["EA", "RP", "MO"] as const) t[k] += a.types[k] ?? 0;
-  return { ...t, total: t.EA + t.RP + t.MO };
-}
+/** The profile as saved, with the defaults spelled out. */
+const profileOut = (p: Profile) => ({ role: p.role, iam: submitsToIam(p), employer_submission: p.employer_submission ?? "none", acasm: p.acasm ?? "none", ...(p.submission_email ? { submission_email: p.submission_email } : {}) });
 
 function draftFrom(a: any): Draft {
   return {
@@ -90,24 +88,61 @@ const normaliseTitle = (t: string) => (hasAvmoPrefix(t) ? withAvmoPrefix(t) : t.
 export const TOOLS: Tool[] = [
   // ---------- profile and rules ----------
   {
-    name: "get_profile", description: "The user's role (MO, AVMO, SAVMO or RAVMO) and ACAsM standing (none, registrar, associate or fellow). Nothing else about them is kept.",
+    name: "get_profile", description: "The user's role (MO, AVMO, SAVMO or RAVMO), ACAsM standing (none, registrar, associate or fellow) and which year-end sets they send.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
-    run: async (_a, c) => (await getProfile(c.kv, c.memberId)) ?? { note: "No profile yet. Ask the three setup questions and call set_profile." },
+    run: async (_a, c) => { const p = await getProfile(c.kv, c.memberId); return p ? { ...profileOut(p), year_end_sets: setsFor(p) } : { note: "No profile yet. Ask the setup question and call set_profile." }; },
   },
   {
     name: "set_profile",
-    description: "Saves the role (MO, AVMO, SAVMO, RAVMO) and/or ACAsM standing (none, registrar, associate, fellow); the other is kept. Ask ACAsM only of RAVMOs (registrar if in training) and SAVMOs (usually fellow). Returns only the rules newly added.",
-    inputSchema: obj({ role: { type: "string", enum: ["MO", "AVMO", "SAVMO", "RAVMO"] }, acasm: { type: "string", enum: [...ACASM_STATUSES] } }),
+    description: "Saves the role, ACAsM standing and/or who gets year-end CPD: iam (default yes for aviation roles), employer_submission (serco_ahs has official forms; bupa and defence not yet) and its submission_email. Anything left out is kept. Ask ACAsM only of RAVMOs (registrar if in training) and SAVMOs (usually fellow). Returns only the rules newly added.",
+    inputSchema: obj({ role: { type: "string", enum: ["MO", "AVMO", "SAVMO", "RAVMO"] }, acasm: { type: "string", enum: [...ACASM_STATUSES] },
+      iam: { type: "boolean" }, employer_submission: { type: "string", enum: [...EMPLOYERS] }, submission_email: { type: "string" } }),
     annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
     run: async (a, c) => {
       const cur = await getProfile(c.kv, c.memberId);
       if (!a.role && !cur) return { saved: false, error: "Give a role the first time." };
       const acasm = (a.acasm ?? cur?.acasm) as AcasmStatus | undefined;
-      const p: Profile = { role: (a.role ?? cur!.role) as Role, ...(acasm && acasm !== "none" ? { acasm } : {}) };
+      const p: Profile = { ...cur, role: (a.role ?? cur!.role) as Role, acasm };
+      if (!acasm || acasm === "none") delete p.acasm;
+      if (a.iam !== undefined) p.iam = !!a.iam;
+      if (a.employer_submission !== undefined) p.employer_submission = a.employer_submission;
+      if (a.submission_email !== undefined) p.submission_email = String(a.submission_email).trim() || undefined;
       await setProfile(c.kv, c.memberId, p);
       const t = await liveRules(c.kv);
       const added = [...(isAviation(p) && !isAviation(cur) ? [t.avmo] : []), ...(inAcasm(p) && !inAcasm(cur) ? [t.acasm] : [])];
-      return { saved: p, ...(cur ? (added.length ? { rules_added: added.join("\n\n") } : {}) : { rules: rulesFor(p, t) }), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
+      return { saved: profileOut(p), year_end_sets: setsFor(p), ...(cur ? (added.length ? { rules_added: added.join("\n\n") } : {}) : { rules: rulesFor(p, t) }), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
+    },
+  },
+  {
+    name: "set_requirements",
+    description: "Saves the user's own requirements for a body and year: uploaded (from a document they gave; wins; needs source) or override (their own target; beats the defaults). clear removes that kind.",
+    inputSchema: obj({
+      body: { type: "string", enum: [...BODIES] }, year: { type: "integer" }, kind: { type: "string", enum: ["uploaded", "override"], description: "Default uploaded" },
+      source: { type: "string", description: "The document and date" }, minimums: { type: "object", additionalProperties: { type: "number" }, description: "Hours: total, EA, RP, MO, RP_MO" },
+      include_pdp: { type: "boolean" }, due: { type: "string", description: "MM-DD of the following year" }, submit_to: { type: "string" }, submit_note: { type: "string" }, clear: { type: "boolean" },
+    }, ["body", "year"]),
+    annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
+    run: async (a, c) => {
+      const y = Number(a.year), kind = a.kind === "override" ? "override" as const : "uploaded" as const;
+      if (!(BODIES as readonly string[]).includes(a.body) || !y) throw new Error(`Give body (${BODIES.join(", ")}) and year.`);
+      if (a.due !== undefined && !/^\d{2}-\d{2}$/.test(a.due)) throw new Error("due is MM-DD.");
+      const st = await getSettings(c.kv, c.memberId), slot = { ...st.requirements?.[`${a.body}/${y}`] };
+      if (a.clear) delete slot[kind];
+      else {
+        const val: Layer = { source: String(a.source ?? "") };
+        if (a.minimums) {
+          const mins = Object.entries(a.minimums).filter(([k, v]) => ["total", "EA", "RP", "MO", "RP_MO"].includes(k) && Number.isFinite(Number(v))).map(([k, v]) => [k, Number(v)]);
+          if (!mins.length) throw new Error("minimums takes total, EA, RP, MO and RP_MO (hours).");
+          val.minimums_all = Object.fromEntries(mins);
+        }
+        for (const k of BODY_FIELDS) if (a[k] !== undefined) val[k] = a[k];
+        if (kind === "uploaded" && !val.source) throw new Error("Say which document these come from (source), e.g. the directive's name and date.");
+        slot[kind] = val;
+      }
+      st.requirements = { ...st.requirements, [`${a.body}/${y}`]: slot };
+      if (!slot.uploaded && !slot.override) delete st.requirements[`${a.body}/${y}`];
+      await setSettings(c.kv, c.memberId, st);
+      return { saved: !a.clear, now_in_use: requirementsFor(a.body, y, await getProfile(c.kv, c.memberId), st) };
     },
   },
   {
@@ -169,7 +204,10 @@ export const TOOLS: Tool[] = [
       }
       let pdp_status: string | null = null;
       try { pdp_status = (await m.pdp(y))?.pdp_status ?? null; } catch { /* left unknown */ }
-      return { year: y, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, ...(optional.length ? { optional, optional_note: OPTIONAL_NOTE } : {}), pdp_status, minimums: RACGP_MIN, groups };
+      const r = requirementsFor("racgp", y, await getProfile(c.kv, c.memberId), await getSettings(c.kv, c.memberId));
+      const thin = margins(sumHours(await m.list(y)), r.minimums); // myCPD splits each type across groups, so sum the entries
+      return { year: y, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, ...(optional.length ? { optional, optional_note: OPTIONAL_NOTE } : {}), pdp_status,
+        minimums: r.minimums, minimums_source: r.source, standing: r.standing, ...thin, groups };
     },
   },
   {
@@ -317,13 +355,23 @@ export const TOOLS: Tool[] = [
   {
     name: "attach_text_document",
     description: "Attaches approved text (e.g. a reflection) to a Quick Log entry as a PDF.",
-    inputSchema: obj({ key: { type: "string" }, title: { type: "string", description: "Heading and file name" }, text: { type: "string" } }, ["key", "title", "text"]),
+    inputSchema: obj({ key: { type: "string" }, title: { type: "string", description: "Heading (and file name for other documents)" }, text: { type: "string" }, document_type: { type: "string", enum: ["reflection", "other"], description: "Default from the title" } }, ["key", "title", "text"]),
     annotations: WRITE,
     run: async (a, c) => {
-      const name = String(a.title).replace(/[^\w .()-]/g, "").slice(0, 80).trim() || "Document";
-      const data = textPdf(String(a.title), String(a.text));
-      const res: any = await attachFiles(c, String(a.key), { files: [{ name: `${name}.pdf`, type: "application/pdf", data }], clear: async () => {} });
-      return { ...res, words: wordCount(String(a.text)) };
+      const kind = a.document_type ?? (AVMO_PATTERNS.reflection.test(String(a.title)) ? "reflection" : "other");
+      let base = String(a.title), key = String(a.key);
+      if (kind === "reflection") { // a recognisable name, so iam_progress can tell the entry has its reflection
+        const cur = await (await api(c)).get(key);
+        if (!cur) throw new Error("No Quick Log entry with that key.");
+        base = `Reflection - ${withoutAvmoPrefix(cur.title)}`; key = cur.key;
+      }
+      const name = base.replace(/[^\w .()-]/g, "").slice(0, 80).trim() || "Document", words = wordCount(String(a.text));
+      const res: any = await attachFiles(c, key, { files: [{ name: `${name}.pdf`, type: "application/pdf", data: textPdf(String(a.title), String(a.text)) }], clear: async () => {} });
+      if (res.attached && kind === "reflection") {
+        const st = await getSettings(c.kv, c.memberId);
+        await setSettings(c.kv, c.memberId, { ...st, reflections: { ...st.reflections, [key]: { file: `${name}.pdf`, words } } });
+      }
+      return { ...res, words, document_type: kind };
     },
   },
   {
@@ -407,7 +455,7 @@ export const TOOLS: Tool[] = [
         summary.push({ year: y, activities: rows.length, statement, ...(missing ? { details_missing: missing } : {}) });
       }
       files.unshift({ name: "README.txt", data: `myCPD backup made ${todayBrisbane()} by the CPD helper.\r\nOne folder per year: activities.csv (opens in Excel), activities.json, pdp.json and the CPD statement PDF.\r\nAttachments themselves are not included; their names are listed. Keep CPD records for at least 3 years.\r\n` });
-      files.push({ name: "helper-settings.json", data: JSON.stringify({ profile: await getProfile(c.kv, c.memberId), avmo_tags: await getTags(c.kv, c.memberId) }, null, 2) });
+      files.push({ name: "helper-settings.json", data: JSON.stringify({ profile: await getProfile(c.kv, c.memberId), avmo_tags: await getTags(c.kv, c.memberId), ...(await getSettings(c.kv, c.memberId)) }, null, 2) });
       const name = `myCPD backup ${from}-${to} (${todayBrisbane()}).zip`;
       const id = await putDownload(c.kv, name, "application/zip", zip(files));
       return { years: summary, link: `${c.origin}/files/${id}/${encodeURIComponent(name)}`, expires: "in 1 hour", note: "Suggest saving it somewhere safe; RACGP asks you to keep CPD records for 3 years." };
@@ -417,93 +465,84 @@ export const TOOLS: Tool[] = [
   // ---------- AVMO add-on ----------
   {
     name: "iam_progress", avmo: true,
-    description: "IAM AVMO totals for a year from AVMO entries against the role's minimums, RP entries still needing a written reflection, and unprefixed maybe-aviation entries.",
-    inputSchema: obj({ year, include_pdp: { type: "boolean" } }), annotations: RO,
+    description: "IAM AVMO totals for a year against the role's minimums, IAM flags to go through with the user, RP entries still needing a written reflection, and unprefixed maybe-aviation entries.",
+    inputSchema: obj({ year, include_pdp: { type: "boolean", description: "Count the PDP (IAM default: no)" } }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
-      const profile = await getProfile(c.kv, c.memberId);
+      const profile = await getProfile(c.kv, c.memberId), settings = await getSettings(c.kv, c.memberId);
       const tags = new Set(await getTags(c.kv, c.memberId));
-      const acts = await (await api(c)).list(y);
-      // The PDP is never titled "AVMO: ", so it is counted only when asked for (it used to be dropped either way).
-      const isAvmo = (x: Activity) => (x.kind === "PDP" ? !!a.include_pdp : hasAvmoPrefix(x.title ?? "") || tags.has(x.key));
-      const totals = summarise(acts, isAvmo);
-      const min = iamMinimums(profile?.role ?? "AVMO");
-      const gaps = [
-        totals.total < min.total && `total ${totals.total}/${min.total} h`, totals.EA < min.EA && `EA ${totals.EA}/${min.EA} h`,
-        totals.RP < min.RP && `RP ${totals.RP}/${min.RP} h`, totals.MO < min.MO && `MO ${totals.MO}/${min.MO} h`,
-        totals.RP + totals.MO < min.RP_MO && `RP + MO ${totals.RP + totals.MO}/${min.RP_MO} h`,
-      ].filter(Boolean);
+      const r = requirementsFor("iam", y, profile, settings), m = await api(c), acts = await m.list(y);
+      const { pick } = poolOf(acts, tags, r, a.include_pdp);
+      const totals = sumHours(pick), short = shortOf(totals, r.minimums), checked = await review(m, pick, settings), keys = new Set(pick.map((x) => x.key));
       return {
-        year: y, role: profile?.role ?? "unknown (assumed AVMO)", minimums: min, totals, met: gaps.length === 0, short_of: gaps,
+        year: y, role: profile?.role, minimums: r.minimums, minimums_source: r.source, standing: r.standing, pdp_included: pick.some((x) => x.kind === "PDP"),
+        totals, met: !short.length, short_of: short, ...margins(totals, r.minimums),
         ...(profile?.role === "RAVMO" ? { assumption: "RAVMOs share the AVMO 15 h minimum; the AVMO split is assumed." } : {}),
-        avmo_entries: acts.filter(isAvmo).map((x) => ({ date: x.date, title: x.title, key: x.key, types: x.types, kind: x.kind, tagged_locally: tags.has(x.key) && !hasAvmoPrefix(x.title ?? "") })),
-        rp_entries_needing_reflection: acts.filter((x) => isAvmo(x) && (x.types.RP ?? 0) > 0).map((x) => ({ title: x.title, key: x.key })),
-        maybe_aviation_unprefixed: acts.filter((x) => !isAvmo(x) && x.kind !== "PDP").map((x) => ({ ...x, ...aviationLikelihood(x.title ?? "") })).filter((x) => x.level !== "unlikely").map((x) => ({ date: x.date, title: x.title, key: x.key, level: x.level, matched: x.matched })),
+        avmo_entries: pick.map((x) => ({ date: x.date, title: x.title, key: x.key, types: x.types, kind: x.kind, tagged_locally: tags.has(x.key) && !hasAvmoPrefix(x.title ?? "") })),
+        iam_flags: checked.flags, ...(checked.dismissed.length ? { iam_flags_dismissed: checked.dismissed } : {}), rp_entries_needing_reflection: checked.need,
+        maybe_aviation_unprefixed: acts.filter((x) => !keys.has(x.key) && x.kind !== "PDP").map((x) => ({ date: x.date, title: x.title, key: x.key, ...aviationLikelihood(x.title ?? "") })).filter((x) => x.level !== "unlikely"),
+        ...(r.notes ? { notes: r.notes } : {}),
       };
     },
   },
   {
+    name: "iam_flag", avmo: true,
+    description: "After the user confirms a flagged entry is fine, dismisses its flag from iam_progress; restore brings it back.",
+    inputSchema: obj({ key: { type: "string" }, flag: { type: "string", enum: [...IAM_FLAGS] }, action: { type: "string", enum: ["dismiss", "restore"], description: "Default dismiss" } }, ["key", "flag"]),
+    annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
+    run: async (a, c) => {
+      if (!(IAM_FLAGS as readonly string[]).includes(a.flag)) throw new Error(`flag is one of ${IAM_FLAGS.join(", ")}.`);
+      const st = await getSettings(c.kv, c.memberId), all = { ...st.iam_flags_dismissed }, codes = new Set(all[a.key] ?? []);
+      if (a.action === "restore") codes.delete(a.flag); else codes.add(a.flag);
+      if (codes.size) all[a.key] = [...codes].sort(); else delete all[a.key];
+      await setSettings(c.kv, c.memberId, { ...st, iam_flags_dismissed: all });
+      return { key: a.key, dismissed: [...codes].sort() };
+    },
+  },
+  {
+    name: "casa_progress", avmo: true,
+    description: "DAMEs: entries since the last CASA designation renewal that would count at re-appointment, and the likely next period. renewed and period_years are saved.",
+    inputSchema: obj({ renewed: { type: "string", description: "Date last renewed, YYYY-MM-DD" }, period_years: { type: "integer", minimum: 1, maximum: 3 } }), annotations: { ...WRITE, idempotentHint: true },
+    run: async (a, c) => {
+      if (a.renewed !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(a.renewed) || Number.isNaN(Date.parse(a.renewed)))) throw new Error("renewed must be a real date, YYYY-MM-DD.");
+      if (a.period_years !== undefined && ![1, 2, 3].includes(a.period_years)) throw new Error("period_years is 1, 2 or 3.");
+      const st = await getSettings(c.kv, c.memberId), casa = { ...st.casa };
+      if (a.renewed !== undefined) casa.renewed = a.renewed;
+      if (a.period_years !== undefined) casa.period_years = a.period_years;
+      if (casa.renewed !== st.casa?.renewed || casa.period_years !== st.casa?.period_years) await setSettings(c.kv, c.memberId, { ...st, casa });
+      const today = todayBrisbane(), r = requirementsFor("casa", Number(today.slice(0, 4)), await getProfile(c.kv, c.memberId), st);
+      if (!casa.renewed) return { standing: r.standing, made: false, ask: "When was the designation last renewed (YYYY-MM-DD), and for how many years? Pass renewed and period_years; they are saved." };
+      return casaReport(await api(c), r, casa.renewed, casa.period_years ?? 3, today);
+    },
+  },
+  {
     name: "blank_forms", avmo: true,
-    description: "Links (1 h) to the official blank year-end coversheet and log: iam or ahs (Serco).",
-    inputSchema: obj({ year, layout: { type: "string", enum: ["iam", "ahs"] } }, ["layout"]),
+    description: "Links (1 h) to the official blank year-end coversheet and log: iam or serco_ahs.",
+    inputSchema: obj({ year, layout: { type: "string", enum: ["iam", "serco_ahs"] } }, ["layout"]),
     annotations: RO,
-    run: async (a, c) => { const y = Number(a.year) || thisYear(); return { year: y, layout: a.layout, ...(await blankFormLinks(c, a.layout === "iam" ? "iam" : "ahs", y)) }; },
+    run: async (a, c) => { const y = Number(a.year) || thisYear(), set = layoutName(a.layout) === "iam" ? "iam" : "serco_ahs"; return { year: y, layout: set, ...(await blankFormLinks(c, set, y)) }; },
   },
   {
     name: "avmo_logbook", avmo: true,
-    description: "Year-end AVMO coversheet and log on the official IAM or Serco forms: gives you the blank forms and a script to fill them in your code sandbox (links 1 h). layout iam (Defence IAM; no PDP) or ahs (Serco/Bupa; with PDP). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
-    inputSchema: obj({
-      year, layout: { type: "string", enum: ["iam", "ahs"] },
-      family_name: { type: "string" }, given_names: { type: "string" }, pmkeys: { type: "string" }, rank: { type: "string" }, unit: { type: "string" },
-      name: { type: "string", description: "AHS layout: name as it should appear" },
-      descriptions: { type: "object", additionalProperties: { type: "string" }, description: "Activity key to short description" },
-      include_pdp: { type: "boolean" }, signed_on: { type: "string", description: "YYYY-MM-DD, optional" },
-    }, ["layout"]),
-    annotations: { ...RO, openWorldHint: true },
+    description: "One year-end coversheet and log: iam or serco_ahs (official forms, filled by you or by a page the user opens) or generic (the helper's own layout; only if asked). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
+    inputSchema: obj({ year, layout: { type: "string", enum: [...LAYOUTS] }, ...formProps }, ["layout"]), annotations: RO,
     run: async (a, c) => {
-      const y = Number(a.year) || thisYear();
-      const profile = await getProfile(c.kv, c.memberId);
-      const role = profile?.role ?? "AVMO";
-      const tags = new Set(await getTags(c.kv, c.memberId));
-      const acts = await (await api(c)).list(y);
-      // Serco and Bupa (ahs) take the PDP by default; IAM's pool is aviation entries only.
-      const withPdp = a.include_pdp ?? a.layout === "ahs";
-      const pick = acts.filter((x) => (x.kind === "PDP" ? !!withPdp : hasAvmoPrefix(x.title ?? "") || tags.has(x.key)));
-      const sorted = pick.slice().sort((p, q) => p.date.localeCompare(q.date));
-      const rows: LogRow[] = sorted.map((x) => ({
-        date: x.date, title: withoutAvmoPrefix(x.title ?? ""), description: a.descriptions?.[x.key],
-        EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0,
-      }));
-      if (!rows.length) return { made: false, note: `No AVMO entries in ${y}. Use iam_progress or tag_avmo first.` };
-      const t = totalsOf(rows), min = iamMinimums(role === "MO" ? "AVMO" : role);
-      const short = [t.total < min.total && `total ${t.total}/${min.total}`, t.EA < min.EA && `EA ${t.EA}/${min.EA}`, t.RP < min.RP && `RP ${t.RP}/${min.RP}`, t.MO < min.MO && `MO ${t.MO}/${min.MO}`, t.RP_MO < min.RP_MO && `RP+MO ${t.RP_MO}/${min.RP_MO}`].filter(Boolean);
-      const person = { family_name: a.family_name, given_names: a.given_names, pmkeys: a.pmkeys, rank: a.rank, unit: a.unit };
-      const displayName = String(a.name ?? [a.rank, a.given_names, a.family_name].filter(Boolean).join(" ")).trim();
-      const data = a.layout === "iam" ? iamPdf(y, role, person, rows, a.signed_on) : ahsPdf(y, displayName, rows, a.signed_on);
-      const file = `AVMO CPD ${y} ${a.layout === "iam" ? "IAM" : "Serco-Bupa"} coversheet and log.pdf`;
-      const id = await putDownload(c.kv, file, "application/pdf", data);
-      // The official forms are filled by the user's own Claude, with the same code
-      // the Home Assistant version uses: a Worker can't run it.
-      const blank = await blankFormLinks(c, a.layout === "iam" ? "iam" : "ahs", y).catch(() => ({ official_blank_forms: [] as { form: string; link: string }[], forms_note: "The official blank forms couldn't be fetched. Try again later." }));
-      const script = formFillerScript({
-        set: a.layout === "iam" ? "iam" : "serco_ahs", year: y, role: role === "MO" ? "AVMO" : role, totals: t, minimums: min, signed_on: a.signed_on ?? "",
-        person: a.layout === "iam" ? { family_name: a.family_name, given_names: a.given_names, title: a.rank, unit: a.unit, pmkeys: a.pmkeys } : { name: displayName, family_name: a.family_name },
-        rows: rows.map((r, i) => ({ ...r, title: sorted[i].title ?? "" })), // the official forms keep the AVMO prefix
-      });
-      const scriptLink = `${c.origin}/files/${await putDownload(c.kv, "fill_forms.py", "text/x-python", new TextEncoder().encode(script).buffer as ArrayBuffer)}/fill_forms.py`;
-      const gets = [scriptLink, ...blank.official_blank_forms.map((f) => f.link)].map((l) => `curl -fsSO '${l.replaceAll("'", "%27")}'`);
-      const fill = {
-        script: scriptLink,
-        ...(blank.official_blank_forms.length ? { run: `mkdir -p forms && cd forms && ${gets.join(" && ")} && python3 fill_forms.py` } : {}),
-        how: "In your code sandbox, run the command. The script is the helper's own form filler: it works offline, holds the user's entries, and writes to forms/filled. Report any Check lines it prints. If the download is blocked, the helper's address isn't under Allowed websites (claude.ai, Settings, Capabilities): ask the user to add it, or to open the script and blank form links and attach the files here, then run python3 fill_forms.py with the folder they're in. A blank form the user already has works too.",
-      };
-      return {
-        year: y, layout: a.layout, entries: rows.length, pdp_included: !!withPdp && pick.some((x) => x.kind === "PDP"), totals: t, minimums: min, meets_minimums: short.length === 0, short_of: short,
-        ...blank, fill,
-        own_layout_pdf: `${c.origin}/files/${id}/${encodeURIComponent(file)}`, links_expire: "in 1 hour",
-        note: "Fill the official forms yourself now (see fill), check them, and give the user the filled files. own_layout_pdf isn't the official form: give it only if the user asks or the forms can't be filled. Personal details were used for these files only and not saved. The user signs and dates it. Never attach evidence to the submission.",
-        guide: YEAR_END_GUIDE,
-      };
+      const y = Number(a.year) || thisYear(), layout = layoutName(a.layout);
+      return { ...(await makeSet(c, await api(c), a, y, layout, a.pool ?? setsFor(await getProfile(c.kv, c.memberId))[0])), guide: YEAR_END_GUIDE };
+    },
+  },
+  {
+    name: "year_end_forms", avmo: true,
+    description: "Every official year-end set the profile needs, each as avmo_logbook makes it. sets overrides the profile.",
+    inputSchema: obj({ year, sets: { type: "array", items: { type: "string", enum: [...LAYOUTS] } }, ...formProps }), annotations: RO,
+    run: async (a, c) => {
+      const y = Number(a.year) || thisYear(), profile = await getProfile(c.kv, c.memberId);
+      const sets = [...new Set<(typeof LAYOUTS)[number]>(a.sets?.length ? a.sets.map(layoutName) : setsFor(profile))];
+      if (!sets.length) return { year: y, sets: [], note: "This profile has no IAM or employer submission. The college's certificate of completion is all that's needed: use statement for the RACGP CPD statement." };
+      const m = await api(c), out = [];
+      for (const s of sets) out.push(await makeSet(c, m, a, y, s, a.pool ?? setsFor(profile)[0]));
+      const e = profile?.employer_submission;
+      return { year: y, profile: profileOut(profile!), sets: out, guide: YEAR_END_GUIDE, ...(e === "bupa" || e === "defence" ? { other_employers: `${e}: no official forms are known yet; ask the user for theirs.` } : {}) };
     },
   },
   // ---------- ACAsM add-on ----------
@@ -524,19 +563,17 @@ export const TOOLS: Tool[] = [
       const m = await api(c);
       const acts = await m.list(y);
       const aero = (x: Activity) => hasAvmoPrefix(x.title ?? "") || tags.has(x.key);
-      const totals = summarise(acts, () => true), aeroT = summarise(acts, aero);
+      const totals = sumHours(acts), aeroT = sumHours(acts.filter(aero));
       const min = acasmMinimums(profile?.acasm);
       const share = totals.total ? aeroT.total / totals.total : 0;
       const gaps = [
-        totals.total < min.total && `total ${totals.total}/${min.total} h`, totals.EA < min.EA && `EA ${totals.EA}/${min.EA} h`,
-        totals.RP < min.RP && `RP ${totals.RP}/${min.RP} h`, totals.MO < min.MO && `MO ${totals.MO}/${min.MO} h`,
-        totals.RP + totals.MO < min.RP_MO && `RP + MO ${totals.RP + totals.MO}/${min.RP_MO} h`,
+        ...shortOf(totals, min),
         share < min.specialty_share && `aerospace-specific ${aeroT.total} of ${totals.total} h (${Math.round(share * 100)}%, needs 50%)`,
       ].filter(Boolean);
       let pdp_status: string | null = null;
       try { pdp_status = (await m.pdp(y))?.pdp_status ?? null; } catch { /* left unknown */ }
       return {
-        year: y, acasm: profile?.acasm ?? "not set", minimums: min, totals, aerospace_specific: { ...aeroT, share: Math.round(share * 100) / 100 },
+        year: y, acasm: profile?.acasm ?? "not set", standing: requirementsFor("acasm", y, profile, await getSettings(c.kv, c.memberId)).standing, minimums: min, totals, aerospace_specific: { ...aeroT, share: Math.round(share * 100) / 100 },
         met: gaps.length === 0, short_of: gaps, pdp_status,
         ...(profile?.acasm === "registrar" ? { assumption: "Registrars use the Associate Fellow minimums as a working target; ACAsM sets no separate registrar figure." } : {}),
         maybe_aviation_unprefixed: acts.filter((x) => !aero(x) && x.kind !== "PDP").map((x) => ({ ...x, ...aviationLikelihood(x.title ?? "") })).filter((x) => x.level !== "unlikely").map((x) => ({ date: x.date, title: x.title, key: x.key, level: x.level, matched: x.matched })),

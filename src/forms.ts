@@ -9,7 +9,7 @@ import { STORE_URL } from "./mycpd";
 
 export const FORM_SETS = {
   iam: [["iam_coversheet", "IAM coversheet"], ["iam_log", "IAM CPD log"]],
-  ahs: [["ahs_coversheet", "Serco AHS coversheet"], ["ahs_log", "Serco AHS CPD log"]],
+  serco_ahs: [["ahs_coversheet", "Serco AHS coversheet"], ["ahs_log", "Serco AHS CPD log"]],
 } as const;
 export type FormSet = keyof typeof FORM_SETS;
 export interface BlankForm { title: string; type: string; ext: string; data: ArrayBuffer }
