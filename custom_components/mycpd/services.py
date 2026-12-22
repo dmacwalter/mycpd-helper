@@ -26,7 +26,7 @@ from .auth import SignInError
 from .client import StoreError, attachment_names, fields_of, is_provisional_key, today
 from . import bodies, forms
 from .const import (
-    ACASM, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
+    ACASM, BLOCKED, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
     RETURN_CONTENT_MAX, ROLES, VERSION,
 )
 from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
@@ -39,7 +39,6 @@ from .rules import (
 )
 
 UPSTREAM = "dmacwalter/mycpd-helper"
-BLOCKED = "blocked"  # cache flag after a rejected password: no more sign-ins until fixed
 TYPES = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "heic": "image/heic",
          "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "doc": "application/msword"}
 
@@ -165,12 +164,13 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | s
             res = {"note": "This is for aviation medical officers. The role is MO; if they hold an aviation credential, call mycpd.set_role first."}
         else:
             if c.data.cache.get(BLOCKED):
+                c.entry.async_start_reauth(call.hass)  # does nothing if already asked
                 raise HomeAssistantError(c.data.cache[BLOCKED] + " Sign-in is paused so the account isn't locked: fix the password under Settings, Devices & services, myCPD helper.")
             try:
                 res = await fn(c, call)
             except SignInError as e:
                 msg = str(e)
-                if "wasn't accepted" in msg or msg.startswith("RACGP said"):
+                if e.rejected:
                     c.data.cache[BLOCKED] = msg
                     c.entry.async_start_reauth(call.hass)
                 call.hass.bus.async_fire(f"{DOMAIN}_result", {"state": "error", "stage": call.service, "error": msg[:500]})
@@ -255,12 +255,15 @@ async def version(c: Ctx, call: ServiceCall) -> dict:
         pass
     newer = bool(latest) and tuple(int(x) for x in re.findall(r"\d+", latest)) > tuple(int(x) for x in re.findall(r"\d+", VERSION))
     try:
-        await c.m.session()
+        carried = (await c.m.session()).get("pass")
         sign = "works"
     except SignInError as e:
-        sign = str(e)
+        carried, sign = None, str(e)
+        if e.rejected:
+            c.entry.async_start_reauth(c.hass)
     return {"version": VERSION, "latest_release": latest or "unknown", "update_waiting": newer, "racgp_sign_in": sign, "role": c.role, "acasm": c.acasm,
-            "where": "Home Assistant integration (updates through HACS)"}
+            "where": "Home Assistant integration (updates through HACS)",
+            **({"store_pass_fields": carried["fields"], "store_pass_personal_details": carried["personal"]} if carried else {})}
 
 
 # ---------- reading ----------

@@ -33,7 +33,7 @@ class FakeMyCpd:
     async def session(self):
         self.signins += 1
         if self.cache.get("fail"):
-            raise SignInError("Your RACGP username or password wasn't accepted. Check them and try again.")
+            raise SignInError("Your RACGP username or password wasn't accepted. Check them and try again.", rejected=True)
         return {"access_token": "t", "member_id": "m", "expires_at": 9e9}
 
     async def list(self, year):

@@ -37,5 +37,5 @@ Buttons (they open your own Home Assistant; the first time, it asks for its addr
 
 - Your RACGP username and password stay in this Home Assistant and are only sent to RACGP.
 - Your CPD data goes only between Home Assistant and RACGP.
-- To get the myCPD query texts, the helper shows its RACGP access token to the maintainer's store, which checks it's a genuine RACGP sign-in and reads nothing else from it.
+- To get the myCPD request formats (weekly, and after a restart) and blank official forms, the helper shows the maintainer's store the access token RACGP gave it at sign-in. This confirms a successful RACGP login. Your name, email and member number aren't sent; the token does carry your RACGP username. Until it expires, about an hour after sign-in, a token like this could also open your myCPD, so the store only checks that it's genuine and never saves or logs it. `mycpd.version` lists what's in it.
 - Your profile (role, who you submit to, ACAsM standing, and an employer address if you give one) is saved. Names and service numbers for year-end forms are printed on that document only and not kept. Upload and download links use their own random one-time tokens, never your Home Assistant login, and expire within an hour.

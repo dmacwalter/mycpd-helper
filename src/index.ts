@@ -10,6 +10,7 @@ import { toText } from "./reply";
 import { OAuthProvider, type ConsentDescription } from "@cloudflare/workers-oauth-provider";
 import { DEFAULT_UA, SignInError, signIn, type Session } from "./racgp-auth";
 import { racgpClientId, forgetClientId } from "./racgp-client-id";
+import { signInUnlessPaused, pauseKey } from "./signin-pause";
 import { VERSION } from "./version";
 import { toolsFor, instructionsFor, friendlyError, type Ctx } from "./tools";
 import { getDownload, getUploadSlot, addUploadFile } from "./store";
@@ -20,7 +21,7 @@ interface Env {
   OAUTH_PROVIDER: any;
   RACGP_CLIENT_ID?: string; // optional override; normally read from the myCPD website
 }
-interface Props { username: string; password: string; memberId: string }
+interface Props { username: string; password: string; memberId: string; signInId?: string }
 
 const MCP_PATH = "/mcp";
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -44,7 +45,7 @@ async function signInWithDiscoveredId(username: string, password: string, env: E
 async function session(p: Props, env: Env): Promise<Session> {
   const cached = sessions.get(p.username);
   if (cached && cached.expiresAt - 60_000 > Date.now()) return cached;
-  const s = await signInWithDiscoveredId(p.username, p.password, env);
+  const s = await signInUnlessPaused(env.OAUTH_KV, pauseKey(p.memberId, p.signInId), () => signInWithDiscoveredId(p.username, p.password, env));
   sessions.set(p.username, s);
   return s;
 }
@@ -114,7 +115,7 @@ ${d.redirectIsLoopback ? "<p><strong>This sends access to an app on your compute
 <input type="hidden" name="handle" value="${esc(handle)}">
 <label>RACGP username<input name="username" autocomplete="username" required></label>
 <label>RACGP password<input name="password" type="password" autocomplete="current-password" required></label>
-<p class="note">Your password is kept only in your own Cloudflare account, encrypted so that only this Claude connection can unlock it, and is only ever sent to RACGP. Your CPD goes straight between Claude, this helper and RACGP. Nobody else can see it.</p>
+<p class="note">Your password is kept only in your own Cloudflare account, encrypted so that only this Claude connection can unlock it, and is only ever sent to RACGP. Your CPD goes straight between Claude, this helper and RACGP.</p>
 <button name="decision" value="approve">Sign in and connect</button><button name="decision" value="deny" formnovalidate>Cancel</button>
 </form>`;
 }
@@ -152,7 +153,7 @@ const defaultHandler = {
         userId: s.memberId,
         metadata: { label: "CPD helper" },
         scope: approved.request.scope,
-        props: { username, password, memberId: s.memberId } satisfies Props,
+        props: { username, password, memberId: s.memberId, signInId: crypto.randomUUID() } satisfies Props,
       });
       approved.headers.set("Location", redirectTo);
       return new Response(null, { status: 302, headers: approved.headers });

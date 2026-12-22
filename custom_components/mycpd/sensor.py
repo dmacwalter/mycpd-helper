@@ -17,11 +17,11 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_EMPLOYER, CONF_IAM, CONF_ROLE, DOMAIN
+from .auth import SignInError
+from .const import BLOCKED, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, DOMAIN
 from .rules import is_aviation, is_optional_requirement
 
 _LOG = logging.getLogger(__name__)
-BLOCKED = "blocked"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
@@ -75,6 +75,8 @@ class ProgressSensor(SensorEntity):
                     attrs["pdp_error"] = str(e)[:200]
                 self._attr_native_value = "complete" if not gaps else f"{len(gaps)} outstanding"
             except Exception as e:  # noqa: BLE001
+                if isinstance(e, SignInError) and e.rejected:
+                    self.entry.async_start_reauth(self.hass)
                 self._attr_native_value = "error"
                 attrs["error"] = str(e)[:500]
         self._attr_extra_state_attributes = attrs

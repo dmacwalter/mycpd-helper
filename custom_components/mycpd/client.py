@@ -1,6 +1,8 @@
 """myCPD client. The query texts come from the maintainer's store as a
-"query pack", fetched with this helper's own RACGP access token and cached for a
-week. Ported from the Cloudflare helper."""
+"query pack", kept in memory for up to a week. The store is shown this sign-in's RACGP
+access token as proof of a genuine RACGP login; it works on the user's myCPD
+until it expires (about an hour), so the store must never keep or log it. Each
+pack is checked before use (pack.py). Ported from the Cloudflare helper."""
 from __future__ import annotations
 
 import asyncio
@@ -13,7 +15,8 @@ from urllib.parse import quote, unquote
 import aiohttp
 
 from .auth import SignInError, find_client_id, sign_in
-from .const import MAX_BYTES, NOTES_MAX, STORE_URL, UA
+from .const import BLOCKED, MAX_BYTES, NOTES_MAX, STORE_URL, UA
+from .pack import pack_problem
 
 BNE = dt.timezone(dt.timedelta(hours=10))
 PACK_TTL = 7 * 24 * 3600
@@ -96,11 +99,15 @@ class MyCpd:
             s = self.cache.get("session")
             if s and s["expires_at"] - 60 > time.time():
                 return s
+            if self.cache.get(BLOCKED):
+                raise SignInError(self.cache[BLOCKED], rejected=True)
             from_cache = bool(self.cache.get("client_id"))
             cid = await self.client_id()
             try:
                 s = await sign_in(self.username, self.password, cid)
             except SignInError as e:
+                if e.rejected:  # trying it again could lock the account
+                    self.cache[BLOCKED] = str(e)
                 # A stale cached client ID shows up as a failed last step: forget it. Never retried here.
                 if from_cache and ("last step" in str(e) or "didn't complete" in str(e)):
                     self.cache.pop("client_id", None)
@@ -125,6 +132,11 @@ class MyCpd:
                 pack = await r.json(content_type=None)
         except aiohttp.ClientError as e:
             raise StoreError("The CPD helper's query store can't be reached. Try again later.") from e
+        except ValueError:
+            pack = None
+        problem = pack_problem(pack)
+        if problem:
+            raise StoreError(f"The CPD helper's query store sent something unexpected ({problem}), so nothing was sent to RACGP. Tell Duncan.")
         self.cache["pack"] = (pack, time.time() + PACK_TTL)
         return pack
 

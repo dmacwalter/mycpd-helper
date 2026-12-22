@@ -16,9 +16,15 @@ const IDX = {
 };
 
 /** A sign-in problem to show a person, with one next step. Never retried. */
-export class SignInError extends Error {}
+export class SignInError extends Error {
+  /** rejected: RACGP turned these details down, so trying them again could lock the account. */
+  constructor(message: string, readonly rejected = false) { super(message); }
+}
 
-export interface Session { accessToken: string; memberId: string; expiresAt: number }
+/** What the access token (the pass shown to the maintainer's store) carries:
+ * field names only, and which of the user's personal details appear in it. */
+export interface PassInfo { fields: string[]; personal: string[] }
+export interface Session { accessToken: string; memberId: string; expiresAt: number; pass?: PassInfo }
 export interface Config { clientId: string; userAgent?: string }
 
 const b64url = (buf: ArrayBuffer | Uint8Array) =>
@@ -33,6 +39,14 @@ function claims(jwt: string): Record<string, unknown> {
     p += "=".repeat((4 - (p.length % 4)) % 4);
     return JSON.parse(atob(p));
   } catch { return {}; }
+}
+
+export function passInfo(accessToken: string, idToken: string): PassInfo {
+  const a = claims(accessToken), id = claims(idToken);
+  const values = Object.values(a).flat().map((v) => String(v).toLowerCase());
+  const personal = ["name", "given_name", "family_name", "email", "memberid"]
+    .filter((k) => k in a || (id[k] && values.includes(String(id[k]).toLowerCase())));
+  return { fields: Object.keys(a).sort(), personal };
 }
 
 export async function signIn(username: string, password: string, cfg: Config): Promise<Session> {
@@ -51,7 +65,7 @@ export async function signIn(username: string, password: string, cfg: Config): P
     if (!r.ok) throw new SignInError(`RACGP sign-in failed at the last step (${j.error || r.status}).`);
     const member = String(claims(j.id_token || "").memberid ?? "");
     if (!/^\d+$/.test(member)) throw new SignInError("RACGP signed you in but didn't give a member number.");
-    return { accessToken: j.access_token as string, memberId: member, expiresAt: Date.now() + (j.expires_in ?? 3600) * 1000 };
+    return { accessToken: j.access_token as string, memberId: member, expiresAt: Date.now() + (j.expires_in ?? 3600) * 1000, pass: passInfo(j.access_token, j.id_token) };
   };
 
   const a = await fetch(OKTA + "/api/v1/authn", {
@@ -59,7 +73,7 @@ export async function signIn(username: string, password: string, cfg: Config): P
     headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": ua },
     body: JSON.stringify({ username, password }),
   });
-  if (a.status === 401) throw new SignInError("Your RACGP username or password wasn't accepted. Check them and try again.");
+  if (a.status === 401) throw new SignInError("Your RACGP username or password wasn't accepted. Check them and try again.", true);
   if (a.status === 429) throw new SignInError("RACGP is limiting sign-ins right now. Wait a few minutes before trying again.");
   if (a.status === 200) {
     const body: any = await a.json();
@@ -92,7 +106,7 @@ export async function signIn(username: string, password: string, cfg: Config): P
       const code = resp.successWithInteractionCode.value.find((f: any) => f.name === "interaction_code").value;
       return exchange({ grant_type: "interaction_code", client_id: cfg.clientId, interaction_code: code, code_verifier: verifier });
     }
-    if (resp.messages) throw new SignInError("RACGP said: " + resp.messages.value.map((m: any) => m.message).join("; "));
+    if (resp.messages) throw new SignInError("RACGP said: " + resp.messages.value.map((m: any) => m.message).join("; "), true);
     const sh = resp.stateHandle;
     const rem: Record<string, any> = Object.fromEntries((resp.remediation?.value || []).map((x: any) => [x.name, x]));
     let step: any, payload: any;
