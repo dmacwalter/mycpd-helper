@@ -9,11 +9,11 @@ and GitHub links in your web browser (Safari or Chrome).
    two-step sign-in for both.
 2. **Set up your helper.** Tap **[Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)**. Sign in to Cloudflare when asked. It then asks to connect your GitHub: say yes, so it can put your own copy of the helper there (that's how updates reach you). If GitHub offers **Only select repositories**, that's fine. Then tap **Deploy** and wait for it to finish.
    Open your new Worker's address and tap the first **Copy** button on the "Nearly done" page.
-   Use that button, not the address at the top of your browser: the one you want ends in `/mcp`.
 3. **Connect it to Claude.** Open **[claude.ai/settings/connectors](https://claude.ai/settings/connectors)**
    and tap **Add custom connector** (in the Claude iPhone app: **Settings,
-   Plugins**, then **+**). Name it **CPD**, paste the address, check it ends in `/mcp`, tap
+   Plugins**, then **+**). Name it **CPD**, paste the address, tap
    **Add**, then **Connect**. Sign in with your RACGP username and password.
+   (The address works with or without `/mcp` on the end.)
 4. **Let Claude reach your helper.** Open
    **[claude.ai/settings/capabilities](https://claude.ai/settings/capabilities)**. Make sure **Code execution and file
    creation** and **Use the internet while making files** are on. Under
@@ -34,7 +34,7 @@ and GitHub links in your web browser (Safari or Chrome).
    **back up this year's CPD**. Save the ZIP somewhere safe.
 
 **Signs in, but then won't connect?** Remove the CPD connector in Claude and add
-it again with the address from the "Nearly done" page, ending in `/mcp`. Tapping
+it again with the first Copy button on the "Nearly done" page. Tapping
 Reconnect isn't enough, because it keeps the old address. Then start a new chat.
 
 Prefer to be walked through it? Paste the prompt at the [top of the README](README.md#quickest-start-let-claude-walk-you-through-it)
