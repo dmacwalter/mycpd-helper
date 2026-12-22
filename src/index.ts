@@ -15,6 +15,7 @@ import { VERSION } from "./version";
 import { toolsFor, instructionsFor, friendlyError, type Ctx } from "./tools";
 import { getDownload, getUploadSlot, addUploadFile } from "./store";
 import { LIMITS } from "./rules";
+import { MCP_PATH, toMcpPath } from "./bare-address";
 
 interface Env {
   OAUTH_KV: KVNamespace;
@@ -23,7 +24,6 @@ interface Env {
 }
 interface Props { username: string; password: string; memberId: string; signInId?: string }
 
-const MCP_PATH = "/mcp";
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // ---------- MCP door (minimal JSON-RPC over Streamable HTTP, JSON responses) ----------
@@ -106,6 +106,9 @@ input{font:inherit;width:100%;padding:.6rem;margin:.25rem 0 1rem;box-sizing:bord
 .note{color:#555;font-size:15px}.err{background:#fde8e8;padding:.75rem;border-radius:6px}</style><body>${body}</body></html>`, { status, headers: h });
 }
 
+const copyBox = (text: string) => `<p><input readonly value="${esc(text)}" onclick="this.select()">
+<button type="button" onclick="const b=this,i=b.previousElementSibling;i.select();navigator.clipboard.writeText(i.value).then(()=>{b.textContent='Copied'},()=>{b.textContent='Press and hold the address to copy'})">Copy</button></p>`;
+
 function signInPage(d: ConsentDescription, handle: string, error?: string) {
   return `<h1>Connect your CPD helper</h1>
 ${error ? `<p class="err">${esc(error)}</p>` : ""}
@@ -171,9 +174,10 @@ const defaultHandler = {
     if (up) return uploadPage(request, env, up[1]);
     if (url.pathname === "/") {
       return page(`<h1>Nearly done</h1><p>Your CPD helper is running. Copy this address and add it in Claude as a custom connector:</p>
-<p><input readonly value="${esc(url.origin + MCP_PATH)}" onclick="this.select()"></p>
+${copyBox(url.origin + MCP_PATH)}
+<p class="note">Use the Copy button, not the address at the top of your browser: this one ends in <strong>${MCP_PATH}</strong>.</p>
 <p>Then, on claude.ai in a web browser, go to Settings, Capabilities, Allowed websites, and add:</p>
-<p><input readonly value="${esc(url.host)}" onclick="this.select()"></p>
+${copyBox(url.host)}
 <p class="note">That lets Claude send certificates from the chat straight to your helper.</p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
     }
     return new Response("Not found", { status: 404 });
@@ -239,6 +243,6 @@ function providerFor(origin: string) {
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    return providerFor(new URL(request.url).origin).fetch(request, env, ctx);
+    return providerFor(new URL(request.url).origin).fetch(toMcpPath(request), env, ctx);
   },
 };
