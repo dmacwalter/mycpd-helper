@@ -43,7 +43,7 @@ FORM_FIELDS.update(year=f("year"), pool=x("Pool (generic)", "Which body's entrie
     signed_on=x("Signed on", "YYYY-MM-DD, optional.", "date"), use_signature=x("Use signature", "Only with the user's consent.", "bool"),
     descriptions=x("Descriptions", "Activity key to a short description.", "obj"), templates=x("Templates", "coversheet and/or log: a path to the user's own blank form.", "obj"), return_content=RC)
 S = {
- "get_rules": ("Get rules", "The CPD rules and working method for this user. Read before drafting.", {}),
+ "get_rules": ("Get rules", "The CPD rules for this user and how to work with them. Call once per chat, before any other mycpd action, and follow them.", {}),
  "set_role": ("Set profile", "Saves the profile (role, IAM, employer submission, ACAsM). Returns its year-end sets and any new rules.",
     {"role": x("Role", "MO has no aviation credential.", "role"), "acasm": x("ACAsM standing", "ACAsM standing.", "acasm"),
      "iam": x("Submits to IAM", "Default: yes for AVMO, RAVMO and SAVMO, including contractors.", "bool"),
@@ -82,7 +82,7 @@ S = {
  "statement": ("CPD statement", "The year's RACGP CPD statement PDF, with a 1 h download link.", {"year": f("year"), "return_content": RC}),
  "backup_all": ("Back up everything", "One ZIP of all activities, PDPs and statements from from_year. Read-only.", {
     "from_year": x("From year", "Default 2023.", "year"), "statements": x("Statements", "Include statement PDFs (default yes).", "bool"), "return_content": RC}),
- "iam_progress": ("IAM AVMO progress", "AVMO totals against IAM minimums, IAM flags and RP entries without a reflection. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
+ "iam_progress": ("IAM AVMO progress", "AVMO totals against IAM minimums, IAM flags and RP entries with no confirmed reflection. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
  "iam_flag": ("Confirm or restore an IAM flag", "After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.", {
     "key": f("key"), "flag": x("Flag", "The flag code from iam_progress.", "flag", True), "action": x("Action", "dismiss (default) or restore.", "flag_action")}),
  "blank_forms": ("Blank year-end forms", "The official blank coversheet and log themselves, with 1 h download links. Aviation roles only.", {

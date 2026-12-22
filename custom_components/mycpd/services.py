@@ -245,15 +245,21 @@ async def acasm_reference(c: Ctx, call: ServiceCall) -> dict:
 
 
 async def version(c: Ctx, call: ServiceCall) -> dict:
-    latest = None
+    latest, problem = None, "GitHub couldn't be reached"
     try:
         async with async_get_clientsession(c.hass).get(f"https://api.github.com/repos/{UPSTREAM}/releases/latest",
                                                       headers={"Accept": "application/vnd.github+json"}) as r:
+            problem = f"GitHub's API answered HTTP {r.status}"
             if r.status == 200:
-                latest = str((await r.json()).get("tag_name", "")).lstrip("v") or None
+                m = re.fullmatch(r"v?(\d+(?:\.\d+)+)", str((await r.json()).get("tag_name", "")))
+                latest = m[1] if m else None
     except Exception:  # noqa: BLE001
         pass
-    newer = bool(latest) and tuple(int(x) for x in re.findall(r"\d+", latest)) > tuple(int(x) for x in re.findall(r"\d+", VERSION))
+    if latest:
+        release = {"latest_release": latest, "update_waiting": tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split(".")))}
+    else:  # not known isn't the same as up to date
+        release = {"latest_release": "unknown", "update_waiting": None,
+                   "update_check": f"Couldn't check for updates: {problem}. This doesn't mean the helper is up to date."}
     try:
         await c.m.session()
         sign = "works"
@@ -261,7 +267,7 @@ async def version(c: Ctx, call: ServiceCall) -> dict:
         sign = str(e)
         if e.rejected:
             c.entry.async_start_reauth(c.hass)
-    return {"version": VERSION, "latest_release": latest or "unknown", "update_waiting": newer, "racgp_sign_in": sign, "role": c.role, "acasm": c.acasm,
+    return {"version": VERSION, **release, "racgp_sign_in": sign, "role": c.role, "acasm": c.acasm,
             "where": "Home Assistant integration (updates through HACS)"}
 
 
@@ -658,8 +664,17 @@ def _short(t: dict, mn: dict) -> list[str]:
     return [f"{n} {_num(v)}/{_num(m)} h" for n, v, m in pairs if v < m]
 
 
-CUT_LENGTHS = {200, 250, 255, 256}
+CUT_LENGTHS = (200, 250, 255)  # where other systems cut notes; the cut can land a character or two either side
 BRIEF_WORDS = 100
+NO_REFLECTION = {
+    "none": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine).",
+    "unconfirmed": "RP claimed. Attachments present, reflection not confirmed: the helper goes by file names, and none of these says it is a reflection. Ask the user whether one is (then dismiss this flag); if not, IAM wants a written professional reflection as evidence.",
+    "unchecked": "RP claimed. This entry's attachments couldn't be checked, so a reflection is not confirmed. Ask the user what they have; IAM wants a written professional reflection as evidence.",
+}
+
+
+def _looks_cut(notes: str) -> bool:
+    return notes[-1:].isalnum() and any(abs(len(notes) - n) <= 2 for n in CUT_LENGTHS)
 
 
 async def _pool(c: Ctx, y: int, body: str, include_pdp: bool | None) -> tuple[dict, bool, list[dict], list[dict]]:
@@ -686,23 +701,28 @@ async def _review(c: Ctx, picked: list[dict]) -> tuple[list[dict], list[dict], l
         notes = d.get("description") or ""
         files = [unquote(f.get("attachment_name") or "") for f in d.get("attachments") or []]
         refl = [f for f in files if P["reflection"].search(f)]
+        missing = "unchecked" if not d else "unconfirmed" if files else "none"
         found: list[tuple[str, str]] = []
         if x["types"].get("MO", 0) > 0 and not P["mo_words"].search(f"{x['title']} {notes}") and not P["structured_mo"].search(f"{x['title']} {notes}"):
             found.append(("mo_no_audit", f"{_num(x['types']['MO'])} h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case "
                           "discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours."))
         if x["types"].get("RP", 0) > 0 and x["kind"] != "PDP" and not refl:
-            found.append(("rp_no_reflection", "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."))
+            found.append(("rp_no_reflection", NO_REFLECTION[missing]))
         if is_vague_title(x["title"] or ""):
             found.append(("vague_title", "The title isn't specific enough for an auditor (say what, who ran it and the topic)."))
-        if x["kind"] == "QUICK_LOG" and len(notes) in CUT_LENGTHS and notes[-1:].isalnum():
-            found.append(("notes_may_be_cut", f"The notes stop mid-word at exactly {len(notes)} characters, which looks like they were cut off when imported. myCPD allows 1000."))
+        if x["kind"] == "QUICK_LOG" and _looks_cut(notes):
+            found.append(("notes_may_be_cut", f"The notes stop abruptly at {len(notes)} characters, which looks like they were cut off when imported. myCPD allows 1000."))
         for code, why in found:
             item = {"key": x["key"], "date": x["date"], "title": x["title"], "flag": code, "why": why}
             (gone if code in dismissed.get(x["key"], []) else flags).append(item)
         if x["types"].get("RP", 0) > 0 and x["kind"] != "PDP":
             known = words.get(x["key"])
+            confirmed = missing != "none" and "rp_no_reflection" in dismissed.get(x["key"], [])  # the user said one of the files is it
             if not refl:
-                need.append({"key": x["key"], "title": x["title"], "rp": x["types"]["RP"]})
+                if not confirmed:
+                    need.append({"key": x["key"], "title": x["title"], "rp": x["types"]["RP"],
+                                 **({} if missing == "none" else {"attachments": files, "why": "Attachments present, reflection not confirmed." if files
+                                                                       else "Attachments couldn't be checked, reflection not confirmed."})})
             elif known and known.get("words", 0) < BRIEF_WORDS:  # 250 is IAM's guide only; just catch the few-word ones
                 need.append({"key": x["key"], "title": x["title"], "rp": x["types"]["RP"], "reflection": known["file"], "words": known["words"],
                              "why": f"The reflection attached is only {known['words']} words. Short is fine, but this may be too thin to show what was reflected on."})
