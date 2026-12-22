@@ -104,7 +104,7 @@ email. Claude will offer the first time anyway.
 - "Add a paragraph to my PDP reflection."
 - "Download my CPD statement."
 - "Search my email for any CPD I haven't logged this year."
-- AVMOs: "How am I going against the IAM minimums?", "Give me the blank IAM forms" or "Make my 2026 AVMO logbook for Serco."
+- AVMOs: "How am I going against the IAM minimums?", "Give me the blank IAM forms" or "Make my 2026 AVMO logbook for Serco." Claude fills in the official forms for you, and you check and sign them.
 - ACAsM: "Am I on track for ACAsM this year?"
 
 ## Is it safe?
@@ -244,6 +244,11 @@ genuine, doesn't save or log it, and hands back a forms pass. After that only
 the forms pass is sent. It's the same for everyone, so it says nothing about
 who you are. Your sign-in pass is sent again only if you set the helper up from
 scratch, or if the maintainer withdraws the forms pass.
+
+Claude then fills the forms in itself, using a small script from your helper
+that works offline. So Claude sees what goes on the form, including your PMKeyS
+number if you give it. You can leave that blank and write it in yourself. The
+blank forms and the script stay on your helper for an hour, then they're gone.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.

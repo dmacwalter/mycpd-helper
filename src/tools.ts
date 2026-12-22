@@ -18,6 +18,7 @@ import { textPdf, wordCount } from "./pdf";
 import { iamPdf, ahsPdf, totalsOf, acasmPdf, acasmCsv, type LogRow, type AcasmRow } from "./logbook";
 import { zip } from "./zip";
 import { blankForms, type FormSet } from "./forms";
+import { formFillerScript } from "./form-filler";
 import { VERSION, UPSTREAM } from "./version";
 
 export interface Ctx {
@@ -450,7 +451,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "avmo_logbook", avmo: true,
-    description: "Year-end AVMO coversheet and log PDF in the helper's own layout, plus the official blank forms (links 1 h). layout iam (Defence IAM; no PDP) or ahs (Serco/Bupa; with PDP). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
+    description: "Year-end AVMO coversheet and log on the official IAM or Serco forms: gives you the blank forms and a script to fill them in your code sandbox (links 1 h). layout iam (Defence IAM; no PDP) or ahs (Serco/Bupa; with PDP). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
     inputSchema: obj({
       year, layout: { type: "string", enum: ["iam", "ahs"] },
       family_name: { type: "string" }, given_names: { type: "string" }, pmkeys: { type: "string" }, rank: { type: "string" }, unit: { type: "string" },
@@ -468,7 +469,8 @@ export const TOOLS: Tool[] = [
       // Serco and Bupa (ahs) take the PDP by default; IAM's pool is aviation entries only.
       const withPdp = a.include_pdp ?? a.layout === "ahs";
       const pick = acts.filter((x) => (x.kind === "PDP" ? !!withPdp : hasAvmoPrefix(x.title ?? "") || tags.has(x.key)));
-      const rows: LogRow[] = pick.slice().sort((p, q) => p.date.localeCompare(q.date)).map((x) => ({
+      const sorted = pick.slice().sort((p, q) => p.date.localeCompare(q.date));
+      const rows: LogRow[] = sorted.map((x) => ({
         date: x.date, title: withoutAvmoPrefix(x.title ?? ""), description: a.descriptions?.[x.key],
         EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0,
       }));
@@ -480,11 +482,26 @@ export const TOOLS: Tool[] = [
       const data = a.layout === "iam" ? iamPdf(y, role, person, rows, a.signed_on) : ahsPdf(y, displayName, rows, a.signed_on);
       const file = `AVMO CPD ${y} ${a.layout === "iam" ? "IAM" : "Serco-Bupa"} coversheet and log.pdf`;
       const id = await putDownload(c.kv, file, "application/pdf", data);
+      // The official forms are filled by the user's own Claude, with the same code
+      // the Home Assistant version uses: a Worker can't run it.
+      const blank = await blankFormLinks(c, a.layout === "iam" ? "iam" : "ahs", y).catch(() => ({ official_blank_forms: [] as { form: string; link: string }[], forms_note: "The official blank forms couldn't be fetched. Try again later." }));
+      const script = formFillerScript({
+        set: a.layout === "iam" ? "iam" : "serco_ahs", year: y, role: role === "MO" ? "AVMO" : role, totals: t, minimums: min, signed_on: a.signed_on ?? "",
+        person: a.layout === "iam" ? { family_name: a.family_name, given_names: a.given_names, title: a.rank, unit: a.unit, pmkeys: a.pmkeys } : { name: displayName, family_name: a.family_name },
+        rows: rows.map((r, i) => ({ ...r, title: sorted[i].title ?? "" })), // the official forms keep the AVMO prefix
+      });
+      const scriptLink = `${c.origin}/files/${await putDownload(c.kv, "fill_forms.py", "text/x-python", new TextEncoder().encode(script).buffer as ArrayBuffer)}/fill_forms.py`;
+      const gets = [scriptLink, ...blank.official_blank_forms.map((f) => f.link)].map((l) => `curl -fsSO '${l.replaceAll("'", "%27")}'`);
+      const fill = {
+        script: scriptLink,
+        ...(blank.official_blank_forms.length ? { run: `mkdir -p forms && cd forms && ${gets.join(" && ")} && python3 fill_forms.py` } : {}),
+        how: "In your code sandbox, run the command. The script is the helper's own form filler: it works offline, holds the user's entries, and writes to forms/filled. Report any Check lines it prints. If the download is blocked, the helper's address isn't under Allowed websites (claude.ai, Settings, Capabilities): ask the user to add it, or to open the script and blank form links and attach the files here, then run python3 fill_forms.py with the folder they're in. A blank form the user already has works too.",
+      };
       return {
         year: y, layout: a.layout, entries: rows.length, pdp_included: !!withPdp && pick.some((x) => x.kind === "PDP"), totals: t, minimums: min, meets_minimums: short.length === 0, short_of: short,
-        link: `${c.origin}/files/${id}/${encodeURIComponent(file)}`, expires: "in 1 hour",
-        ...(await blankFormLinks(c, a.layout === "iam" ? "iam" : "ahs", y).catch(() => ({ forms_note: "The official blank forms couldn't be fetched. Try blank_forms later." }))),
-        note: "The PDF is the helper's own layout, not the official form: give the user the official blank forms too, and offer to help fill them in from it. Personal details were used for this document only and not saved. The user signs and dates it. Never attach evidence to the submission.",
+        ...blank, fill,
+        own_layout_pdf: `${c.origin}/files/${id}/${encodeURIComponent(file)}`, links_expire: "in 1 hour",
+        note: "Fill the official forms yourself now (see fill), check them, and give the user the filled files. own_layout_pdf isn't the official form: give it only if the user asks or the forms can't be filled. Personal details were used for these files only and not saved. The user signs and dates it. Never attach evidence to the submission.",
         guide: YEAR_END_GUIDE,
       };
     },
