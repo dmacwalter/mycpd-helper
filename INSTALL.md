@@ -18,7 +18,8 @@ and GitHub links in your web browser (Safari or Chrome).
    creation** and **Use the internet while making files** are on. Under
    **Allowed websites**, add your helper's address without `https://` and
    without `/mcp`, for example `cpd-helper.yourname.workers.dev`. Without this,
-   Claude gives you a link to upload certificates yourself instead.
+   Claude gives you a link to upload certificates yourself instead. AVMOs: it
+   also lets Claude fetch and fill in your year-end forms by itself.
 5. **Check it works.** Start a new chat (the app is fine from now on), turn on
    the CPD connector in the + menu, and type: **check my CPD helper**.
 6. **Back up before you start.** Before you log or change anything, type:

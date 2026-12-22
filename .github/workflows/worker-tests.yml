@@ -1,7 +1,7 @@
 name: Worker tests
 on:
   push:
-    paths: ["src/**", "test/**", "README.md", "scripts/prompt-link.py", ".github/workflows/worker-tests.yml"]
+    paths: ["src/**", "test/**", "README.md", "scripts/**", "custom_components/mycpd/*.py", ".github/workflows/worker-tests.yml"]
   pull_request:
   workflow_dispatch:
 permissions:
