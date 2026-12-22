@@ -104,7 +104,7 @@ email. Claude will offer the first time anyway.
 - "Add a paragraph to my PDP reflection."
 - "Download my CPD statement."
 - "Search my email for any CPD I haven't logged this year."
-- AVMOs: "How am I going against the IAM minimums?" or "Make my 2026 AVMO logbook for Serco."
+- AVMOs: "How am I going against the IAM minimums?", "Give me the blank IAM forms" or "Make my 2026 AVMO logbook for Serco."
 - ACAsM: "Am I on track for ACAsM this year?"
 
 ## Is it safe?
@@ -235,9 +235,15 @@ them at sign-in, which has your name, member number and username in it, and
 they carry on doing that until they update. The store doesn't look at it,
 save it or log it.
 
-The Home Assistant version can also fetch blank IAM and Serco forms, which
-needs one check that you can sign in to RACGP. Its
-[privacy notes](custom_components/README.md#privacy) explain what that sends.
+AVMOs only: the blank official IAM and Serco forms are kept for people who can
+sign in to RACGP. The first time you ask for them, or make a year-end logbook,
+your helper shows the store the pass RACGP gave it at sign-in. RACGP puts your
+name, member number and username in that pass, and until it expires (about an
+hour after sign-in) it could also open your myCPD. The store checks it's
+genuine, doesn't save or log it, and hands back a forms pass. After that only
+the forms pass is sent. It's the same for everyone, so it says nothing about
+who you are. Your sign-in pass is sent again only if you set the helper up from
+scratch, or if the maintainer withdraws the forms pass.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.

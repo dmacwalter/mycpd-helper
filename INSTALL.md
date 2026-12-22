@@ -41,5 +41,9 @@ Two things to know:
   Duncan's small server. Nothing about you goes with it: no name, email, member
   number, username or sign-in. (Versions before 0.6.7 did show the server your
   RACGP sign-in pass, which has your name in it.)
+- AVMOs only: the first time you ask for the blank IAM or Serco forms, or make
+  a year-end logbook, that pass is shown to the server once to check you can
+  sign in to RACGP. It isn't saved or logged. The [README](README.md#privacy)
+  has the details.
 
 Stuck? Send Duncan a photo of the screen. Never give anyone your RACGP password.

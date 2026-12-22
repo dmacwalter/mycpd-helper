@@ -17,6 +17,7 @@ import { getProfile, setProfile, getTags, setTags, getPendingKey, setPendingKey,
 import { textPdf, wordCount } from "./pdf";
 import { iamPdf, ahsPdf, totalsOf, acasmPdf, acasmCsv, type LogRow, type AcasmRow } from "./logbook";
 import { zip } from "./zip";
+import { blankForms, type FormSet } from "./forms";
 import { VERSION, UPSTREAM } from "./version";
 
 export interface Ctx {
@@ -57,6 +58,16 @@ async function api(c: Ctx) {
     return p?.real || key;
   });
   return m;
+}
+/** Links to the official blank forms, or a note saying where else to get them. */
+async function blankFormLinks(c: Ctx, set: FormSet, y: number) {
+  const links = [];
+  for (const f of await blankForms(c.kv, c.session, set, y)) {
+    const file = `${f.title} ${y} (blank).${f.ext}`;
+    links.push({ form: f.title, link: `${c.origin}/files/${await putDownload(c.kv, file, f.type, f.data)}/${encodeURIComponent(file)}` });
+  }
+  return links.length ? { official_blank_forms: links, forms_expire: "in 1 hour" }
+    : { official_blank_forms: [], forms_note: `No blank ${set === "iam" ? "IAM" : "Serco"} forms for ${y} here. ${set === "iam" ? "IAM emails them to AVMOs each November" : "Serco posts them in the MyCred CPD - AVMO milestone"}.` };
 }
 const thisYear = () => Number(todayBrisbane().slice(0, 4));
 
@@ -431,8 +442,15 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "blank_forms", avmo: true,
+    description: "Links (1 h) to the official blank year-end coversheet and log: iam or ahs (Serco).",
+    inputSchema: obj({ year, layout: { type: "string", enum: ["iam", "ahs"] } }, ["layout"]),
+    annotations: RO,
+    run: async (a, c) => { const y = Number(a.year) || thisYear(); return { year: y, layout: a.layout, ...(await blankFormLinks(c, a.layout === "iam" ? "iam" : "ahs", y)) }; },
+  },
+  {
     name: "avmo_logbook", avmo: true,
-    description: "Year-end AVMO coversheet and log PDF (link 1 h). layout iam (Defence IAM; no PDP) or ahs (Serco/Bupa; with PDP). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
+    description: "Year-end AVMO coversheet and log PDF in the helper's own layout, plus the official blank forms (links 1 h). layout iam (Defence IAM; no PDP) or ahs (Serco/Bupa; with PDP). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
     inputSchema: obj({
       year, layout: { type: "string", enum: ["iam", "ahs"] },
       family_name: { type: "string" }, given_names: { type: "string" }, pmkeys: { type: "string" }, rank: { type: "string" }, unit: { type: "string" },
@@ -465,7 +483,8 @@ export const TOOLS: Tool[] = [
       return {
         year: y, layout: a.layout, entries: rows.length, pdp_included: !!withPdp && pick.some((x) => x.kind === "PDP"), totals: t, minimums: min, meets_minimums: short.length === 0, short_of: short,
         link: `${c.origin}/files/${id}/${encodeURIComponent(file)}`, expires: "in 1 hour",
-        note: "Personal details were used for this document only and not saved. The user signs and dates it. Never attach evidence to the submission.",
+        ...(await blankFormLinks(c, a.layout === "iam" ? "iam" : "ahs", y).catch(() => ({ forms_note: "The official blank forms couldn't be fetched. Try blank_forms later." }))),
+        note: "The PDF is the helper's own layout, not the official form: give the user the official blank forms too, and offer to help fill them in from it. Personal details were used for this document only and not saved. The user signs and dates it. Never attach evidence to the submission.",
         guide: YEAR_END_GUIDE,
       };
     },
