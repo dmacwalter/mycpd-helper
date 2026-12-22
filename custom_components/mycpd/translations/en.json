@@ -632,6 +632,24 @@
         }
       }
     },
+    "blank_forms": {
+      "name": "Blank year-end forms",
+      "description": "The official blank coversheet and log themselves, with 1 h download links. Aviation roles only.",
+      "fields": {
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "layout": {
+          "name": "Set",
+          "description": "iam or serco_ahs."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only with several accounts."
+        }
+      }
+    },
     "avmo_logbook": {
       "name": "AVMO forms (one set)",
       "description": "One year-end set: iam, serco_ahs (official forms) or generic (only if asked). Aviation roles only.",
@@ -671,10 +689,6 @@
         "role": {
           "name": "Role printed",
           "description": "AVMO, RAVMO or SAVMO; default the profile's."
-        },
-        "employer": {
-          "name": "Employer",
-          "description": "Printed only, where the form has room."
         },
         "unit": {
           "name": "Unit",
@@ -749,10 +763,6 @@
         "role": {
           "name": "Role printed",
           "description": "AVMO, RAVMO or SAVMO; default the profile's."
-        },
-        "employer": {
-          "name": "Employer",
-          "description": "Printed only, where the form has room."
         },
         "unit": {
           "name": "Unit",

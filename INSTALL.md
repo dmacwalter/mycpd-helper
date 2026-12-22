@@ -14,16 +14,23 @@ and GitHub links in your web browser (Safari or Chrome).
    and tap **Add custom connector** (in the Claude iPhone app: **Settings,
    Plugins**, then **+**). Name it **CPD**, paste the address, check it ends in `/mcp`, tap
    **Add**, then **Connect**. Sign in with your RACGP username and password.
-4. **Let Claude send evidence to your helper.** Open
+4. **Let Claude reach your helper.** Open
    **[claude.ai/settings/capabilities](https://claude.ai/settings/capabilities)**. Make sure **Code execution and file
    creation** and **Use the internet while making files** are on. Under
-   **Allowed websites**, add your helper's address without `https://` and
-   without `/mcp`, for example `cpd-helper.yourname.workers.dev`. Without this,
-   Claude gives you a link to upload certificates yourself instead. AVMOs: it
-   also lets Claude fetch and fill in your year-end forms by itself.
-5. **Check it works.** Start a new chat (the app is fine from now on), turn on
-   the CPD connector in the + menu, and type: **check my CPD helper**.
-6. **Back up before you start.** Before you log or change anything, type:
+   **Allowed websites**, add your own helper's address without `https://` and
+   without `/mcp`, for example `cpd-helper.yourname.workers.dev`. That lets
+   Claude send your certificates across and, for AVMOs, fetch and fill in your
+   year-end forms.
+   **Nowhere to add a website?** The free plan may only allow package managers.
+   Skip this step. Claude gives you a link to upload certificates, and a link
+   to a page that fills in your year-end forms.
+5. **Tell it your role.** Start a new chat (the app is fine from now on), turn on
+   the CPD connector in the + menu, and type **I'm an MO, save my role** (or
+   AVMO, SAVMO or RAVMO). Don't skip this: it decides which rules and tools you
+   get. AVMOs who also send CPD to Serco, say that too.
+6. **Check it works.** Type: **check my CPD helper**. It should say the sign-in
+   works.
+7. **Back up before you start.** Before you log or change anything, type:
    **back up this year's CPD**. Save the ZIP somewhere safe.
 
 **Signs in, but then won't connect?** Remove the CPD connector in Claude and add
@@ -39,9 +46,10 @@ Your helper runs in **your own** Cloudflare account. Your RACGP password is
 kept there, encrypted so that only your Claude connection can unlock it, and it
 is only ever sent to RACGP's own sign-in page. Your entries, certificates and
 statements go straight between Claude, your helper and RACGP. Nobody else,
-including Duncan, can see them.
+including Duncan, can see them. The [README](README.md#privacy) lists what your
+helper keeps.
 
-Two things to know:
+Three things to know:
 - What you type and attach in the chat is seen by Claude, as with any chat.
 - Once a week, your helper fetches the wording of its myCPD requests from
   Duncan's small server. Nothing about you goes with it: no name, email, member

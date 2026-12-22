@@ -33,7 +33,7 @@ test("the token is shown once, then only the pass, and the links work", async ()
   assert.deepEqual(r.official_blank_forms.map((f: any) => f.form), ["IAM coversheet", "IAM CPD log"]);
   const id = r.official_blank_forms[0].link.split("/files/")[1].split("/")[0];
   assert.equal(new TextDecoder().decode((await getDownload(kv as any, id))!.data as ArrayBuffer), "FORM");
-  await run({ layout: "ahs", year: 2026 }, ctx(kv, async () => { throw new Error("no sign-in needed"); }));
+  await run({ layout: "serco_ahs", year: 2026 }, ctx(kv, async () => { throw new Error("no sign-in needed"); }));
   assert.deepEqual(s.seen.filter((x) => x.includes("RACGP")), ["/v1/forms-pass Bearer RACGP"]);
   assert.equal(s.seen.length, 5);
 });

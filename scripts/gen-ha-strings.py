@@ -31,14 +31,14 @@ def x(label, desc, sel, req=False): return {"name": label, "description": desc, 
 RC = {"name": "Return content", "description": "Also return the file itself (base64, up to 2 MB).", "required": False, "selector": {"boolean": None}}
 FORM_FIELDS = {
     "year": None, "pool": None, "include_pdp": None,
-    **{k: None for k in ("name", "family_name", "given_names", "title", "role", "employer", "unit", "pmkeys")},
+    **{k: None for k in ("name", "family_name", "given_names", "title", "role", "unit", "pmkeys")},
     "signed_on": None, "use_signature": None, "descriptions": None, "templates": None, "return_content": None}
 DRAFT = {k: f(k) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")}
 FORM_FIELDS.update(year=f("year"), pool=x("Pool (generic)", "Which body's entries the generic layout uses.", "pool"),
     include_pdp=x("Include PDP", "Default from the body's rules: Serco yes, IAM no.", "bool"),
     name=x("Name", "As printed on the Serco forms; printed only.", "text"), family_name=x("Family name", "Printed only.", "text"),
     given_names=x("Given names", "Printed only.", "text"), title=x("Rank or title", "Printed only.", "text"),
-    role=x("Role printed", "AVMO, RAVMO or SAVMO; default the profile's.", "text"), employer=x("Employer", "Printed only, where the form has room.", "text"),
+    role=x("Role printed", "AVMO, RAVMO or SAVMO; default the profile's.", "text"),
     unit=x("Unit", "IAM: usually left for the user.", "text"), pmkeys=x("PMKeyS", "IAM: usually left for the user. Never saved.", "text"),
     signed_on=x("Signed on", "YYYY-MM-DD, optional.", "date"), use_signature=x("Use signature", "Only with the user's consent.", "bool"),
     descriptions=x("Descriptions", "Activity key to a short description.", "obj"), templates=x("Templates", "coversheet and/or log: a path to the user's own blank form.", "obj"), return_content=RC)
@@ -85,6 +85,8 @@ S = {
  "iam_progress": ("IAM AVMO progress", "AVMO totals against IAM minimums, IAM flags and RP entries without a reflection. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
  "iam_flag": ("Confirm or restore an IAM flag", "After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.", {
     "key": f("key"), "flag": x("Flag", "The flag code from iam_progress.", "flag", True), "action": x("Action", "dismiss (default) or restore.", "flag_action")}),
+ "blank_forms": ("Blank year-end forms", "The official blank coversheet and log themselves, with 1 h download links. Aviation roles only.", {
+    "year": f("year"), "layout": x("Set", "iam or serco_ahs.", "pool", True)}),
  "avmo_logbook": ("AVMO forms (one set)", "One year-end set: iam, serco_ahs (official forms) or generic (only if asked). Aviation roles only.", {
     "layout": x("Set", "iam, serco_ahs or generic.", "layout", True), **FORM_FIELDS}),
  "year_end_forms": ("Year-end forms", "All official year-end sets the profile needs, as separate files. Aviation roles only.", {

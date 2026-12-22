@@ -34,7 +34,7 @@ from .pdf import text_pdf, word_count
 from .web import check_file, links
 from .rules import (
     year_end_guide,
-    EMAIL_HINTS, OPTIONAL_NOTE, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
+    AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
@@ -449,12 +449,11 @@ async def attach_file(c: Ctx, call: ServiceCall) -> dict:
     return await _attach(c, call.data["key"], [(name, TYPES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream"), data)])
 
 
-REFLECTION = re.compile(r"^reflection\b|reflect", re.I)
 
 
 async def attach_text_document(c: Ctx, call: ServiceCall) -> dict:
     title, text = call.data["title"], call.data["text"]
-    kind = call.data.get("document_type") or ("reflection" if REFLECTION.search(title) else "other")
+    kind = call.data.get("document_type") or ("reflection" if P["reflection"].search(title) else "other")
     if kind == "reflection":  # a recognisable name, so iam_progress can tell the entry has its reflection
         cur = await c.m.get(call.data["key"])
         if not cur:
@@ -467,7 +466,7 @@ async def attach_text_document(c: Ctx, call: ServiceCall) -> dict:
     words = word_count(text)
     if res.get("attached") and kind == "reflection":
         st = await c.settings()
-        st.setdefault("reflections", {})[call.data["key"]] = {"file": f"{name}.pdf", "words": words}
+        st.setdefault("reflections", {})[cur["key"]] = {"file": f"{name}.pdf", "words": words}
         await c.save_settings(st)
     return {**res, "words": words, "document_type": kind}
 
@@ -659,10 +658,6 @@ def _short(t: dict, mn: dict) -> list[str]:
     return [f"{n} {_num(v)}/{_num(m)} h" for n, v, m in pairs if v < m]
 
 
-MO_WORDS = re.compile(r"\b(audit|data|records?|chart|notes review|reviewed (my|our)|pdsa|qa|qi|quality (improvement|assurance)|outcomes?|results|camecr|file review|case review|risk assessment)\b", re.I)
-VAGUE = re.compile(r"^(import(ed)? from|cpd\b|activity\b|misc|untitled|other\b|various\b)", re.I)
-STRUCTURED_MO = re.compile(r"\b(asam|acasm|casa)\b", re.I)  # recognised providers' structured audits count as MO for IAM (Duncan, 21 Dec)
-REFLECTION_FILE = re.compile(r"reflect", re.I)
 CUT_LENGTHS = {200, 250, 255, 256}
 BRIEF_WORDS = 100
 
@@ -690,14 +685,14 @@ async def _review(c: Ctx, picked: list[dict]) -> tuple[list[dict], list[dict], l
         d = det.get(x["key"]) or {}
         notes = d.get("description") or ""
         files = [unquote(f.get("attachment_name") or "") for f in d.get("attachments") or []]
-        refl = [f for f in files if REFLECTION_FILE.search(f)]
+        refl = [f for f in files if P["reflection"].search(f)]
         found: list[tuple[str, str]] = []
-        if x["types"].get("MO", 0) > 0 and not MO_WORDS.search(f"{x['title']} {notes}") and not STRUCTURED_MO.search(f"{x['title']} {notes}"):
+        if x["types"].get("MO", 0) > 0 and not P["mo_words"].search(f"{x['title']} {notes}") and not P["structured_mo"].search(f"{x['title']} {notes}"):
             found.append(("mo_no_audit", f"{_num(x['types']['MO'])} h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case "
                           "discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours."))
         if x["types"].get("RP", 0) > 0 and x["kind"] != "PDP" and not refl:
             found.append(("rp_no_reflection", "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."))
-        if VAGUE.search(without_avmo(x["title"] or "")) or len(without_avmo(x["title"] or "")) < 12:
+        if is_vague_title(x["title"] or ""):
             found.append(("vague_title", "The title isn't specific enough for an auditor (say what, who ran it and the topic)."))
         if x["kind"] == "QUICK_LOG" and len(notes) in CUT_LENGTHS and notes[-1:].isalnum():
             found.append(("notes_may_be_cut", f"The notes stop mid-word at exactly {len(notes)} characters, which looks like they were cut off when imported. myCPD allows 1000."))
@@ -754,6 +749,7 @@ async def iam_flag(c: Ctx, call: ServiceCall) -> dict:
 # ---------- year-end forms ----------
 
 SET_BODY = {"iam": "iam", "serco_ahs": "serco_ahs"}
+BLANK_TITLES = {"iam_coversheet": "IAM coversheet", "iam_log": "IAM CPD log", "ahs_coversheet": "Serco AHS coversheet", "ahs_log": "Serco AHS CPD log"}
 
 
 def _template_roots(c: Ctx) -> list[Path]:
@@ -813,6 +809,22 @@ async def _template(c: Ctx, form_id: str, year: int, path: str | None) -> tuple[
         return t, []
     return None, [f"No blank {forms.FORMS[form_id]['title']} for {year} was found. Put the official blank form in Home Assistant Media, "
                   f"{FOLDER}, templates (or the config folder's {FOLDER}/templates) and ask again. Nothing was made for this set."]
+
+
+async def blank_forms(c: Ctx, call: ServiceCall) -> dict:
+    """The official blank coversheet and log themselves: the user's own copies, or the maintainer's."""
+    y = _year(call)
+    which = {"ahs": "serco_ahs"}.get(call.data["layout"], call.data["layout"])
+    out, missing = [], []
+    for form_id in forms.SETS[which]:
+        tp, why = await _template(c, form_id, y, None)
+        if not tp:
+            missing += why
+            continue
+        title = BLANK_TITLES[form_id]
+        out.append({"form": title, "origin": tp.origin, **({"checks": tp.notes} if tp.notes else {}),
+                    **await c.write_out(f"{title} {y} (blank).{'pdf' if tp.data[:4] == b'%PDF' else 'docx'}", tp.data)})
+    return {"year": y, "layout": which, "official_blank_forms": out, **({"forms_note": " ".join(missing)} if missing else {})}
 
 
 async def _signature(c: Ctx) -> bytes | None:
@@ -1029,19 +1041,13 @@ async def acasm_progress(c: Ctx, call: ServiceCall) -> dict:
             "lodge": f"In the ACAsM member portal (CPD, Log your CPD) by 31 March {y + 1}. After 30 April it is non-compliant and needs evidence. Also needs the PDP and a year-end self-evaluation."}
 
 
-CASA_3Y = re.compile(r"\b(asam|iaasm|asma|aerospace medical association|international academy of aviation and space medicine)\b", re.I)
-CASA_REGIONAL = re.compile(r"\b(regional|state|branch|amsvic|amsnz|ams ?vic|seminar|education session)\b", re.I)
-CASA_1Y = re.compile(r"\b(medical review officer|mro course|rdaq|rural doctors association of queensland|rfds|royal flying doctor|star program|casa e-?learning|aviationworx)\b", re.I)
-CASA_EVENT = re.compile(r"\b(conference|congress|scientific meeting|asm|annual meeting)\b", re.I)
-
-
 def _casa_kind(title: str) -> str | None:
     """Which CASA designation CPD item an entry looks like (titles only, so the user confirms)."""
-    if CASA_1Y.search(title):
+    if P["casa_1y"].search(title):
         return "course_1y"
-    if CASA_3Y.search(title) and CASA_EVENT.search(title) and not CASA_REGIONAL.search(title):
+    if P["casa_3y"].search(title) and P["casa_event"].search(title) and not P["casa_regional"].search(title):
         return "major_conference_3y"
-    if (CASA_3Y.search(title) or re.search(r"\b(ams|amsvic|aviation medicine|aviation medical)\b", title, re.I)) and CASA_REGIONAL.search(title):
+    if (P["casa_3y"].search(title) or P["casa_avmed"].search(title)) and P["casa_regional"].search(title):
         return "state_event"
     return None
 
@@ -1259,6 +1265,7 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "iam_progress": (iam_progress, {YEAR: vol.Coerce(int), vol.Optional("include_pdp"): cv.boolean}, True),
     "iam_flag": (iam_flag, {**KEY, vol.Required("flag"): vol.In(["mo_no_audit", "rp_no_reflection", "vague_title", "notes_may_be_cut"]),
                             vol.Optional("action", default="dismiss"): vol.In(["dismiss", "restore"])}, True),
+    "blank_forms": (blank_forms, {YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["iam", "serco_ahs", "ahs"])}, True),
     "avmo_logbook": (avmo_logbook, {**FORMS_ARGS, vol.Required("layout"): vol.In(["iam", "serco_ahs", "generic", "ahs"])}, True),
     "year_end_forms": (year_end_forms, {**FORMS_ARGS, vol.Optional("sets"): vol.All(cv.ensure_list, [vol.In(["iam", "serco_ahs", "generic"])])}, True),
     "casa_progress": (casa_progress, {vol.Optional("renewed"): cv.date, vol.Optional("period_years"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3))}, True),

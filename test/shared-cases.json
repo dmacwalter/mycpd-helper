@@ -1,0 +1,2379 @@
+{
+ "about": "The same made-up activities run through both versions (test/shared.test.ts and tests_ha/test_shared.py), which must give the replies under expect. Never put real CPD data here. After an intended change, run UPDATE_SHARED=1 npx tsx --test test/shared.test.ts, read the diff, then run both tests.",
+ "cases": [
+  {
+   "name": "AVMO year with every kind of flag",
+   "tool": "iam_progress",
+   "args": {
+    "year": 2026
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "activities": [
+    {
+     "activitykey": "conf",
+     "date": "2026-02-08T14:00:00.000Z",
+     "title": "AVMO: Aviation medicine conference",
+     "hours": 13,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 12
+      },
+      {
+       "type": "MO",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Attended the made-up conference.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "audit",
+     "date": "2026-02-28T14:00:00.000Z",
+     "title": "AVMO: Audit of aircrew medicals",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "MO",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Audited 20 made-up records against the standard.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "asam",
+     "date": "2026-03-14T14:00:00.000Z",
+     "title": "AVMO: ASAM annual conference",
+     "hours": 7,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6.5
+      },
+      {
+       "type": "MO",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Structured session.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "refl",
+     "date": "2026-03-31T14:00:00.000Z",
+     "title": "AVMO: Hypoxia webinar and discussion",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      },
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Discussed with a peer.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "Reflection%20-%20Hypoxia%20webinar.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "thin",
+     "date": "2026-04-01T14:00:00.000Z",
+     "title": "AVMO: Spatial disorientation tutorial",
+     "hours": 0.5,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "Reflection.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "cut",
+     "date": "2026-04-19T14:00:00.000Z",
+     "title": "AVMO: Case discussion with a peer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Talked through three made-up cases with a peer and noted what I would do differently next time. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "vague",
+     "date": "2026-04-30T14:00:00.000Z",
+     "title": "AVMO: Import from ACASM CPM",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "short",
+     "date": "2026-05-01T14:00:00.000Z",
+     "title": "AVMO: Meeting",
+     "hours": 0.5,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "tag",
+     "date": "2026-05-08T14:00:00.000Z",
+     "title": "Night vision goggles course by a provider",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": "Made-up Provider",
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-09-12T14:00:00.000Z",
+     "title": "Professional Development Plan",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "maybe",
+     "date": "2026-05-31T14:00:00.000Z",
+     "title": "Aircraft noise and hearing loss update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "other",
+     "date": "2026-06-30T14:00:00.000Z",
+     "title": "Supervision of registrars",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Feedback on my supervision.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "tags": [
+    "tag"
+   ],
+   "settings": {
+    "reflections": {
+     "thin": {
+      "file": "Reflection.pdf",
+      "words": 30
+     },
+     "refl": {
+      "file": "Reflection - Hypoxia webinar.pdf",
+      "words": 180
+     }
+    }
+   },
+   "expect": {
+    "year": 2026,
+    "role": "AVMO",
+    "minimums": {
+     "total": 15,
+     "EA": 5,
+     "RP": 2,
+     "MO": 2,
+     "RP_MO": 7
+    },
+    "minimums_source": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2",
+    "standing": "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement.",
+    "pdp_included": false,
+    "totals": {
+     "EA": 23,
+     "RP": 2.5,
+     "MO": 2.5,
+     "total": 28
+    },
+    "met": false,
+    "short_of": [
+     "RP + MO 5/7 h"
+    ],
+    "no_margin": [
+     {
+      "category": "RP",
+      "hours": 2.5,
+      "minimum": 2,
+      "margin": 0.5
+     },
+     {
+      "category": "MO",
+      "hours": 2.5,
+      "minimum": 2,
+      "margin": 0.5
+     }
+    ],
+    "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them.",
+    "avmo_entries": [
+     {
+      "date": "2026-02-09",
+      "title": "AVMO: Aviation medicine conference",
+      "key": "conf",
+      "types": {
+       "EA": 12,
+       "MO": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-03-01",
+      "title": "AVMO: Audit of aircrew medicals",
+      "key": "audit",
+      "types": {
+       "MO": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-03-15",
+      "title": "AVMO: ASAM annual conference",
+      "key": "asam",
+      "types": {
+       "EA": 6.5,
+       "MO": 0.5
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-04-01",
+      "title": "AVMO: Hypoxia webinar and discussion",
+      "key": "refl",
+      "types": {
+       "EA": 1,
+       "RP": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-04-02",
+      "title": "AVMO: Spatial disorientation tutorial",
+      "key": "thin",
+      "types": {
+       "RP": 0.5
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-04-20",
+      "title": "AVMO: Case discussion with a peer",
+      "key": "cut",
+      "types": {
+       "RP": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-05-01",
+      "title": "AVMO: Import from ACASM CPM",
+      "key": "vague",
+      "types": {
+       "EA": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-05-02",
+      "title": "AVMO: Meeting",
+      "key": "short",
+      "types": {
+       "EA": 0.5
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-05-09",
+      "title": "Night vision goggles course by a provider",
+      "key": "tag",
+      "types": {
+       "EA": 2
+      },
+      "kind": "PROV_ACT",
+      "tagged_locally": true
+     }
+    ],
+    "iam_flags": [
+     {
+      "key": "conf",
+      "date": "2026-02-09",
+      "title": "AVMO: Aviation medicine conference",
+      "flag": "mo_no_audit",
+      "why": "1 h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours."
+     },
+     {
+      "key": "cut",
+      "date": "2026-04-20",
+      "title": "AVMO: Case discussion with a peer",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."
+     },
+     {
+      "key": "cut",
+      "date": "2026-04-20",
+      "title": "AVMO: Case discussion with a peer",
+      "flag": "notes_may_be_cut",
+      "why": "The notes stop mid-word at exactly 200 characters, which looks like they were cut off when imported. myCPD allows 1000."
+     },
+     {
+      "key": "vague",
+      "date": "2026-05-01",
+      "title": "AVMO: Import from ACASM CPM",
+      "flag": "vague_title",
+      "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
+     },
+     {
+      "key": "short",
+      "date": "2026-05-02",
+      "title": "AVMO: Meeting",
+      "flag": "vague_title",
+      "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
+     }
+    ],
+    "rp_entries_needing_reflection": [
+     {
+      "key": "thin",
+      "title": "AVMO: Spatial disorientation tutorial",
+      "rp": 0.5,
+      "reflection": "Reflection.pdf",
+      "words": 30,
+      "why": "The reflection attached is only 30 words. Short is fine, but this may be too thin to show what was reflected on."
+     },
+     {
+      "key": "cut",
+      "title": "AVMO: Case discussion with a peer",
+      "rp": 1
+     }
+    ],
+    "maybe_aviation_unprefixed": [
+     {
+      "date": "2026-06-01",
+      "title": "Aircraft noise and hearing loss update",
+      "key": "maybe",
+      "level": "possible",
+      "matched": [
+       "aircraft",
+       "hearing"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "dismissed flags and the PDP counted",
+   "tool": "iam_progress",
+   "args": {
+    "year": 2026,
+    "include_pdp": true
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "activities": [
+    {
+     "activitykey": "conf",
+     "date": "2026-02-08T14:00:00.000Z",
+     "title": "AVMO: Aviation medicine conference",
+     "hours": 13,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 12
+      },
+      {
+       "type": "MO",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Attended the made-up conference.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "audit",
+     "date": "2026-02-28T14:00:00.000Z",
+     "title": "AVMO: Audit of aircrew medicals",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "MO",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Audited 20 made-up records against the standard.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "asam",
+     "date": "2026-03-14T14:00:00.000Z",
+     "title": "AVMO: ASAM annual conference",
+     "hours": 7,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6.5
+      },
+      {
+       "type": "MO",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Structured session.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "refl",
+     "date": "2026-03-31T14:00:00.000Z",
+     "title": "AVMO: Hypoxia webinar and discussion",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      },
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Discussed with a peer.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "Reflection%20-%20Hypoxia%20webinar.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "thin",
+     "date": "2026-04-01T14:00:00.000Z",
+     "title": "AVMO: Spatial disorientation tutorial",
+     "hours": 0.5,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "Reflection.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "cut",
+     "date": "2026-04-19T14:00:00.000Z",
+     "title": "AVMO: Case discussion with a peer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Talked through three made-up cases with a peer and noted what I would do differently next time. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "vague",
+     "date": "2026-04-30T14:00:00.000Z",
+     "title": "AVMO: Import from ACASM CPM",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "short",
+     "date": "2026-05-01T14:00:00.000Z",
+     "title": "AVMO: Meeting",
+     "hours": 0.5,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "tag",
+     "date": "2026-05-08T14:00:00.000Z",
+     "title": "Night vision goggles course by a provider",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": "Made-up Provider",
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-09-12T14:00:00.000Z",
+     "title": "Professional Development Plan",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "maybe",
+     "date": "2026-05-31T14:00:00.000Z",
+     "title": "Aircraft noise and hearing loss update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "other",
+     "date": "2026-06-30T14:00:00.000Z",
+     "title": "Supervision of registrars",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Feedback on my supervision.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "tags": [],
+   "settings": {
+    "iam_flags_dismissed": {
+     "conf": [
+      "mo_no_audit"
+     ],
+     "vague": [
+      "vague_title"
+     ]
+    }
+   },
+   "expect": {
+    "year": 2026,
+    "role": "AVMO",
+    "minimums": {
+     "total": 15,
+     "EA": 5,
+     "RP": 2,
+     "MO": 2,
+     "RP_MO": 7
+    },
+    "minimums_source": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2",
+    "standing": "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement.",
+    "pdp_included": true,
+    "totals": {
+     "EA": 21,
+     "RP": 4.5,
+     "MO": 2.5,
+     "total": 28
+    },
+    "met": true,
+    "short_of": [],
+    "no_margin": [
+     {
+      "category": "MO",
+      "hours": 2.5,
+      "minimum": 2,
+      "margin": 0.5
+     },
+     {
+      "category": "RP + MO",
+      "hours": 7,
+      "minimum": 7,
+      "margin": 0
+     }
+    ],
+    "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them.",
+    "avmo_entries": [
+     {
+      "date": "2026-02-09",
+      "title": "AVMO: Aviation medicine conference",
+      "key": "conf",
+      "types": {
+       "EA": 12,
+       "MO": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-03-01",
+      "title": "AVMO: Audit of aircrew medicals",
+      "key": "audit",
+      "types": {
+       "MO": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-03-15",
+      "title": "AVMO: ASAM annual conference",
+      "key": "asam",
+      "types": {
+       "EA": 6.5,
+       "MO": 0.5
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-04-01",
+      "title": "AVMO: Hypoxia webinar and discussion",
+      "key": "refl",
+      "types": {
+       "EA": 1,
+       "RP": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-04-02",
+      "title": "AVMO: Spatial disorientation tutorial",
+      "key": "thin",
+      "types": {
+       "RP": 0.5
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-04-20",
+      "title": "AVMO: Case discussion with a peer",
+      "key": "cut",
+      "types": {
+       "RP": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-05-01",
+      "title": "AVMO: Import from ACASM CPM",
+      "key": "vague",
+      "types": {
+       "EA": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-05-02",
+      "title": "AVMO: Meeting",
+      "key": "short",
+      "types": {
+       "EA": 0.5
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-09-13",
+      "title": "Professional Development Plan",
+      "key": "pdp",
+      "types": {
+       "RP": 2
+      },
+      "kind": "PDP",
+      "tagged_locally": false
+     }
+    ],
+    "iam_flags": [
+     {
+      "key": "cut",
+      "date": "2026-04-20",
+      "title": "AVMO: Case discussion with a peer",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."
+     },
+     {
+      "key": "cut",
+      "date": "2026-04-20",
+      "title": "AVMO: Case discussion with a peer",
+      "flag": "notes_may_be_cut",
+      "why": "The notes stop mid-word at exactly 200 characters, which looks like they were cut off when imported. myCPD allows 1000."
+     },
+     {
+      "key": "short",
+      "date": "2026-05-02",
+      "title": "AVMO: Meeting",
+      "flag": "vague_title",
+      "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
+     }
+    ],
+    "iam_flags_dismissed": [
+     {
+      "key": "conf",
+      "date": "2026-02-09",
+      "title": "AVMO: Aviation medicine conference",
+      "flag": "mo_no_audit",
+      "why": "1 h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours."
+     },
+     {
+      "key": "vague",
+      "date": "2026-05-01",
+      "title": "AVMO: Import from ACASM CPM",
+      "flag": "vague_title",
+      "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
+     }
+    ],
+    "rp_entries_needing_reflection": [
+     {
+      "key": "cut",
+      "title": "AVMO: Case discussion with a peer",
+      "rp": 1
+     }
+    ],
+    "maybe_aviation_unprefixed": [
+     {
+      "date": "2026-06-01",
+      "title": "Aircraft noise and hearing loss update",
+      "key": "maybe",
+      "level": "possible",
+      "matched": [
+       "aircraft",
+       "hearing"
+      ]
+     },
+     {
+      "date": "2026-05-09",
+      "title": "Night vision goggles course by a provider",
+      "key": "tag",
+      "level": "possible",
+      "matched": [
+       "vision"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "SAVMO well short",
+   "tool": "iam_progress",
+   "args": {
+    "year": 2026
+   },
+   "profile": {
+    "role": "SAVMO"
+   },
+   "activities": [
+    {
+     "activitykey": "only",
+     "date": "2026-01-31T14:00:00.000Z",
+     "title": "AVMO: Aircrew medical refresher course",
+     "hours": 7,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 5
+      },
+      {
+       "type": "RP",
+       "hours": 1
+      },
+      {
+       "type": "MO",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Reviewed my records.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "certificate.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "year": 2026,
+    "role": "SAVMO",
+    "minimums": {
+     "total": 50,
+     "EA": 12.5,
+     "RP": 5,
+     "MO": 5,
+     "RP_MO": 25
+    },
+    "minimums_source": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2",
+    "standing": "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement.",
+    "pdp_included": false,
+    "totals": {
+     "EA": 5,
+     "RP": 1,
+     "MO": 1,
+     "total": 7
+    },
+    "met": false,
+    "short_of": [
+     "total 7/50 h",
+     "EA 5/12.5 h",
+     "RP 1/5 h",
+     "MO 1/5 h",
+     "RP + MO 2/25 h"
+    ],
+    "avmo_entries": [
+     {
+      "date": "2026-02-01",
+      "title": "AVMO: Aircrew medical refresher course",
+      "key": "only",
+      "types": {
+       "EA": 5,
+       "RP": 1,
+       "MO": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     }
+    ],
+    "iam_flags": [
+     {
+      "key": "only",
+      "date": "2026-02-01",
+      "title": "AVMO: Aircrew medical refresher course",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."
+     }
+    ],
+    "rp_entries_needing_reflection": [
+     {
+      "key": "only",
+      "title": "AVMO: Aircrew medical refresher course",
+      "rp": 1
+     }
+    ],
+    "maybe_aviation_unprefixed": []
+   }
+  },
+  {
+   "name": "RAVMO with uploaded and override minimums",
+   "tool": "iam_progress",
+   "args": {
+    "year": 2026
+   },
+   "profile": {
+    "role": "RAVMO"
+   },
+   "activities": [
+    {
+     "activitykey": "only",
+     "date": "2026-01-31T14:00:00.000Z",
+     "title": "AVMO: Aircrew medical refresher course",
+     "hours": 7,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 5
+      },
+      {
+       "type": "RP",
+       "hours": 1
+      },
+      {
+       "type": "MO",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Reviewed my records.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "certificate.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "requirements": {
+     "iam/2026": {
+      "override": {
+       "source": "my own target",
+       "minimums_all": {
+        "total": 20
+       }
+      },
+      "uploaded": {
+       "source": "made-up directive",
+       "minimums_all": {
+        "EA": 4.5
+       },
+       "include_pdp": true
+      }
+     }
+    }
+   },
+   "expect": {
+    "year": 2026,
+    "role": "RAVMO",
+    "minimums": {
+     "total": 20,
+     "EA": 4.5,
+     "RP": 2,
+     "MO": 2,
+     "RP_MO": 7
+    },
+    "minimums_source": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2; your override: my own target; your upload: made-up directive",
+    "standing": "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement.",
+    "pdp_included": false,
+    "totals": {
+     "EA": 5,
+     "RP": 1,
+     "MO": 1,
+     "total": 7
+    },
+    "met": false,
+    "short_of": [
+     "total 7/20 h",
+     "RP 1/2 h",
+     "MO 1/2 h",
+     "RP + MO 2/7 h"
+    ],
+    "no_margin": [
+     {
+      "category": "EA",
+      "hours": 5,
+      "minimum": 4.5,
+      "margin": 0.5
+     }
+    ],
+    "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them.",
+    "assumption": "RAVMOs share the AVMO 15 h minimum; the AVMO split is assumed.",
+    "avmo_entries": [
+     {
+      "date": "2026-02-01",
+      "title": "AVMO: Aircrew medical refresher course",
+      "key": "only",
+      "types": {
+       "EA": 5,
+       "RP": 1,
+       "MO": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     }
+    ],
+    "iam_flags": [
+     {
+      "key": "only",
+      "date": "2026-02-01",
+      "title": "AVMO: Aircrew medical refresher course",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."
+     }
+    ],
+    "rp_entries_needing_reflection": [
+     {
+      "key": "only",
+      "title": "AVMO: Aircrew medical refresher course",
+      "rp": 1
+     }
+    ],
+    "maybe_aviation_unprefixed": []
+   }
+  },
+  {
+   "name": "a year with no shipped rules, nothing logged",
+   "tool": "iam_progress",
+   "args": {
+    "year": 2027
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "activities": [],
+   "expect": {
+    "year": 2027,
+    "role": "AVMO",
+    "minimums": {
+     "total": 15,
+     "EA": 5,
+     "RP": 2,
+     "MO": 2,
+     "RP_MO": 7
+    },
+    "minimums_source": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2 (2026 rules)",
+    "standing": "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement.",
+    "pdp_included": false,
+    "totals": {
+     "EA": 0,
+     "RP": 0,
+     "MO": 0,
+     "total": 0
+    },
+    "met": false,
+    "short_of": [
+     "total 0/15 h",
+     "EA 0/5 h",
+     "RP 0/2 h",
+     "MO 0/2 h",
+     "RP + MO 0/7 h"
+    ],
+    "avmo_entries": [],
+    "iam_flags": [],
+    "rp_entries_needing_reflection": [],
+    "maybe_aviation_unprefixed": [],
+    "notes": [
+     "No iam rules for 2027 shipped yet; the 2026 defaults were used. Check for new requirements and upload them if they changed."
+    ]
+   }
+  },
+  {
+   "name": "progress with gaps, optional ALS2 and a thin margin",
+   "tool": "progress",
+   "args": {
+    "year": 2026
+   },
+   "profile": {
+    "role": "MO"
+   },
+   "activities": [
+    {
+     "activitykey": "e",
+     "date": "2026-01-09T14:00:00.000Z",
+     "title": "Diabetes course",
+     "hours": 12.5,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 12.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "r",
+     "date": "2026-02-09T14:00:00.000Z",
+     "title": "Peer group learning",
+     "hours": 5.5,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 5.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "requirements_summary": {
+    "cycle": "2026-2028",
+    "requirements": [
+     {
+      "category_group_requirements": [
+       {
+        "category_group_code": "EA",
+        "description": "Educational Activities",
+        "hours": 12.5,
+        "minimum": 12.5,
+        "completed": true,
+        "category_requirements": []
+       },
+       {
+        "category_group_code": "RPMO",
+        "description": "Reviewing Performance and Measuring Outcomes",
+        "hours": 5,
+        "minimum": 25,
+        "completed": false,
+        "category_requirements": [
+         {
+          "category_code": "RP",
+          "description": "Reviewing Performance",
+          "hours": 5,
+          "minimum": 5,
+          "completed": true
+         },
+         {
+          "category_code": "MO",
+          "description": "Measuring Outcomes",
+          "hours": 0,
+          "minimum": 5,
+          "completed": false
+         }
+        ]
+       },
+       {
+        "category_group_code": "LS",
+        "description": "Life support",
+        "hours": 0,
+        "minimum": 1,
+        "completed": false,
+        "category_requirements": [
+         {
+          "category_code": "BLS",
+          "description": "CPR",
+          "hours": 0,
+          "minimum": 1,
+          "completed": false
+         },
+         {
+          "category_code": "ALS2",
+          "description": "Advanced Life Support 2",
+          "hours": 0,
+          "minimum": 1,
+          "completed": false
+         }
+        ]
+       },
+       {
+        "category_group_code": "ALS2",
+        "description": "Advanced Life Support 2",
+        "hours": 0,
+        "minimum": 1,
+        "completed": false,
+        "category_requirements": []
+       }
+      ]
+     }
+    ]
+   },
+   "pdp": {
+    "pdp_status": "In progress"
+   },
+   "expect": {
+    "year": 2026,
+    "cycle": "2026-2028",
+    "state": "2 outstanding",
+    "outstanding": [
+     "Reviewing Performance and Measuring Outcomes",
+     "Life support"
+    ],
+    "optional": [
+     "Advanced Life Support 2",
+     "Advanced Life Support 2"
+    ],
+    "optional_note": "Optional for GPs: not needed to meet the RACGP requirements, so not counted as outstanding.",
+    "pdp_status": "In progress",
+    "minimums": {
+     "total": 50,
+     "EA": 12.5,
+     "RP": 5,
+     "MO": 5,
+     "RP_MO": 25
+    },
+    "minimums_source": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+    "standing": "must meet: RACGP is your college, and meeting its CPD program is required for registration under the Medical Board of Australia's CPD registration standard.",
+    "no_margin": [
+     {
+      "category": "EA",
+      "hours": 12.5,
+      "minimum": 12.5,
+      "margin": 0
+     },
+     {
+      "category": "RP",
+      "hours": 5.5,
+      "minimum": 5,
+      "margin": 0.5
+     }
+    ],
+    "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them.",
+    "groups": [
+     {
+      "code": "EA",
+      "name": "Educational Activities",
+      "hours": 12.5,
+      "minimum": 12.5,
+      "completed": true,
+      "parts": []
+     },
+     {
+      "code": "RPMO",
+      "name": "Reviewing Performance and Measuring Outcomes",
+      "hours": 5,
+      "minimum": 25,
+      "completed": false,
+      "parts": [
+       {
+        "code": "RP",
+        "name": "Reviewing Performance",
+        "hours": 5,
+        "minimum": 5,
+        "completed": true
+       },
+       {
+        "code": "MO",
+        "name": "Measuring Outcomes",
+        "hours": 0,
+        "minimum": 5,
+        "completed": false
+       }
+      ]
+     },
+     {
+      "code": "LS",
+      "name": "Life support",
+      "hours": 0,
+      "minimum": 1,
+      "completed": false,
+      "parts": [
+       {
+        "code": "BLS",
+        "name": "CPR",
+        "hours": 0,
+        "minimum": 1,
+        "completed": false
+       },
+       {
+        "code": "ALS2",
+        "name": "Advanced Life Support 2",
+        "hours": 0,
+        "minimum": 1,
+        "completed": false,
+        "optional": true
+       }
+      ]
+     },
+     {
+      "code": "ALS2",
+      "name": "Advanced Life Support 2",
+      "hours": 0,
+      "minimum": 1,
+      "completed": false,
+      "optional": true,
+      "parts": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "progress complete, with the user's own minimum",
+   "tool": "progress",
+   "args": {
+    "year": 2026
+   },
+   "profile": {
+    "role": "MO"
+   },
+   "activities": [
+    {
+     "activitykey": "e",
+     "date": "2026-01-09T14:00:00.000Z",
+     "title": "Diabetes course",
+     "hours": 30,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 30
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "r",
+     "date": "2026-02-09T14:00:00.000Z",
+     "title": "Practice audit",
+     "hours": 30,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 10
+      },
+      {
+       "type": "MO",
+       "hours": 20
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "requirements_summary": {
+    "cycle": "2026-2028",
+    "requirements": [
+     {
+      "category_group_requirements": [
+       {
+        "category_group_code": "EA",
+        "description": "Educational Activities",
+        "hours": 30,
+        "minimum": 12.5,
+        "completed": true,
+        "category_requirements": []
+       },
+       {
+        "category_group_code": "RPMO",
+        "description": "Reviewing Performance and Measuring Outcomes",
+        "hours": 30,
+        "minimum": 25,
+        "completed": true,
+        "category_requirements": []
+       }
+      ]
+     }
+    ]
+   },
+   "pdp": {
+    "pdp_status": "Complete"
+   },
+   "settings": {
+    "requirements": {
+     "racgp/2026": {
+      "override": {
+       "source": "own goal",
+       "minimums_all": {
+        "total": 60
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "year": 2026,
+    "cycle": "2026-2028",
+    "state": "complete",
+    "outstanding": [],
+    "pdp_status": "Complete",
+    "minimums": {
+     "total": 60,
+     "EA": 12.5,
+     "RP": 5,
+     "MO": 5,
+     "RP_MO": 25
+    },
+    "minimums_source": "default: RACGP CPD Program 2026 (myCPD requirements summary); your override: own goal",
+    "standing": "must meet: RACGP is your college, and meeting its CPD program is required for registration under the Medical Board of Australia's CPD registration standard.",
+    "no_margin": [
+     {
+      "category": "total",
+      "hours": 60,
+      "minimum": 60,
+      "margin": 0
+     }
+    ],
+    "no_margin_note": "These sit at (or under 1 h above) the minimum, so one deleted or changed entry would fail them.",
+    "groups": [
+     {
+      "code": "EA",
+      "name": "Educational Activities",
+      "hours": 30,
+      "minimum": 12.5,
+      "completed": true,
+      "parts": []
+     },
+     {
+      "code": "RPMO",
+      "name": "Reviewing Performance and Measuring Outcomes",
+      "hours": 30,
+      "minimum": 25,
+      "completed": true,
+      "parts": []
+     }
+    ]
+   }
+  },
+  {
+   "name": "a good draft",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "Asthma update webinar",
+    "date": "2026-12-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": "One hour webinar. I will check inhaler technique more often."
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "total_hours": 1,
+    "notes_length": 60,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "nothing filled in",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "",
+    "date": "2026-13-01",
+    "ea_hours": 0,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": false,
+    "errors": [
+     "A title is needed.",
+     "The date must be a real date, YYYY-MM-DD.",
+     "No hours given."
+    ],
+    "warnings": [],
+    "total_hours": 0,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "future date and odd hours",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "Course",
+    "date": "2027-01-01",
+    "ea_hours": 0.3,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": false,
+    "errors": [
+     "The date is in the future.",
+     "EA hours must be in 0.5 h steps."
+    ],
+    "warnings": [],
+    "total_hours": 0.3,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "last year is closed",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "Old course",
+    "date": "2025-05-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": false,
+    "errors": [
+     "2025 is closed for logging (the previous year can be logged until 28 February)."
+    ],
+    "warnings": [],
+    "total_hours": 1,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "last year in the grace period",
+   "tool": "check_draft",
+   "today": "2026-02-28",
+   "role": "MO",
+   "args": {
+    "title": "Old course",
+    "date": "2025-05-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "total_hours": 1,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "an edit that keeps its old date",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "keep_date": true,
+   "args": {
+    "title": "Old course",
+    "date": "2025-05-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "total_hours": 1,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "more than a day of hours",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "Big course",
+    "date": "2026-12-01",
+    "ea_hours": 25,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "25 h is a lot for one entry: check it isn't several activities."
+    ],
+    "total_hours": 25,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "half hours over a day",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "Big course",
+    "date": "2026-12-01",
+    "ea_hours": 24.5,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "24.5 h is a lot for one entry: check it isn't several activities."
+    ],
+    "total_hours": 24.5,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "MO and RP with thin notes, ticks and AI phrasing",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "RACGP check program",
+    "date": "2026-12-01",
+    "ea_hours": 0,
+    "rp_hours": 1,
+    "mo_hours": 1,
+    "program_levels": [
+     "CSP",
+     "EP"
+    ],
+    "notes": "This was pivotal — and crucial."
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "MO is claimed but the notes don't say how patient or work data was used.",
+     "RP is claimed but the notes don't say what feedback or review of own practice happened.",
+     "CSP is ticked but the notes don't say how the activity engaged it.",
+     "EP is ticked but the notes don't say how the activity engaged it.",
+     "The notes may read as AI-written (em dash, crucial, pivotal). Reword in the user's own words.",
+     "RACGP and accredited-provider activities usually arrive in myCPD by themselves. Check it isn't already there."
+    ],
+    "total_hours": 2,
+    "notes_length": 31,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "notes too long and a bad tick",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "Course",
+    "date": "2026-12-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [
+     "XX"
+    ],
+    "notes": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "ok": false,
+    "errors": [
+     "Notes are 1049 characters; myCPD allows 1000 (49 over).",
+     "Unknown program level XX (use CSP, HI or EP)."
+    ],
+    "warnings": [],
+    "total_hours": 1,
+    "notes_length": 1049,
+    "notes_limit": 1000,
+    "notes_over_by": 49
+   }
+  },
+  {
+   "name": "possible duplicate",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "AVMO",
+   "existing": [
+    {
+     "key": "k",
+     "date": "2026-12-01",
+     "title": "Hypoxia lecture",
+     "kind": "QUICK_LOG"
+    },
+    {
+     "key": "j",
+     "date": "2026-12-02",
+     "title": "Hypoxia lecture",
+     "kind": "QUICK_LOG"
+    }
+   ],
+   "args": {
+    "title": "avmo: Hypoxia  lecture",
+    "date": "2026-12-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "Write the prefix exactly as \"AVMO: \" (it will be saved as \"AVMO: Hypoxia  lecture\").",
+     "Possible duplicate: \"Hypoxia lecture\" on 2026-12-01 (QUICK_LOG)."
+    ],
+    "total_hours": 1,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "aviation entry without the prefix",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "AVMO",
+   "args": {
+    "title": "Aircrew fatigue talk",
+    "date": "2026-12-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "This may be aviation-related (aircrew). If so, start the title \"AVMO: \"."
+    ],
+    "total_hours": 1,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "IAM reminders and a vague title",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "AVMO",
+   "args": {
+    "title": "AVMO: Import from ACASM CPM",
+    "date": "2026-12-01",
+    "ea_hours": 0,
+    "rp_hours": 1,
+    "mo_hours": 1,
+    "program_levels": [],
+    "notes": "Reviewed my records with a peer."
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).",
+     "IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic."
+    ],
+    "total_hours": 2,
+    "notes_length": 32,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "a short AVMO title",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "SAVMO",
+   "args": {
+    "title": "AVMO: Meeting",
+    "date": "2026-12-01",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": ""
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic."
+    ],
+    "total_hours": 1,
+    "notes_length": 0,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "no renewal date yet",
+   "tool": "casa_progress",
+   "args": {},
+   "profile": {
+    "role": "AVMO"
+   },
+   "today": "2026-12-22",
+   "activities": [],
+   "expect": {
+    "standing": "must meet (DAMEs): CASA asks for evidence of aviation medicine CPD at each re-appointment, or the designation may not be renewed.",
+    "made": false,
+    "ask": "When was the designation last renewed (YYYY-MM-DD), and for how many years? Pass renewed and period_years; they are saved."
+   }
+  },
+  {
+   "name": "a conference and a state event since renewal",
+   "tool": "casa_progress",
+   "args": {
+    "renewed": "2025-03-01",
+    "period_years": 3
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "today": "2026-12-22",
+   "activities": [
+    {
+     "activitykey": "before",
+     "date": "2025-02-09T14:00:00.000Z",
+     "title": "ASAM annual conference",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "major",
+     "date": "2025-09-09T14:00:00.000Z",
+     "title": "AVMO: AsMA annual scientific meeting",
+     "hours": 8,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 8
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "state",
+     "date": "2026-05-01T14:00:00.000Z",
+     "title": "AVMO: AMSVIC education session",
+     "hours": 3,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 3
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "mro",
+     "date": "2026-06-01T14:00:00.000Z",
+     "title": "Medical Review Officer course",
+     "hours": 5,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "none",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "Asthma update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "standing": "must meet (DAMEs): CASA asks for evidence of aviation medicine CPD at each re-appointment, or the designation may not be renewed.",
+    "source": "default: CASA, Eligibility and training for DAMEs and DAOs (casa.gov.au, updated 23 Jul 2025)",
+    "renewed": "2025-03-01",
+    "period_years": 3,
+    "next_reappointment_due": "2028-03-01",
+    "counting_from": "2025-03-01",
+    "qualifying_so_far": [
+     {
+      "date": "2025-09-10",
+      "title": "AVMO: AsMA annual scientific meeting",
+      "key": "major",
+      "counts_as": "major_conference_3y"
+     },
+     {
+      "date": "2026-06-02",
+      "title": "Medical Review Officer course",
+      "key": "mro",
+      "counts_as": "course_1y"
+     },
+     {
+      "date": "2026-05-02",
+      "title": "AVMO: AMSVIC education session",
+      "key": "state",
+      "counts_as": "state_event"
+     }
+    ],
+    "likely_next_period_years": 3,
+    "note": "On what's logged so far, the next renewal would likely give 3 year(s). These are matched on titles; confirm each one, and keep attendance certificates: CASA asks for evidence at renewal.",
+    "options": [
+     "3 years: one ASAM annual conference, IAASM conference or AsMA conference; or 2 or more state-based education sessions within 2 years",
+     "2 years: one state-based conference or event (for example AMSVIC or an ASAM regional event)",
+     "1 year: Medical Review Officer course, RDAQ course or RFDS STAR program",
+     "1 year, once only: CASA eLearning (CASA update and Class 2 medical certification) via AviationWorx",
+     "Other CPD (for example AFOEM courses) at the PMO's discretion"
+    ]
+   }
+  },
+  {
+   "name": "two state events within two years, dates already saved",
+   "tool": "casa_progress",
+   "args": {},
+   "profile": {
+    "role": "AVMO"
+   },
+   "today": "2026-12-22",
+   "settings": {
+    "casa": {
+     "renewed": "2024-06-30",
+     "period_years": 2
+    }
+   },
+   "activities": [
+    {
+     "activitykey": "s1",
+     "date": "2024-11-01T14:00:00.000Z",
+     "title": "AVMO: ASAM regional event",
+     "hours": 3,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 3
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s2",
+     "date": "2026-05-01T14:00:00.000Z",
+     "title": "AVMO: AMSVIC education session",
+     "hours": 3,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 3
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "standing": "must meet (DAMEs): CASA asks for evidence of aviation medicine CPD at each re-appointment, or the designation may not be renewed.",
+    "source": "default: CASA, Eligibility and training for DAMEs and DAOs (casa.gov.au, updated 23 Jul 2025)",
+    "renewed": "2024-06-30",
+    "period_years": 2,
+    "next_reappointment_due": "2026-06-30",
+    "counting_from": "2024-06-30",
+    "qualifying_so_far": [
+     {
+      "date": "2024-11-02",
+      "title": "AVMO: ASAM regional event",
+      "key": "s1",
+      "counts_as": "state_event"
+     },
+     {
+      "date": "2026-05-02",
+      "title": "AVMO: AMSVIC education session",
+      "key": "s2",
+      "counts_as": "state_event"
+     }
+    ],
+    "likely_next_period_years": 3,
+    "note": "On what's logged so far, the next renewal would likely give 3 year(s). These are matched on titles; confirm each one, and keep attendance certificates: CASA asks for evidence at renewal.",
+    "options": [
+     "3 years: one ASAM annual conference, IAASM conference or AsMA conference; or 2 or more state-based education sessions within 2 years",
+     "2 years: one state-based conference or event (for example AMSVIC or an ASAM regional event)",
+     "1 year: Medical Review Officer course, RDAQ course or RFDS STAR program",
+     "1 year, once only: CASA eLearning (CASA update and Class 2 medical certification) via AviationWorx",
+     "Other CPD (for example AFOEM courses) at the PMO's discretion"
+    ]
+   }
+  },
+  {
+   "name": "nothing that counts yet",
+   "tool": "casa_progress",
+   "args": {
+    "renewed": "2026-12-01",
+    "period_years": 1
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "today": "2026-12-22",
+   "activities": [],
+   "expect": {
+    "standing": "must meet (DAMEs): CASA asks for evidence of aviation medicine CPD at each re-appointment, or the designation may not be renewed.",
+    "source": "default: CASA, Eligibility and training for DAMEs and DAOs (casa.gov.au, updated 23 Jul 2025)",
+    "renewed": "2026-12-01",
+    "period_years": 1,
+    "next_reappointment_due": "2027-12-01",
+    "counting_from": "2026-12-01",
+    "qualifying_so_far": [],
+    "likely_next_period_years": 0,
+    "note": "Nothing found yet since the last renewal. One ASAM, IAASM or AsMA annual conference before the next application gives 3 years; one state-based event gives 2.",
+    "options": [
+     "3 years: one ASAM annual conference, IAASM conference or AsMA conference; or 2 or more state-based education sessions within 2 years",
+     "2 years: one state-based conference or event (for example AMSVIC or an ASAM regional event)",
+     "1 year: Medical Review Officer course, RDAQ course or RFDS STAR program",
+     "1 year, once only: CASA eLearning (CASA update and Class 2 medical certification) via AviationWorx",
+     "Other CPD (for example AFOEM courses) at the PMO's discretion"
+    ]
+   }
+  },
+  {
+   "name": "dismiss a second flag",
+   "tool": "iam_flag",
+   "args": {
+    "key": "k1",
+    "flag": "vague_title"
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "settings": {
+    "iam_flags_dismissed": {
+     "k1": [
+      "mo_no_audit"
+     ]
+    }
+   },
+   "activities": [],
+   "expect": {
+    "key": "k1",
+    "dismissed": [
+     "mo_no_audit",
+     "vague_title"
+    ]
+   }
+  },
+  {
+   "name": "restore a flag",
+   "tool": "iam_flag",
+   "args": {
+    "key": "k1",
+    "flag": "mo_no_audit",
+    "action": "restore"
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "settings": {
+    "iam_flags_dismissed": {
+     "k1": [
+      "mo_no_audit"
+     ]
+    }
+   },
+   "activities": [],
+   "expect": {
+    "key": "k1",
+    "dismissed": []
+   }
+  },
+  {
+   "name": "uploaded minimums beat an override",
+   "tool": "set_requirements",
+   "args": {
+    "body": "iam",
+    "year": 2026,
+    "source": "made-up directive",
+    "minimums": {
+     "total": 20,
+     "MO": 3
+    },
+    "due": "02-15",
+    "submit_to": "a made-up portal"
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "settings": {
+    "requirements": {
+     "iam/2026": {
+      "override": {
+       "source": "own goal",
+       "minimums_all": {
+        "total": 18,
+        "EA": 6
+       }
+      }
+     }
+    }
+   },
+   "activities": [],
+   "expect": {
+    "saved": true,
+    "now_in_use": {
+     "body": "iam",
+     "year": 2026,
+     "name": "RAAF Institute of Aviation Medicine (IAM)",
+     "standing": "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement.",
+     "include_pdp": false,
+     "due": "02-15",
+     "submit_to": "a made-up portal",
+     "submit_note": "Attach the log to the coversheet and email it. Don't send evidence of individual activities.",
+     "minimums": {
+      "total": 20,
+      "EA": 6,
+      "RP": 2,
+      "MO": 3,
+      "RP_MO": 7
+     },
+     "minimum_sources": {
+      "total": "your upload: made-up directive",
+      "EA": "your override: own goal",
+      "RP": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2",
+      "MO": "your upload: made-up directive",
+      "RP_MO": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2"
+     },
+     "settings_sources": {
+      "standing": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2",
+      "include_pdp": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2",
+      "due": "your upload: made-up directive",
+      "submit_to": "your upload: made-up directive",
+      "submit_note": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2"
+     },
+     "source": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2; your override: own goal; your upload: made-up directive"
+    }
+   }
+  },
+  {
+   "name": "clear an override",
+   "tool": "set_requirements",
+   "args": {
+    "body": "racgp",
+    "year": 2026,
+    "kind": "override",
+    "clear": true
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "settings": {
+    "requirements": {
+     "racgp/2026": {
+      "override": {
+       "source": "own goal",
+       "minimums_all": {
+        "total": 60
+       }
+      }
+     }
+    }
+   },
+   "activities": [],
+   "expect": {
+    "saved": false,
+    "now_in_use": {
+     "body": "racgp",
+     "year": 2026,
+     "name": "RACGP CPD Program",
+     "standing": "must meet: RACGP is your college, and meeting its CPD program is required for registration under the Medical Board of Australia's CPD registration standard.",
+     "include_pdp": true,
+     "due": "12-31",
+     "submit_to": "Nothing to send; myCPD records it. The PDP and the program level requirements are also needed.",
+     "minimums": {
+      "total": 50,
+      "EA": 12.5,
+      "RP": 5,
+      "MO": 5,
+      "RP_MO": 25
+     },
+     "minimum_sources": {
+      "total": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+      "EA": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+      "RP": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+      "MO": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+      "RP_MO": "default: RACGP CPD Program 2026 (myCPD requirements summary)"
+     },
+     "settings_sources": {
+      "standing": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+      "include_pdp": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+      "due": "default: RACGP CPD Program 2026 (myCPD requirements summary)",
+      "submit_to": "default: RACGP CPD Program 2026 (myCPD requirements summary)"
+     },
+     "source": "default: RACGP CPD Program 2026 (myCPD requirements summary)"
+    }
+   }
+  },
+  {
+   "name": "uploaded without saying from what",
+   "tool": "set_requirements",
+   "args": {
+    "body": "iam",
+    "year": 2026,
+    "minimums": {
+     "total": 20
+    }
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "activities": [],
+   "expect": {
+    "error": "Say which document these come from (source), e.g. the directive's name and date."
+   }
+  }
+ ]
+}

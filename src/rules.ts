@@ -5,16 +5,22 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.21d";
+export const RULES_VERSION = "2026.12.23a";
 
-// The only thing kept about the user: their role. MO = medical officer with no
-// aviation credential. Name and employer are asked only when making year-end
-// reports and are never stored.
+// What's kept about the user: their role, and who they send year-end CPD to. MO =
+// medical officer with no aviation credential. Names are asked only when making
+// year-end reports and are never stored.
 export type Role = "MO" | "AVMO" | "SAVMO" | "RAVMO";
 /** ACAsM (Australasian College of Aerospace Medicine) standing. Optional add-on. */
 export type AcasmStatus = "none" | "registrar" | "associate" | "fellow";
 export const ACASM_STATUSES: AcasmStatus[] = ["none", "registrar", "associate", "fellow"];
-export interface Profile { role: Role; acasm?: AcasmStatus }
+export const EMPLOYERS = ["none", "serco_ahs", "bupa", "defence"] as const; // only serco_ahs has official forms so far
+export interface Profile {
+  role: Role; acasm?: AcasmStatus;
+  iam?: boolean; // submits to IAM; unset means yes for any aviation role
+  employer_submission?: (typeof EMPLOYERS)[number];
+  submission_email?: string; // where the employer set goes, if the user knows it
+}
 export const inAcasm = (p?: { acasm?: string } | null) => !!p?.acasm && p.acasm !== "none";
 export const isAviation = (p?: { role?: string } | null) => !!p && ["AVMO", "SAVMO", "RAVMO"].includes(String(p.role));
 
@@ -51,7 +57,8 @@ export const AVMO_RULES = `AVMO add-on (aviation medical officers)
 - IAM categories are narrower than RACGP's. A conference or case discussion is EA, not MO, unless there is a genuine audit, QA or data element. MO from a recognised provider's structured audit (ASAM, ACAsM, CASA) is accepted by IAM. Say which IAM category each AVMO draft falls under and whether it matches the myCPD type.
 - Anything claimed as RP needs a written professional reflection attached as evidence, de-identified and unclassified. IAM's 250 words is a guide, not a rule (Duncan, Dec 2026): a short, specific reflection (what prompted it, what was learned, what will change) is better than a padded one; only a few-word reflection is too thin (under about 100 words, say so). The notes field can't hold it: write it with the user, show it, and after their yes attach it with attach_text_document. Base it only on what they said; ask for more rather than pad.
 - For MO, ask what audit, peer review or data evidence they hold.
-- Year-end (due 31 January for the previous year): use year_end_forms where it exists, otherwise avmo_logbook. Their reply carries the year-end checklist: follow it. Names are printed only, never saved; never send evidence with a submission.`;
+- DAMEs: casa_progress shows what since the last designation renewal would count at CASA re-appointment, and the likely period.
+- Year-end (due 31 January for the previous year): year_end_forms makes the official sets the profile points to; avmo_logbook makes one set. Their reply carries the year-end checklist: follow it. Names are printed only, never saved; never send evidence with a submission.`;
 
 /** Sent with avmo_logbook / year_end_forms replies rather than in every chat's rules. */
 export const YEAR_END_GUIDE = `Year-end checklist: the official sets the profile points to (IAM and/or Serco AHS) are always separate files; the helper's own layout (generic) only when the user asks or there's no official template. Ask only for what the form prints (name; for IAM family name, given names, rank or title); PMKeyS, unit and signature are normally left for the user. Say plainly it is printed only, never saved. Check iam_progress first: flag any shortfall (advisory: IAM and Serco sit under RACGP), go through each IAM flag with the user (confirm or dismiss), and list RP entries without a reflection. Show the files and the checks (minimums and their source, template notes) before the user signs. Never send evidence with a submission.`;
@@ -153,6 +160,25 @@ export function aviationLikelihood(title: string): { level: "likely" | "possible
   return p.length ? { level: "possible", matched: p } : { level: "unlikely", matched: [] };
 }
 
+// ---------- AVMO checks (also used by the Home Assistant version, through rules.json) ----------
+
+export const AVMO_PATTERNS = {
+  mo_words: /\b(audit|data|records?|chart|notes review|reviewed (my|our)|pdsa|qa|qi|quality (improvement|assurance)|outcomes?|results|camecr|file review|case review|risk assessment)\b/i,
+  structured_mo: /\b(asam|acasm|casa)\b/i, // recognised providers' structured audits count as MO for IAM (Duncan, 21 Dec 2026)
+  reflection: /reflect/i,
+  vague_title: /^(import(ed)? from|cpd\b|activity\b|misc|untitled|other\b|various\b)/i,
+  casa_3y: /\b(asam|iaasm|asma|aerospace medical association|international academy of aviation and space medicine)\b/i,
+  casa_regional: /\b(regional|state|branch|amsvic|amsnz|ams ?vic|seminar|education session)\b/i,
+  casa_1y: /\b(medical review officer|mro course|rdaq|rural doctors association of queensland|rfds|royal flying doctor|star program|casa e-?learning|aviationworx)\b/i,
+  casa_event: /\b(conference|congress|scientific meeting|asm|annual meeting)\b/i,
+  casa_avmed: /\b(ams|amsvic|aviation medicine|aviation medical)\b/i,
+};
+/** A title that doesn't tell an auditor what was done, such as "Import from ..." or one word. */
+export const isVagueTitle = (title: string) => {
+  const t = withoutAvmoPrefix(title);
+  return AVMO_PATTERNS.vague_title.test(t) || t.length < 12;
+};
+
 // ---------- Minimums ----------
 
 export const RACGP_MIN = { total: 50, EA: 12.5, RP: 5, MO: 5, RP_MO: 25 };
@@ -239,6 +265,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   if (hasAvmoPrefix(title) && !/^AVMO: \S/.test(title)) warnings.push(`Write the prefix exactly as "AVMO: " (it will be saved as "${withAvmoPrefix(title)}").`);
   if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.RP > 0) warnings.push("IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).");
   if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.MO > 0 && !/\b(asam|acasm|casa)\b/i.test(`${title} ${notes}`)) warnings.push("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.");
+  if (isAviation(opts.profile) && hasAvmoPrefix(title) && isVagueTitle(title)) warnings.push("IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic.");
   for (const e of opts.existing ?? []) {
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
   }
