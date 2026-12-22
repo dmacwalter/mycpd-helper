@@ -140,7 +140,7 @@
     {
      "activitykey": "vague",
      "date": "2026-04-30T14:00:00.000Z",
-     "title": "AVMO: Import from an old diary",
+     "title": "AVMO: Import from ACASM diary",
      "hours": 1,
      "cpd_types": [
       {
@@ -359,7 +359,7 @@
      },
      {
       "date": "2026-05-01",
-      "title": "AVMO: Import from an old diary",
+      "title": "AVMO: Import from ACASM diary",
       "key": "vague",
       "types": {
        "EA": 1
@@ -413,7 +413,7 @@
      {
       "key": "vague",
       "date": "2026-05-01",
-      "title": "AVMO: Import from an old diary",
+      "title": "AVMO: Import from ACASM diary",
       "flag": "vague_title",
       "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
      },
@@ -594,7 +594,7 @@
     {
      "activitykey": "vague",
      "date": "2026-04-30T14:00:00.000Z",
-     "title": "AVMO: Import from an old diary",
+     "title": "AVMO: Import from ACASM diary",
      "hours": 1,
      "cpd_types": [
       {
@@ -807,7 +807,7 @@
      },
      {
       "date": "2026-05-01",
-      "title": "AVMO: Import from an old diary",
+      "title": "AVMO: Import from ACASM diary",
       "key": "vague",
       "types": {
        "EA": 1
@@ -870,7 +870,7 @@
      {
       "key": "vague",
       "date": "2026-05-01",
-      "title": "AVMO: Import from an old diary",
+      "title": "AVMO: Import from ACASM diary",
       "flag": "vague_title",
       "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
      }
@@ -2220,7 +2220,7 @@
    "today": "2026-12-22",
    "role": "AVMO",
    "args": {
-    "title": "AVMO: Import from an old diary",
+    "title": "AVMO: Import from ACASM diary",
     "date": "2026-12-01",
     "ea_hours": 0,
     "rp_hours": 1,

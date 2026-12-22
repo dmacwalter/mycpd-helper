@@ -39,7 +39,7 @@ class YearFake(FakeMyCpd):
             act("c2", f"{Y}-03-01", "AVMO: Case discussion on made-up hypoxia cases", rp=1.5, mo=0.5,
                 notes="Audit of my own aircrew cases. Talked through three invented cases"),
             act("c3", f"{Y}-04-01", "AVMO: IAM AVMO CPD webinar - hypoxia", ea=1, rp=1, notes="Reflected on it.", files=["Reflection - IAM AVMO CPD webinar - hypoxia.pdf"]),
-            act("c4", f"{Y}-05-01", "AVMO: Import from an old diary", ea=1),
+            act("c4", f"{Y}-05-01", "AVMO: Import from ACASM diary", ea=1),
             act("p1", f"{Y}-09-13", "Professional Development Plan", rp=2, kind="PDP"),
             act("n1", f"{Y}-06-01", "Supervision of students or registrars", ea=2),
             act("n2", f"{Y}-07-01", "Planned MEC review of a made-up case", rp=1),
