@@ -12,8 +12,9 @@ import { DEFAULT_UA, SignInError, signIn, type Session } from "./racgp-auth";
 import { racgpClientId, forgetClientId } from "./racgp-client-id";
 import { signInUnlessPaused, pauseKey } from "./signin-pause";
 import { VERSION } from "./version";
-import { toolsFor, instructionsFor, friendlyError, type Ctx } from "./tools";
-import { getDownload, getUploadSlot, addUploadFile } from "./store";
+import { toolsFor, INSTRUCTIONS, friendlyError, type Ctx } from "./tools";
+import { getUploadSlot, addUploadFile } from "./store";
+import { fileRoute } from "./files";
 import { fillRoutes } from "./fill-page";
 import { LIMITS } from "./rules";
 import { MCP_PATH, toMcpPath } from "./bare-address";
@@ -81,7 +82,7 @@ const mcpHandler = {
             protocolVersion: msg.params?.protocolVersion ?? "2025-06-18",
             capabilities: { tools: { listChanged: false } },
             serverInfo: { name: "mycpd-helper", version: VERSION },
-            instructions: await instructionsFor(c),
+            instructions: INSTRUCTIONS,
           });
         case "ping": return ok({});
         case "tools/list": return ok({ tools: (await toolsFor(c)).map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, annotations })) });
@@ -162,15 +163,8 @@ const defaultHandler = {
       approved.headers.set("Location", redirectTo);
       return new Response(null, { status: 302, headers: approved.headers });
     }
-    const file = url.pathname.match(/^\/files\/([\w-]+)\/[^/]+$/);
-    if (file && request.method === "GET") {
-      const f = await getDownload(env.OAUTH_KV, file[1]);
-      if (!f) return page("<h1>Link expired</h1><p>This download link has expired. Ask Claude for a new one.</p>", 404);
-      return new Response(f.data, { headers: {
-        "Content-Type": f.type, "Cache-Control": "no-store",
-        "Content-Disposition": `attachment; filename="${f.name.replace(/[^\w .()-]/g, "_")}"`,
-      } });
-    }
+    const file = await fileRoute(request, env.OAUTH_KV, page);
+    if (file) return file;
     const fill = await fillRoutes(request, env.OAUTH_KV, page);
     if (fill) return fill;
     const up = url.pathname.match(/^\/upload\/([\w-]+)$/);

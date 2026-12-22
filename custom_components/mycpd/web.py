@@ -224,6 +224,8 @@ class FileView(HomeAssistantView):
         return web.FileResponse(d.path, headers={"Content-Type": mime, "Content-Disposition": f'attachment; filename="{_safe(d.name)}"',
                                                  "Cache-Control": "no-store"})
 
+    head = get  # same status and headers; aiohttp leaves the file out
+
 
 def _safe(name: str) -> str:
     return re.sub(r"[^\w .()-]", "_", name)

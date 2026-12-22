@@ -140,7 +140,7 @@
     {
      "activitykey": "vague",
      "date": "2026-04-30T14:00:00.000Z",
-     "title": "AVMO: Import from ACASM CPM",
+     "title": "AVMO: Import from ACASM diary",
      "hours": 1,
      "cpd_types": [
       {
@@ -359,7 +359,7 @@
      },
      {
       "date": "2026-05-01",
-      "title": "AVMO: Import from ACASM CPM",
+      "title": "AVMO: Import from ACASM diary",
       "key": "vague",
       "types": {
        "EA": 1
@@ -408,12 +408,12 @@
       "date": "2026-04-20",
       "title": "AVMO: Case discussion with a peer",
       "flag": "notes_may_be_cut",
-      "why": "The notes stop mid-word at exactly 200 characters, which looks like they were cut off when imported. myCPD allows 1000."
+      "why": "The notes stop abruptly at 200 characters, which looks like they were cut off when imported. myCPD allows 1000."
      },
      {
       "key": "vague",
       "date": "2026-05-01",
-      "title": "AVMO: Import from ACASM CPM",
+      "title": "AVMO: Import from ACASM diary",
       "flag": "vague_title",
       "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
      },
@@ -594,7 +594,7 @@
     {
      "activitykey": "vague",
      "date": "2026-04-30T14:00:00.000Z",
-     "title": "AVMO: Import from ACASM CPM",
+     "title": "AVMO: Import from ACASM diary",
      "hours": 1,
      "cpd_types": [
       {
@@ -807,7 +807,7 @@
      },
      {
       "date": "2026-05-01",
-      "title": "AVMO: Import from ACASM CPM",
+      "title": "AVMO: Import from ACASM diary",
       "key": "vague",
       "types": {
        "EA": 1
@@ -849,7 +849,7 @@
       "date": "2026-04-20",
       "title": "AVMO: Case discussion with a peer",
       "flag": "notes_may_be_cut",
-      "why": "The notes stop mid-word at exactly 200 characters, which looks like they were cut off when imported. myCPD allows 1000."
+      "why": "The notes stop abruptly at 200 characters, which looks like they were cut off when imported. myCPD allows 1000."
      },
      {
       "key": "short",
@@ -870,7 +870,7 @@
      {
       "key": "vague",
       "date": "2026-05-01",
-      "title": "AVMO: Import from ACASM CPM",
+      "title": "AVMO: Import from ACASM diary",
       "flag": "vague_title",
       "why": "The title isn't specific enough for an auditor (say what, who ran it and the topic)."
      }
@@ -903,6 +903,346 @@
       ]
      }
     ]
+   }
+  },
+  {
+   "name": "attachments that may be the reflection, and notes cut near a limit",
+   "tool": "iam_progress",
+   "args": {
+    "year": 2026
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "activities": [
+    {
+     "activitykey": "no_files",
+     "date": "2026-02-01T14:00:00.000Z",
+     "title": "AVMO: Hypoxia case discussion with a peer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "description": "Short note, no files",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "scans",
+     "date": "2026-02-02T14:00:00.000Z",
+     "title": "AVMO: Made-up aviation conference in Cairns",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "description": "Workbook attached.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "Certificate%20of%20attendance.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      },
+      {
+       "attachment_name": "SCAN_0001.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "confirmed",
+     "date": "2026-02-03T14:00:00.000Z",
+     "title": "AVMO: Made-up aviation workshop in Darwin",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "description": "Workbook attached.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "SCAN_0002.pdf",
+       "attachment_type": "x",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "provider",
+     "date": "2026-02-04T14:00:00.000Z",
+     "title": "Aviation medicine peer group with a provider",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "cut_201",
+     "date": "2026-02-05T14:00:00.000Z",
+     "title": "AVMO: Cabin pressure lecture and discussion",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "description": "Made-up lecture on cabin pressure with a group discussion of three invented cases, a visit to a pretend simulator and a quiz at the end. Reflected on how the group would manage each one and on follow u",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "ends_201",
+     "date": "2026-02-06T14:00:00.000Z",
+     "title": "AVMO: Cabin pressure lecture, second session",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "description": "Made-up lecture on cabin pressure with a group discussion of three invented cases, a visit to a pretend simulator and a quiz at the end. Reflected on how the group would manage each one and on follow .",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "short_note",
+     "date": "2026-02-07T14:00:00.000Z",
+     "title": "AVMO: Cabin pressure lecture, third session",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "description": "Lecture on cabin pressure and hypoxia",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "long_note",
+     "date": "2026-02-08T14:00:00.000Z",
+     "title": "AVMO: Cabin pressure lecture, fourth session",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "description": "Made-up lecture on cabin pressure with a group discussion of three invented cases, a visit to a pretend simulator and a quiz at the end. Reflected on how the group would manage each one and on follow up f or longer notes that",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "tags": [
+    "provider"
+   ],
+   "settings": {
+    "iam_flags_dismissed": {
+     "confirmed": [
+      "rp_no_reflection"
+     ]
+    }
+   },
+   "expect": {
+    "year": 2026,
+    "role": "AVMO",
+    "minimums": {
+     "total": 15,
+     "EA": 5,
+     "RP": 2,
+     "MO": 2,
+     "RP_MO": 7
+    },
+    "minimums_source": "default: IAM-2025-002-AG AVMO Continuing Professional Development Programme, AL2",
+    "standing": "advisory: IAM's AVMO programme sits under your RACGP CPD. It's an employer and credentialing expectation, not a registration requirement.",
+    "pdp_included": false,
+    "totals": {
+     "EA": 4,
+     "RP": 5,
+     "MO": 0,
+     "total": 9
+    },
+    "met": false,
+    "short_of": [
+     "total 9/15 h",
+     "EA 4/5 h",
+     "MO 0/2 h",
+     "RP + MO 5/7 h"
+    ],
+    "avmo_entries": [
+     {
+      "date": "2026-02-02",
+      "title": "AVMO: Hypoxia case discussion with a peer",
+      "key": "no_files",
+      "types": {
+       "RP": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-02-03",
+      "title": "AVMO: Made-up aviation conference in Cairns",
+      "key": "scans",
+      "types": {
+       "RP": 2
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-02-04",
+      "title": "AVMO: Made-up aviation workshop in Darwin",
+      "key": "confirmed",
+      "types": {
+       "RP": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-02-05",
+      "title": "Aviation medicine peer group with a provider",
+      "key": "provider",
+      "types": {
+       "RP": 1
+      },
+      "kind": "PROV_ACT",
+      "tagged_locally": true
+     },
+     {
+      "date": "2026-02-06",
+      "title": "AVMO: Cabin pressure lecture and discussion",
+      "key": "cut_201",
+      "types": {
+       "EA": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-02-07",
+      "title": "AVMO: Cabin pressure lecture, second session",
+      "key": "ends_201",
+      "types": {
+       "EA": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-02-08",
+      "title": "AVMO: Cabin pressure lecture, third session",
+      "key": "short_note",
+      "types": {
+       "EA": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     },
+     {
+      "date": "2026-02-09",
+      "title": "AVMO: Cabin pressure lecture, fourth session",
+      "key": "long_note",
+      "types": {
+       "EA": 1
+      },
+      "kind": "QUICK_LOG",
+      "tagged_locally": false
+     }
+    ],
+    "iam_flags": [
+     {
+      "key": "no_files",
+      "date": "2026-02-02",
+      "title": "AVMO: Hypoxia case discussion with a peer",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."
+     },
+     {
+      "key": "scans",
+      "date": "2026-02-03",
+      "title": "AVMO: Made-up aviation conference in Cairns",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed. Attachments present, reflection not confirmed: the helper goes by file names, and none of these says it is a reflection. Ask the user whether one is (then dismiss this flag); if not, IAM wants a written professional reflection as evidence."
+     },
+     {
+      "key": "provider",
+      "date": "2026-02-05",
+      "title": "Aviation medicine peer group with a provider",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed. This entry's attachments couldn't be checked, so a reflection is not confirmed. Ask the user what they have; IAM wants a written professional reflection as evidence."
+     },
+     {
+      "key": "cut_201",
+      "date": "2026-02-06",
+      "title": "AVMO: Cabin pressure lecture and discussion",
+      "flag": "notes_may_be_cut",
+      "why": "The notes stop abruptly at 201 characters, which looks like they were cut off when imported. myCPD allows 1000."
+     }
+    ],
+    "iam_flags_dismissed": [
+     {
+      "key": "confirmed",
+      "date": "2026-02-04",
+      "title": "AVMO: Made-up aviation workshop in Darwin",
+      "flag": "rp_no_reflection",
+      "why": "RP claimed. Attachments present, reflection not confirmed: the helper goes by file names, and none of these says it is a reflection. Ask the user whether one is (then dismiss this flag); if not, IAM wants a written professional reflection as evidence."
+     }
+    ],
+    "rp_entries_needing_reflection": [
+     {
+      "key": "no_files",
+      "title": "AVMO: Hypoxia case discussion with a peer",
+      "rp": 1
+     },
+     {
+      "key": "scans",
+      "title": "AVMO: Made-up aviation conference in Cairns",
+      "rp": 2,
+      "attachments": [
+       "Certificate of attendance.pdf",
+       "SCAN_0001.pdf"
+      ],
+      "why": "Attachments present, reflection not confirmed."
+     },
+     {
+      "key": "provider",
+      "title": "Aviation medicine peer group with a provider",
+      "rp": 1,
+      "attachments": [],
+      "why": "Attachments couldn't be checked, reflection not confirmed."
+     }
+    ],
+    "maybe_aviation_unprefixed": []
    }
   },
   {
@@ -994,14 +1334,18 @@
       "date": "2026-02-01",
       "title": "AVMO: Aircrew medical refresher course",
       "flag": "rp_no_reflection",
-      "why": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."
+      "why": "RP claimed. Attachments present, reflection not confirmed: the helper goes by file names, and none of these says it is a reflection. Ask the user whether one is (then dismiss this flag); if not, IAM wants a written professional reflection as evidence."
      }
     ],
     "rp_entries_needing_reflection": [
      {
       "key": "only",
       "title": "AVMO: Aircrew medical refresher course",
-      "rp": 1
+      "rp": 1,
+      "attachments": [
+       "certificate.pdf"
+      ],
+      "why": "Attachments present, reflection not confirmed."
      }
     ],
     "maybe_aviation_unprefixed": []
@@ -1124,14 +1468,18 @@
       "date": "2026-02-01",
       "title": "AVMO: Aircrew medical refresher course",
       "flag": "rp_no_reflection",
-      "why": "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."
+      "why": "RP claimed. Attachments present, reflection not confirmed: the helper goes by file names, and none of these says it is a reflection. Ask the user whether one is (then dismiss this flag); if not, IAM wants a written professional reflection as evidence."
      }
     ],
     "rp_entries_needing_reflection": [
      {
       "key": "only",
       "title": "AVMO: Aircrew medical refresher course",
-      "rp": 1
+      "rp": 1,
+      "attachments": [
+       "certificate.pdf"
+      ],
+      "why": "Attachments present, reflection not confirmed."
      }
     ],
     "maybe_aviation_unprefixed": []
@@ -1872,7 +2220,7 @@
    "today": "2026-12-22",
    "role": "AVMO",
    "args": {
-    "title": "AVMO: Import from ACASM CPM",
+    "title": "AVMO: Import from ACASM diary",
     "date": "2026-12-01",
     "ea_hours": 0,
     "rp_hours": 1,

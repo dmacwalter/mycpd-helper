@@ -54,7 +54,7 @@
   "services": {
     "get_rules": {
       "name": "Get rules",
-      "description": "The CPD rules and working method for this user. Read before drafting.",
+      "description": "The CPD rules for this user and how to work with them. Call once per chat, before any other mycpd action, and follow them.",
       "fields": {
         "config_entry_id": {
           "name": "Account",
@@ -594,7 +594,7 @@
     },
     "iam_progress": {
       "name": "IAM AVMO progress",
-      "description": "AVMO totals against IAM minimums, IAM flags and RP entries without a reflection. Aviation roles only.",
+      "description": "AVMO totals against IAM minimums, IAM flags and RP entries with no confirmed reflection. Aviation roles only.",
       "fields": {
         "year": {
           "name": "Year",

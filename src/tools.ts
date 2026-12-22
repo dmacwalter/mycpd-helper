@@ -21,6 +21,7 @@ import { BODIES, BODY_FIELDS, type Layer } from "./bodies";
 import { casaReport, margins, poolOf, requirementsFor, review, shortOf, sumHours } from "./avmo";
 import { LAYOUTS, blankFormLinks, layoutName, makeSet, setsFor, submitsToIam } from "./year-end";
 import { VERSION, UPSTREAM } from "./version";
+import { releaseCheck } from "./release";
 
 export interface Ctx {
   kv: KVNamespace;
@@ -90,7 +91,7 @@ export const TOOLS: Tool[] = [
   {
     name: "get_profile", description: "The user's role (MO, AVMO, SAVMO or RAVMO), ACAsM standing (none, registrar, associate or fellow) and which year-end sets they send.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
-    run: async (_a, c) => { const p = await getProfile(c.kv, c.memberId); return p ? { ...profileOut(p), year_end_sets: setsFor(p) } : { note: "No profile yet. Ask the setup question and call set_profile." }; },
+    run: async (_a, c) => { const p = await getProfile(c.kv, c.memberId); return p ? { ...profileOut(p), year_end_sets: setsFor(p) } : { note: SETUP }; },
   },
   {
     name: "set_profile",
@@ -110,7 +111,7 @@ export const TOOLS: Tool[] = [
       await setProfile(c.kv, c.memberId, p);
       const t = await liveRules(c.kv);
       const added = [...(isAviation(p) && !isAviation(cur) ? [t.avmo] : []), ...(inAcasm(p) && !inAcasm(cur) ? [t.acasm] : [])];
-      return { saved: profileOut(p), year_end_sets: setsFor(p), ...(cur ? (added.length ? { rules_added: added.join("\n\n") } : {}) : { rules: rulesFor(p, t) }), note: "Saved. Follow these rules from now on in this chat; no new chat is needed." };
+      return { saved: profileOut(p), year_end_sets: setsFor(p), ...(added.length ? { rules_added: added.join("\n\n") } : {}), note: "Saved. Follow the rules from get_rules, plus any added here, from now on in this chat; no new chat is needed." };
     },
   },
   {
@@ -146,9 +147,9 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "get_rules", description: "The CPD rules for this user. Only if they aren't already in your instructions (they normally are).",
+    name: "get_rules", description: "The CPD rules for this user and how to work with them. Call once per chat, before any other CPD tool, and follow them.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
-    run: async (_a, c) => { const t = await liveRules(c.kv); return { version: t.version, rules: rulesFor(await getProfile(c.kv, c.memberId), t) }; },
+    run: async (_a, c) => { const t = await liveRules(c.kv), p = await getProfile(c.kv, c.memberId); return { version: t.version, ...(p ? {} : { setup: SETUP }), rules: rulesFor(p, t) }; },
   },
   {
     name: "email_search_hints", description: "Where CPD turns up in email (senders, search terms) and what to skip. Call before searching the user's mail for unlogged CPD.",
@@ -163,21 +164,13 @@ export const TOOLS: Tool[] = [
     name: "version", description: "Helper version, latest release, update steps if one is waiting, and whether RACGP sign-in works.",
     inputSchema: obj({}), annotations: RO,
     run: async (_a, c) => {
-      let latest: string | null = null;
-      try {
-        const r = await fetch(`https://api.github.com/repos/${UPSTREAM}/releases/latest`, { headers: { "User-Agent": "mycpd-helper", Accept: "application/vnd.github+json" } });
-        if (r.ok) latest = String(((await r.json()) as any).tag_name ?? "").replace(/^v/, "") || null;
-      } catch { /* unknown */ }
-      const newer = !!latest && latest.split(".").map(Number).some((n, i, arr) => {
-        const mine = VERSION.split(".").map(Number);
-        return arr.slice(0, i).every((m, j) => m === mine[j]) && n > (mine[i] ?? 0);
-      });
+      const release = await releaseCheck();
       let sign_in = "works";
       try { await c.session(); } catch (e) { sign_in = (e as Error).message; }
       return {
-        version: VERSION, latest_release: latest ?? "unknown", update_waiting: newer, racgp_sign_in: sign_in, profile_set: !!(await getProfile(c.kv, c.memberId)),
+        version: VERSION, ...release, racgp_sign_in: sign_in, profile_set: !!(await getProfile(c.kv, c.memberId)),
         rules_version: (await liveRules(c.kv)).version,
-        ...(newer ? { how_to_update: "Updates install by themselves each morning (Mondays only for copies set up before 21 December 2026). To update now: on github.com open your copy of mycpd-helper, tap Actions, then Weekly update, then Run workflow and the green Run workflow button (on a phone, switch GitHub to desktop view first; if GitHub asks to enable workflows, enable them). Cloudflare redeploys in about 3 minutes; then ask again to check." } : {}),
+        ...(release.update_waiting ? { how_to_update: "Updates install by themselves each morning (Mondays only for copies set up before 21 December 2026). To update now: on github.com open your copy of mycpd-helper, tap Actions, then Weekly update, then Run workflow and the green Run workflow button (on a phone, switch GitHub to desktop view first; if GitHub asks to enable workflows, enable them). Cloudflare redeploys in about 3 minutes; then ask again to check." } : {}),
       };
     },
   },
@@ -465,7 +458,7 @@ export const TOOLS: Tool[] = [
   // ---------- AVMO add-on ----------
   {
     name: "iam_progress", avmo: true,
-    description: "IAM AVMO totals for a year against the role's minimums, IAM flags to go through with the user, RP entries still needing a written reflection, and unprefixed maybe-aviation entries.",
+    description: "IAM AVMO totals for a year against the role's minimums, IAM flags to go through with the user, RP entries with no confirmed written reflection, and unprefixed maybe-aviation entries.",
     inputSchema: obj({ year, include_pdp: { type: "boolean", description: "Count the PDP (IAM default: no)" } }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -768,12 +761,15 @@ export async function toolsFor(_c: Ctx) {
   } } : t));
 }
 
-export async function instructionsFor(c: Ctx) {
-  const p = await getProfile(c.kv, c.memberId);
-  const intro = "CPD helper: logs and manages the user's RACGP myCPD. Follow these rules.";
-  const setup = p ? "" : "\n\nNo profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile. Don't ask for their name or employer now.";
-  return `${intro}${setup}\n\n${rulesFor(p, await liveRules(c.kv))}`;
-}
+/** Sent when a chat connects. Apps cut long instructions off without saying so,
+ * so this stays short and the rules themselves come from get_rules. */
+export const INSTRUCTIONS = `CPD helper: logs and manages the user's RACGP myCPD.
+
+Before any CPD work in a chat, call get_rules once and follow what it returns. The RACGP rules, how to draft and log entries, and this user's aviation (AVMO), year-end and ACAsM rules are only there, not here.
+
+Always: show a draft and wait for a clear yes before saving, changing or deleting anything. Never inflate hours. If sign-in fails, say so and don't retry.`;
+
+const SETUP = "No profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile, which returns any rules to add. Don't ask for their name or employer now.";
 
 export function friendlyError(e: unknown): string {
   if (e instanceof SignInError) return `${e.message} If your RACGP password changed, tap Reconnect on this connector in Claude's settings.`;

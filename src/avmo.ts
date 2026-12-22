@@ -38,7 +38,14 @@ export function poolOf(acts: Activity[], tags: Set<string>, rules: any, includeP
 }
 
 const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
-const CUT_LENGTHS = [200, 250, 255, 256];
+/** Lengths other systems cut notes at. The cut can land a character or two either side. */
+const CUT_LENGTHS = [200, 250, 255];
+const looksCut = (notes: string) => /[\p{L}\p{N}]$/u.test(notes) && CUT_LENGTHS.some((n) => Math.abs([...notes].length - n) <= 2);
+const NO_REFLECTION = {
+  none: "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine).",
+  unconfirmed: "RP claimed. Attachments present, reflection not confirmed: the helper goes by file names, and none of these says it is a reflection. Ask the user whether one is (then dismiss this flag); if not, IAM wants a written professional reflection as evidence.",
+  unchecked: "RP claimed. This entry's attachments couldn't be checked, so a reflection is not confirmed. Ask the user what they have; IAM wants a written professional reflection as evidence.",
+};
 const BRIEF_WORDS = 100; // 250 is IAM's guide only; this just catches the few-word ones
 
 /** IAM checks per entry (for the user to confirm or dismiss), and RP entries still without a reflection. */
@@ -48,17 +55,19 @@ export async function review(m: MyCpd, picked: Activity[], s: Settings) {
   const flags: any[] = [], dismissed: any[] = [], need: any[] = [];
   for (const x of picked) {
     const notes: string = det[x.key]?.description ?? "", title = x.title ?? "", text = `${title} ${notes}`;
-    const reflections = (det[x.key]?.attachments ?? []).map((f: any) => decode(f.attachment_name ?? "")).filter((f: string) => P.reflection.test(f));
+    const files: string[] = (det[x.key]?.attachments ?? []).map((f: any) => decode(f.attachment_name ?? "")), reflections = files.filter((f) => P.reflection.test(f));
+    const missing = !det[x.key] ? "unchecked" : files.length ? "unconfirmed" : "none";
     const mo = x.types.MO ?? 0, rp = x.kind === "PDP" ? 0 : x.types.RP ?? 0;
     const found: [string, string][] = [];
     if (mo > 0 && !P.mo_words.test(text) && !P.structured_mo.test(text)) found.push(["mo_no_audit", `${mo} h MO, but the title and notes show no audit, QA or data element. For IAM a conference or case discussion is EA (plus RP with a reflection). Confirm the MO is backed by audit or data evidence, or move the hours.`]);
-    if (rp > 0 && !reflections.length) found.push(["rp_no_reflection", "RP claimed but no reflection is attached. IAM wants a written professional reflection as evidence (250 words is a guide; short and specific is fine)."]);
+    if (rp > 0 && !reflections.length) found.push(["rp_no_reflection", NO_REFLECTION[missing]]);
     if (isVagueTitle(title)) found.push(["vague_title", "The title isn't specific enough for an auditor (say what, who ran it and the topic)."]);
-    if (x.kind === "QUICK_LOG" && CUT_LENGTHS.includes(notes.length) && /[\p{L}\p{N}]$/u.test(notes)) found.push(["notes_may_be_cut", `The notes stop mid-word at exactly ${notes.length} characters, which looks like they were cut off when imported. myCPD allows 1000.`]);
+    if (x.kind === "QUICK_LOG" && looksCut(notes)) found.push(["notes_may_be_cut", `The notes stop abruptly at ${[...notes].length} characters, which looks like they were cut off when imported. myCPD allows 1000.`]);
     for (const [flag, why] of found) (s.iam_flags_dismissed?.[x.key]?.includes(flag) ? dismissed : flags).push({ key: x.key, date: x.date, title: x.title, flag, why });
     if (rp > 0) {
       const known = s.reflections?.[x.key];
-      if (!reflections.length) need.push({ key: x.key, title: x.title, rp });
+      const confirmed = missing !== "none" && s.iam_flags_dismissed?.[x.key]?.includes("rp_no_reflection"); // the user said one of the files is it
+      if (!reflections.length) { if (!confirmed) need.push({ key: x.key, title: x.title, rp, ...(missing === "none" ? {} : { attachments: files, why: missing === "unconfirmed" ? "Attachments present, reflection not confirmed." : "Attachments couldn't be checked, reflection not confirmed." }) }); }
       else if (known && known.words < BRIEF_WORDS) need.push({ key: x.key, title: x.title, rp, reflection: known.file, words: known.words, why: `The reflection attached is only ${known.words} words. Short is fine, but this may be too thin to show what was reflected on.` });
     }
   }

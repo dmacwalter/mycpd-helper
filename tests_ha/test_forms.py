@@ -36,13 +36,13 @@ class YearFake(FakeMyCpd):
         super().__init__(*a)
         self.acts = {x["key"]: x for x in [
             act("c1", f"{Y}-02-09", "AVMO: Aviation medicine conference", ea=12, mo=6, notes="Attended the conference and the pre-conference case activities."),
-            act("c2", f"{Y}-03-01", "AVMO: Case discussion / reflection - review of physical forces", rp=1.5, mo=0.5,
-                notes="Audit of my own aircrew cases. Reflections of ongoing management for specific case s"),
+            act("c2", f"{Y}-03-01", "AVMO: Case discussion on made-up hypoxia cases", rp=1.5, mo=0.5,
+                notes="Audit of my own aircrew cases. Talked through three invented cases"),
             act("c3", f"{Y}-04-01", "AVMO: IAM AVMO CPD webinar - hypoxia", ea=1, rp=1, notes="Reflected on it.", files=["Reflection - IAM AVMO CPD webinar - hypoxia.pdf"]),
-            act("c4", f"{Y}-05-01", "AVMO: Import from ACASM CPM", ea=1),
+            act("c4", f"{Y}-05-01", "AVMO: Import from ACASM diary", ea=1),
             act("p1", f"{Y}-09-13", "Professional Development Plan", rp=2, kind="PDP"),
             act("n1", f"{Y}-06-01", "Supervision of students or registrars", ea=2),
-            act("n2", f"{Y}-07-01", "Conducting a planned MEC review", rp=1),
+            act("n2", f"{Y}-07-01", "Planned MEC review of a made-up case", rp=1),
         ]}
         self.acts["c2"]["notes"] = self.acts["c2"]["notes"].ljust(200, "x")[:199] + "s"  # stops mid-word at exactly 200
 
@@ -66,7 +66,7 @@ async def call(hass, svc, **data):
 
 def test_aviation_words_are_whole_words():
     assert aviation_likelihood("Supervision of students or registrars")["level"] == "unlikely"
-    assert aviation_likelihood("Conducting a planned MEC review")["level"] == "unlikely"
+    assert aviation_likelihood("Planned MEC review of a made-up case")["level"] == "unlikely"
     assert aviation_likelihood("Match day sports medicine")["level"] == "unlikely"  # "atc" inside "match"
     assert aviation_likelihood("Hypoxia lecture")["matched"] == ["hypoxia"]
     assert aviation_likelihood("Vision standards")["level"] == "possible"
@@ -154,17 +154,22 @@ async def test_download_and_upload_links(hass, entry, hass_client_no_auth):
     assert f["download"].startswith("https://ha.example.com/api/mycpd/file/") and f["content_base64"]
     r = await client.get(f["download"].replace("https://ha.example.com", ""))
     assert r.status == 200 and (await r.read()).startswith(b"%PDF")
+    h = await client.head(f["download"].replace("https://ha.example.com", ""))  # same answer without the file, and the link still works
+    same = ("Content-Type", "Content-Length", "Content-Disposition", "Cache-Control")
+    assert h.status == 200 and await h.read() == b"" and [h.headers[k] for k in same] == [r.headers[k] for k in same]
+    assert (await client.get(f["download"].replace("https://ha.example.com", ""))).status == 200
+    assert (await client.head("/api/mycpd/file/expired/x.pdf")).status == 410
 
-    link = await call(hass, "evidence_upload_link", key="c2", filename="ASAM 2026 CPD hours email.pdf", size=125000)
+    link = await call(hass, "evidence_upload_link", key="c2", filename="Made-up CPD hours email.pdf", size=125000)
     path = link["sandbox"]["put_url"].replace("https://ha.example.com", "")
     page = await client.get(path)
-    assert page.status == 200 and "review of physical forces" in await page.text()
+    assert page.status == 200 and "made-up hypoxia cases" in await page.text()
     body = b"%PDF-1.7 " + b"x" * 124991
     r = await client.put(path, data=body)
     assert r.status == 200 and (await r.json())["sha256"] == hashlib.sha256(body).hexdigest()
     assert (await client.put(path, data=body)).status == 410  # one use
     a = await call(hass, "attach_uploads", key="c2", upload_id=link["upload_id"], sha256=hashlib.sha256(body).hexdigest())
-    assert a["attached"] and "ASAM 2026 CPD hours email.pdf" in a["attachments_now"]
+    assert a["attached"] and "Made-up CPD hours email.pdf" in a["attachments_now"]
     assert not list((Path(hass.config.path("mycpd", "uploads"))).glob("*"))  # nothing kept in Home Assistant
 
     link = await call(hass, "evidence_upload_link", key="c1", filename="photo.jpg")

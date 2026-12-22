@@ -245,3 +245,34 @@ async def test_acasm(hass, entry):
     assert '"Aerospace Medicine Course"' in csv_text and "Reviewed my cases with a peer." in csv_text
     a = await call(hass, "acasm_summary", layout="application", year=Y)
     assert [y["year"] for y in a["years"]] == [Y - 2, Y - 1, Y]
+
+
+async def test_failed_release_lookup_is_not_up_to_date(hass, entry, monkeypatch):
+    class GitHub:
+        def __init__(self, status, tag=None):
+            self.status, self.tag = status, tag
+
+        def get(self, url, headers):
+            assert url == "https://api.github.com/repos/dmacwalter/mycpd-helper/releases/latest"
+            return self
+
+        async def __aenter__(self):
+            if not self.status:
+                raise TimeoutError
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def json(self):
+            return {"tag_name": self.tag}
+
+    async def version(*a):
+        monkeypatch.setattr("custom_components.mycpd.services.async_get_clientsession", lambda hass: GitHub(*a))
+        return await call(hass, "version")
+    v = await version(403)
+    assert v["latest_release"] == "unknown" and v["update_waiting"] is None and "HTTP 403" in v["update_check"]
+    assert "couldn't be reached" in (await version(None))["update_check"]
+    for tag, waiting in (("v99.0.0", True), ("v0.0.1", False)):
+        v = await version(200, tag)
+        assert v["update_waiting"] is waiting and "update_check" not in v
