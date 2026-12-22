@@ -1,0 +1,29 @@
+{
+  "about": "Every known difference between the Cloudflare tools (src/tools.ts) and the Home Assistant actions (services.yaml). test/parity.test.ts fails on any difference that isn't listed here, and on any entry that no longer applies. kind: 'by design' stays; 'gap' should be closed and then removed.",
+  "renamed": { "set_profile": "set_role" },
+  "cloudflare_only": {
+    "get_profile": { "kind": "by design", "why": "Home Assistant's version action reports the role." },
+    "blank_forms": { "kind": "gap", "why": "Home Assistant has no action that hands over blank forms." }
+  },
+  "home_assistant_only": {
+    "attach_files": { "kind": "by design", "why": "Takes files from Home Assistant's own Media folder." },
+    "casa_progress": { "kind": "gap", "why": "CASA DAME renewal check. The README offers it to everyone." },
+    "iam_flag": { "kind": "gap", "why": "Dismiss or restore an IAM flag." },
+    "set_requirements": { "kind": "gap", "why": "The user's own minimums for a body and year." },
+    "year_end_forms": { "kind": "gap", "why": "Every official set the profile needs in one go." }
+  },
+  "options": {
+    "set_profile": { "kind": "gap", "home_assistant_only": ["employer_submission", "iam", "submission_email"], "why": "Cloudflare can't save which year-end sets the user needs." },
+    "attach_text_document": { "kind": "gap", "home_assistant_only": ["document_type"], "why": "Marks a document as a reflection." },
+    "attach_uploads": { "kind": "by design", "home_assistant_only": ["sha256"], "why": "Optional check for Home Assistant's one-use upload link." },
+    "evidence_upload_link": { "kind": "by design", "home_assistant_only": ["filename", "key", "size"], "why": "Home Assistant's link is made for one named file." },
+    "avmo_logbook": { "kind": "gap", "cloudflare_only": ["rank"], "home_assistant_only": ["employer", "pool", "return_content", "role", "templates", "title", "use_signature"], "why": "Same job, different option names (rank and title) and fewer choices on Cloudflare." },
+    "backup_all": { "kind": "by design", "home_assistant_only": ["return_content"], "why": "Cloudflare always gives a download link." },
+    "statement": { "kind": "by design", "home_assistant_only": ["return_content"], "why": "Cloudflare always gives a download link." },
+    "quick_log": { "kind": "by design", "cloudflare_only": ["upload_id"], "home_assistant_only": ["paths"], "why": "Evidence arrives differently." },
+    "update_activity": { "kind": "by design", "cloudflare_only": ["upload_id"], "home_assistant_only": ["paths"], "why": "Evidence arrives differently." }
+  },
+  "choices": {
+    "avmo_logbook.layout": { "kind": "gap", "cloudflare": ["ahs", "iam"], "home_assistant": ["generic", "iam", "serco_ahs"], "why": "The Serco set has two names, and Cloudflare has no generic layout." }
+  }
+}
