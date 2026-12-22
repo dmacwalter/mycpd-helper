@@ -772,7 +772,7 @@ Always: show a draft and wait for a clear yes before saving, changing or deletin
 const SETUP = "No profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile, which returns any rules to add. Don't ask for their name or employer now.";
 
 export function friendlyError(e: unknown): string {
-  if (e instanceof SignInError) return `${e.message} If your RACGP password changed, tap Reconnect on this connector in Claude's settings.`;
+  if (e instanceof SignInError) return e.rejected ? `${e.message} If your RACGP password changed, tap Reconnect on this connector in Claude's settings.` : e.message;
   if (e instanceof StoreError) return e.message;
   return (e as Error)?.message || String(e);
 }

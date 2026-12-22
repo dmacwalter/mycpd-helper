@@ -188,8 +188,10 @@ class MyCpd:
         try:
             a = (await self._gql("activityByKey", {"activitykey": k})).get("getMemberActivityByKey")
         except RuntimeError as e:
-            if is_provisional_key(k):  # myCPD says "Activity ... is not found"
+            if is_provisional_key(k):
                 raise RuntimeError(PROVISIONAL_KEY_ERROR) from e
+            if "is not found" in str(e):  # "Activity for (member number with key ...) is not found"
+                return None
             raise
         if not a and is_provisional_key(k):
             raise RuntimeError(PROVISIONAL_KEY_ERROR)

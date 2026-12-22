@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { getPack } from "../src/mycpd";
 import { isRacgpUrl, isExpectedQuery, packProblem } from "../src/pack";
 import { SignInError } from "../src/racgp-auth";
-import { signInUnlessPaused, pauseKey, forgetPausesInMemory } from "../src/signin-pause";
+import { signInUnlessPaused, pauseKey, forgetPausesInMemory, setSignInWaitMs } from "../src/signin-pause";
+import { friendlyError } from "../src/tools";
 import { PACK } from "./racgp-calls";
 
 function fakeKv(init: Record<string, string> = {}) {
@@ -72,6 +73,32 @@ test("other sign-in problems don't pause", async () => {
   const kv = fakeKv();
   await assert.rejects(signInUnlessPaused(kv, "k", async () => { throw new SignInError("RACGP is limiting sign-ins right now."); }), /limiting/);
   assert.equal(await signInUnlessPaused(kv, "k", async () => S), S);
+});
+
+test("tools called at the same time share one sign-in, right or wrong", async () => {
+  const kv = fakeKv();
+  let tries = 0;
+  const slow = <T>(end: () => T) => async () => { tries++; await new Promise((r) => setTimeout(r, 5)); return end(); };
+  const all = await Promise.all(Array.from({ length: 20 }, () => signInUnlessPaused(kv, "good", slow(() => S))));
+  assert.deepEqual([tries, new Set(all).size], [1, 1]);
+  tries = 0;
+  const bad = await Promise.allSettled(Array.from({ length: 20 }, () => signInUnlessPaused(kv, "bad", slow(() => { throw new SignInError("Not accepted.", true); }))));
+  assert.deepEqual([tries, bad.every((r) => r.status === "rejected" && /paused/.test(r.reason.message))], [1, true]);
+  assert.equal(await signInUnlessPaused(kv, "good", async () => ({ ...S, memberId: "M2" })).then((s) => s.memberId), "M2"); // finished ones aren't reused
+});
+
+test("a sign-in that never answers doesn't block the next one", async () => {
+  setSignInWaitMs(5);
+  try {
+    void signInUnlessPaused(fakeKv(), "stuck", () => new Promise(() => {}));
+    await assert.rejects(signInUnlessPaused(fakeKv(), "stuck", async () => S), /taking too long/);
+    assert.equal(await signInUnlessPaused(fakeKv(), "stuck", async () => S), S);
+  } finally { setSignInWaitMs(30_000); }
+});
+
+test("only a refused password suggests reconnecting", () => {
+  assert.doesNotMatch(friendlyError(new SignInError("RACGP is limiting sign-ins right now.")), /Reconnect|password/);
+  assert.match(friendlyError(new SignInError("Not accepted.", true)), /tap Reconnect/);
 });
 
 test("the store is sent nothing about the user", async () => {
