@@ -15,8 +15,8 @@ from custom_components.mycpd.rules import ai_tells, check_draft, plr_mentioned
 DOMAIN = "mycpd"
 D = today()
 RAW = to_mycpd(D)
-TEMP = "23-50#completed#981862d4-2fa1-49d3-b7d6-b309c88912bb#self_recorded"
-REAL = "23-50#completed#28375766"
+TEMP = "23-50#completed#00000000-0000-4000-8000-000000000001#self_recorded"
+REAL = "23-50#completed#10000001"
 
 
 class Server:

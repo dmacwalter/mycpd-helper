@@ -1,6 +1,6 @@
 // Activity keys. saveQuickLogActivity answers with a temporary key
 // ("23-50#completed#<uuid>#self_recorded") that myCPD can't open; the real key
-// ("23-50#completed#28375766") shows in the activity list a few seconds later.
+// ("23-50#completed#10000001") shows in the activity list a few seconds later.
 // For a moment the list can also show the temporary key itself, so it never
 // counts as the real one.
 
