@@ -99,7 +99,8 @@ export class MyCpd {
     try {
       a = (await this.gql("activityByKey", { activitykey: k })).getMemberActivityByKey;
     } catch (e) {
-      if (isProvisionalKey(k)) throw new Error(PROVISIONAL_KEY_ERROR); // myCPD says "Activity ... is not found"
+      if (isProvisionalKey(k)) throw new Error(PROVISIONAL_KEY_ERROR);
+      if (/is not found/.test((e as Error).message)) return null; // "Activity for (member number with key ...) is not found"
       throw e;
     }
     if (!a && isProvisionalKey(k)) throw new Error(PROVISIONAL_KEY_ERROR);

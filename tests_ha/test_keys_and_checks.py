@@ -169,3 +169,13 @@ def test_ai_tells():
     assert ai_tells("Webinar on prescribing governance. Checked my scope with the practice manager after.") == []
     d = {"title": "X", "date": D, "ea_hours": 1, "notes": "Furthermore, a crucial update."}
     assert any("AI-written" in w for w in check_draft(d, "MO", [])["warnings"])
+
+
+async def test_a_wrong_key_gets_a_plain_answer_without_the_member_number(hass, entry):
+    def missing(name, v):
+        raise RuntimeError(f"myCPD said: Activity for  (12345 with key {v['activitykey']}) is not found")
+    SERVER.answer = missing
+    for svc, extra in (("get_activity", {}), ("update_activity", {"notes": "x"}), ("delete_activity", {"title": "x"})):
+        with pytest.raises(HomeAssistantError, match="^No Quick Log entry with that key") as e:
+            await call(hass, svc, key="wrong", **extra)
+        assert "12345" not in str(e.value)
