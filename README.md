@@ -229,8 +229,8 @@ Two things leave that path:
 - Once a week your helper fetches the myCPD request formats from the
   maintainer's store. To confirm you've logged in to RACGP successfully, and so
   are a genuine user, it shows the store the pass RACGP gave it at sign-in.
-  Your name, email and member number aren't sent. The pass does carry your
-  RACGP username. Until it expires, about an hour after sign-in, a pass like this could
+  RACGP puts your name, member number and username in that pass; your email
+  isn't in it unless it's your username. Until it expires, about an hour after sign-in, a pass like this could
   also open your myCPD, so the store only checks that it's genuine and never
   saves or logs it. The store never sees your password or your CPD.
 
