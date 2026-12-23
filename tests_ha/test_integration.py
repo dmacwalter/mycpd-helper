@@ -234,7 +234,8 @@ async def test_acasm(hass, entry):
     assert entry.options == {**entry.options, "role": "AVMO", "acasm": "associate"}
     assert "ACAsM add-on" in (await call(hass, "get_rules"))["rules"]
     assert "Journal Club" in (await call(hass, "acasm_reference", section="codes"))["text"]
-    assert "RAVMO" in (await call(hass, "acasm_reference", section="training"))["text"]
+    training = (await call(hass, "acasm_reference", section="training"))["text"]
+    assert "RAVMO" in training and "Eight domains" in training and "advanced standing" in training
     p = await call(hass, "acasm_progress")
     assert p["minimums"]["total"] == 25 and p["totals"]["total"] == 4 and p["aerospace_specific"]["total"] == 3
     assert p["aerospace_specific"]["share"] == 0.75 and "31 March" in p["lodge"]
