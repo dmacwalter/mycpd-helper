@@ -79,7 +79,10 @@ export async function getFillPage(kv: KVNamespace, id: string): Promise<FillPage
 
 // ---------- evidence uploads ----------
 
-export interface UploadSlot { member: string; created: number; files: { name: string; type: string; size: number }[] }
+export interface UploadSlot { member: string; created: number; files: UploadedFile[] }
+/** key: where the file is kept. Links made before 0.7.4 have none and used the file's position. */
+export interface UploadedFile { name: string; type: string; size: number; key?: string }
+const uploadKey = (id: string, f: UploadedFile, i: number) => f.key ?? `upload:${id}:${i}`;
 
 export async function newUploadSlot(kv: KVNamespace, member: string): Promise<string> {
   const id = rand();
@@ -91,21 +94,38 @@ export async function getUploadSlot(kv: KVNamespace, id: string): Promise<Upload
   if (!/^[\w-]{20,40}$/.test(id)) return null;
   return (await kv.get(`upload:${id}`, "json")) as UploadSlot | null;
 }
-export async function addUploadFile(kv: KVNamespace, id: string, slot: UploadSlot, f: { name: string; type: string; data: ArrayBuffer }) {
-  const n = slot.files.length;
+/** Adds files and returns the link's new state. Each file has a key of its own, so
+ * two uploads at once can't replace each other's files. The list is written once
+ * for all of them (KV takes one write a second per key), after reading it again
+ * for files another upload added meanwhile. KV has no locking, so two uploads
+ * finishing at the very same moment could still leave one off the list. */
+export async function addUploadFiles(kv: KVNamespace, id: string, slot: UploadSlot, files: { name: string; type: string; data: ArrayBuffer }[]): Promise<UploadSlot> {
   const ttl = Math.max(60, Math.round((slot.created + 3600_000 - Date.now()) / 1000));
-  await kv.put(`upload:${id}:${n}`, f.data, { expirationTtl: ttl });
-  slot.files.push({ name: f.name, type: f.type, size: f.data.byteLength });
-  await kv.put(`upload:${id}`, JSON.stringify(slot), { expirationTtl: ttl });
+  const added: UploadedFile[] = [];
+  for (const f of files) {
+    const key = `upload:${id}:${rand(9)}`;
+    await kv.put(key, f.data, { expirationTtl: ttl });
+    added.push({ name: f.name, type: f.type, size: f.data.byteLength, key });
+  }
+  const write = async () => {
+    const now = (await getUploadSlot(kv, id)) ?? { ...slot, files: [] }; // none: used up meanwhile
+    const next = { ...now, files: [...now.files, ...added] };
+    await kv.put(`upload:${id}`, JSON.stringify(next), { expirationTtl: ttl });
+    return next;
+  };
+  try { return await write(); } catch { // another upload wrote the list within the last second
+    await new Promise((r) => setTimeout(r, 1100));
+    return write();
+  }
 }
 export async function takeUploadFiles(kv: KVNamespace, id: string, slot: UploadSlot) {
   const out = [];
   for (let i = 0; i < slot.files.length; i++) {
-    const data = await kv.get(`upload:${id}:${i}`, "arrayBuffer");
+    const data = await kv.get(uploadKey(id, slot.files[i], i), "arrayBuffer");
     if (data) out.push({ name: slot.files[i].name, type: slot.files[i].type, data });
   }
   return out;
 }
 export async function clearUploadSlot(kv: KVNamespace, id: string, slot: UploadSlot) {
-  await Promise.all([kv.delete(`upload:${id}`), ...slot.files.map((_, i) => kv.delete(`upload:${id}:${i}`))]);
+  await Promise.all([kv.delete(`upload:${id}`), ...slot.files.map((f, i) => kv.delete(uploadKey(id, f, i)))]);
 }

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import re
 from pathlib import Path
 from urllib.parse import quote
@@ -172,7 +173,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
             errors.append(f"{y} is closed for logging (the previous year can be logged until 28 February).")
     hrs = {"EA": d.get("ea_hours") or 0, "RP": d.get("rp_hours") or 0, "MO": d.get("mo_hours") or 0}
     for k, v in hrs.items():
-        if not isinstance(v, (int, float)) or v < 0 or round(v * 2) != v * 2:
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 or round(v * 2) != v * 2:
             errors.append(f"{k} hours must be in 0.5 h steps.")
     total = sum(v for v in hrs.values() if isinstance(v, (int, float)))
     if total <= 0:

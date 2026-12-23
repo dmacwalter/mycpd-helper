@@ -45,6 +45,7 @@ class Upload:
     expires: float
     path: Path
     chunks: dict[int, bytes] = field(default_factory=dict)
+    storing: bool = False  # one upload at a time, so a second can't replace the first
     received: bool = False
     sha256: str | None = None
 
@@ -109,13 +110,24 @@ class Links:
         if u:
             self._rm(u.path)
 
-    async def store(self, u: Upload, data: bytes) -> None:
+    async def store(self, u: Upload, data: bytes, filename: str) -> bool:
+        """Keep a checked file. False if another upload to this link got there first."""
+        if u.received or u.storing:
+            return False
+        u.storing = True
+        path = self.folder / f"{u.token}.{filename.rsplit('.', 1)[-1].lower()}"
+
         def write() -> None:
             self.folder.mkdir(parents=True, exist_ok=True)
-            u.path.write_bytes(data)
-        await self.hass.async_add_executor_job(write)
+            path.write_bytes(data)
+        try:
+            await self.hass.async_add_executor_job(write)
+        finally:
+            u.storing = False
+        u.filename, u.path = filename, path
         u.received, u.sha256 = True, hashlib.sha256(data).hexdigest()
         _LOG.info("Upload received for %s (%s, %d bytes)", u.key, u.filename, len(data))
+        return True
 
 
 def check_file(filename: str, data: bytes) -> str | None:
@@ -166,14 +178,16 @@ class UploadView(HomeAssistantView):
                 '<p><button type="submit">Upload</button></p></form><p>The file goes to your Home Assistant, then to myCPD once Claude attaches it. It is deleted from Home Assistant after that.</p>')
         return web.Response(text=PAGE.format(body=body), content_type="text/html")
 
-    async def _done(self, request: web.Request, u: Upload, data: bytes, page: bool) -> web.Response:
-        problem = check_file(u.filename, data)
+    async def _done(self, request: web.Request, u: Upload, data: bytes, page: bool, filename: str) -> web.Response:
+        problem = check_file(filename, data)
         if u.expected_size and len(data) != u.expected_size and not page:
             problem = problem or f"Got {len(data)} bytes but {u.expected_size} were expected."
         if problem:
             return (web.Response(text=PAGE.format(body=f"<p>{html.escape(problem)}</p>"), content_type="text/html", status=400) if page
                     else web.json_response({"ok": False, "error": problem}, status=400))
-        await links(request.app["hass"]).store(u, data)
+        if not await links(request.app["hass"]).store(u, data, filename):
+            return (web.Response(text=PAGE.format(body="<p>A file has already been uploaded to this link.</p>"), content_type="text/html", status=410) if page
+                    else web.json_response({"ok": False, "error": "expired or already used"}, status=410))
         if page:
             return web.Response(text=PAGE.format(body="<p>Uploaded. Go back to Claude and say it's done.</p>"), content_type="text/html")
         return web.json_response({"ok": True, "bytes": len(data), "sha256": u.sha256})
@@ -187,7 +201,7 @@ class UploadView(HomeAssistantView):
             buf += chunk
             if len(buf) > MAX_BYTES:
                 return web.json_response({"ok": False, "error": "Over 15 MB; myCPD takes at most 15 MB per file."}, status=413)
-        return await self._done(request, u, bytes(buf), False)
+        return await self._done(request, u, bytes(buf), False, u.filename)
 
     async def post(self, request: web.Request, token: str) -> web.Response:
         u = self._get(request, token)
@@ -199,13 +213,16 @@ class UploadView(HomeAssistantView):
             part = await reader.next()
         if part is None:
             return web.Response(text=PAGE.format(body="<p>No file was chosen.</p>"), content_type="text/html", status=400)
-        picked = part.filename or u.filename
-        data = await part.read(decode=False)
+        picked, name = part.filename or u.filename, u.filename
+        data = bytearray()
+        while chunk := await part.read_chunk(65536):
+            data += chunk
+            if len(data) > MAX_BYTES:
+                return web.Response(text=PAGE.format(body="<p>That file is over 15 MB; myCPD takes at most 15 MB per file.</p>"), content_type="text/html", status=413)
         ext = picked.rsplit(".", 1)[-1].lower() if "." in picked else ""
         if ext and ext != u.filename.rsplit(".", 1)[-1].lower():  # they picked a different kind of file: keep its real type
-            u.filename = f"{u.filename.rsplit('.', 1)[0]}.{ext}"
-            u.path = u.path.with_suffix(f".{ext}")
-        return await self._done(request, u, bytes(data), True)
+            name = f"{u.filename.rsplit('.', 1)[0]}.{ext}"  # the link itself only changes once the file is accepted
+        return await self._done(request, u, bytes(data), True, name)
 
 
 class FileView(HomeAssistantView):
@@ -220,7 +237,7 @@ class FileView(HomeAssistantView):
         if not d or not d.path.is_file():
             return web.Response(text="This link has expired. Ask Claude for a new one.", status=410)
         ext = d.name.rsplit(".", 1)[-1].lower()
-        mime = {"zip": "application/zip", **TYPES}.get(ext, "application/octet-stream")
+        mime = {"zip": "application/zip", "csv": "text/csv", **TYPES}.get(ext, "application/octet-stream")
         return web.FileResponse(d.path, headers={"Content-Type": mime, "Content-Disposition": f'attachment; filename="{_safe(d.name)}"',
                                                  "Cache-Control": "no-store"})
 

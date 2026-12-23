@@ -133,7 +133,10 @@ export class MyCpd {
         return out;
       } catch { /* fall back below */ }
     }
-    for (const k of keys.slice(0, max)) out[k] = (await this.gql("activityByKey", { activitykey: k })).getMemberActivityByKey ?? null;
+    // One entry that can't be read is left out of the answer; the others still count.
+    for (const k of keys.filter((x) => !(x in out)).slice(0, max)) {
+      try { out[k] = (await this.gql("activityByKey", { activitykey: k })).getMemberActivityByKey ?? null; } catch { /* left out */ }
+    }
     return out;
   }
 

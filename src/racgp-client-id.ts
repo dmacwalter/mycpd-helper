@@ -28,13 +28,15 @@ export function pickClientId(js: string): string | null {
 }
 
 export async function readFromWebApp(ua: string): Promise<{ id: string; script: string }> {
-  const html = await (await fetch(APP + "/", { headers: { "User-Agent": ua } })).text();
+  const site = await fetch(APP + "/", { headers: { "User-Agent": ua } });
+  if (!site.ok) throw new ClientIdError(`RACGP's myCPD website isn't answering properly (HTTP ${site.status}). Try again later.`);
+  const html = await site.text();
   const scripts = [...html.matchAll(/<script[^>]+src="([^"]+\.js)"/g)].map((m) => new URL(m[1], APP).href);
   // The main bundle is usually /assets/index-*.js; try it first.
   scripts.sort((a, b) => Number(/\/assets\/index-/.test(b)) - Number(/\/assets\/index-/.test(a)));
   for (const src of scripts.slice(0, 6)) {
-    const js = await (await fetch(src, { headers: { "User-Agent": ua } })).text();
-    const id = pickClientId(js);
+    const r = await fetch(src, { headers: { "User-Agent": ua } });
+    const id = r.ok ? pickClientId(await r.text()) : null;
     if (id) return { id, script: new URL(src).pathname };
   }
   throw new ClientIdError("Couldn't find RACGP's sign-in settings on the myCPD website. RACGP may have changed it; tell Duncan.");

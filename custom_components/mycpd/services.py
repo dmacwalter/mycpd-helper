@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import calendar
 import csv
 import io
 import json
@@ -155,6 +156,9 @@ class Ctx:
         return roots
 
 
+PAUSED = " Sign-in is paused so the account isn't locked: fix the password under Settings, Devices & services, myCPD helper."
+
+
 def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | str = False):
     async def handler(call: ServiceCall) -> ServiceResponse:
         c = Ctx(call.hass, call)
@@ -163,9 +167,9 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | s
         elif aviation is True and not is_aviation(c.role):
             res = {"note": "This is for aviation medical officers. The role is MO; if they hold an aviation credential, call mycpd.set_role first."}
         else:
-            if c.data.cache.get(BLOCKED):
+            if c.data.cache.get(BLOCKED) and fn is not version:  # version reports it instead
                 c.entry.async_start_reauth(call.hass)  # does nothing if already asked
-                raise HomeAssistantError(c.data.cache[BLOCKED] + " Sign-in is paused so the account isn't locked: fix the password under Settings, Devices & services, myCPD helper.")
+                raise HomeAssistantError(c.data.cache[BLOCKED] + PAUSED)
             try:
                 res = await fn(c, call)
             except SignInError as e:
@@ -266,6 +270,7 @@ async def version(c: Ctx, call: ServiceCall) -> dict:
     except SignInError as e:
         sign = str(e)
         if e.rejected:
+            sign += PAUSED
             c.entry.async_start_reauth(c.hass)
     return {"version": VERSION, **release, "racgp_sign_in": sign, "role": c.role, "acasm": c.acasm,
             "where": "Home Assistant integration (updates through HACS)"}
@@ -425,6 +430,17 @@ async def _remove_used(c: Ctx) -> list[str]:
     return await c.hass.async_add_executor_job(rm)
 
 
+NOT_READ_BACK = "Saved, but myCPD couldn't be read again to confirm it. Don't save it again; check with mycpd.get_activity."
+
+
+async def _read_back(c: Ctx, key: str) -> dict | None:
+    """The entry after a save, or None. The save has already worked, so a failed read must not look like a failed save."""
+    try:
+        return await c.m.get(key)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 async def _attach(c: Ctx, key: str, files: list[tuple[str, str, bytes]]) -> dict:
     cur = await c.m.get(key)
     if not cur:
@@ -433,8 +449,9 @@ async def _attach(c: Ctx, key: str, files: list[tuple[str, str, bytes]]) -> dict
         return {"attached": False, "error": f"That would make {len(cur['attachments']) + len(files)} files; myCPD allows {MAX_ATTACHMENTS}."}
     added = await c.m.upload(files)
     await c.m.save(fields_of(cur), cur["key"], cur["attachments"] + added, cur["raw_date"])
-    after = await c.m.get(cur["key"])
-    return {"attached": True, "title": cur["title"], "files": [f[0] for f in files], "attachments_now": attachment_names(after) if after else None}
+    after = await _read_back(c, cur["key"])
+    return {"attached": True, "title": cur["title"], "files": [f[0] for f in files], "attachments_now": attachment_names(after) if after else None,
+            **({} if after else {"read_back": NOT_READ_BACK})}
 
 
 async def attach_files(c: Ctx, call: ServiceCall) -> dict:
@@ -482,10 +499,11 @@ async def attach_text_document(c: Ctx, call: ServiceCall) -> dict:
 async def quick_log(c: Ctx, call: ServiceCall) -> dict:
     d = _draft(call.data)
     d["title"] = normalise_title(d["title"])
+    first = check_draft(d, c.role)
+    if not first["ok"]:  # before asking myCPD for a year that may not exist
+        return {"saved": False, "errors": first["errors"]}
     existing = await c.m.list(int(d["date"][:4]))
     check = check_draft(d, c.role, existing)
-    if not check["ok"]:
-        return {"saved": False, "errors": check["errors"]}
     files = await _read_evidence(c, call.data.get("paths") or [])
     if len(files) > MAX_ATTACHMENTS:
         return {"saved": False, "errors": [f"At most {MAX_ATTACHMENTS} files per entry."]}
@@ -493,7 +511,10 @@ async def quick_log(c: Ctx, call: ServiceCall) -> dict:
     res = await c.m.save(d, None, attachments)
     removed = await _remove_used(c)
     title, before = res["title"] or d["title"], {x["key"] for x in existing}
-    real = await c.m.real_key(d["date"], title, before)
+    try:  # saved by now: an error here would look like "not saved" and invite a second copy
+        real = await c.m.real_key(d["date"], title, before)
+    except Exception:  # noqa: BLE001
+        real = None
     temporary = not real and is_provisional_key(res.get("key"))
     if temporary:
         c.m.remember_pending(res["key"], d["date"], title, before)
@@ -535,10 +556,11 @@ async def update_activity(c: Ctx, call: ServiceCall) -> dict:
     attachments = cur["attachments"] + await c.m.upload(files)
     await c.m.save(after, cur["key"], attachments, cur["raw_date"] if same_date else None)
     removed = await _remove_used(c)
-    back = await c.m.get(cur["key"])
+    back = await _read_back(c, cur["key"])
     return {"saved": True, "key": cur["key"], "before": before,
             "after": {"title": back["title"], "date": back["date"], "types": back["types"], "program_levels": back["program_levels"],
                       "notes": back["notes"], "attachments": attachment_names(back)} if back else after,
+            **({} if back else {"read_back": NOT_READ_BACK}),
             "removed_from_home_assistant": removed, "warnings": check["warnings"]}
 
 
@@ -638,7 +660,7 @@ async def backup_all(c: Ctx, call: ServiceCall) -> dict:
     files.insert(0, ("README.txt", f"myCPD backup made {today()} by the CPD helper.\r\nOne folder per year: activities.csv (opens in Excel), "
                      "activities.json, pdp.json and the CPD statement PDF.\r\nAttachments themselves are not included; their names are listed. "
                      "Keep CPD records for at least 3 years.\r\n"))
-    files.append(("helper-settings.json", json.dumps({"profile": {"role": c.role, "acasm": c.acasm}, "avmo_tags": sorted(await c.tags())}, indent=2)))
+    files.append(("helper-settings.json", json.dumps({"profile": c.profile(), "avmo_tags": sorted(await c.tags()), **(await c.settings())}, indent=2)))
 
     def build() -> bytes:
         out = io.BytesIO()
@@ -1072,6 +1094,12 @@ def _casa_kind(title: str) -> str | None:
     return None
 
 
+def _add_years(day: str, n: int) -> str:
+    """The same day n years on; 29 February becomes 28 February where that year has none."""
+    y = int(day[:4]) + n
+    return f"{y}-02-28" if day[4:] == "-02-29" and not calendar.isleap(y) else f"{y}{day[4:]}"
+
+
 async def casa_progress(c: Ctx, call: ServiceCall) -> dict:
     """CASA DAME designation CPD: what in myCPD would count at the next re-appointment, and the period it would likely give."""
     d = call.data
@@ -1088,8 +1116,8 @@ async def casa_progress(c: Ctx, call: ServiceCall) -> dict:
         return {"standing": r.get("standing"), "made": False, "ask": "When was the designation last renewed (YYYY-MM-DD), and for how many years? Pass renewed and period_years; they are saved."}
     ren = casa["renewed"]
     period = casa.get("period_years") or 3
-    due = f"{int(ren[:4]) + period}{ren[4:]}"
-    start = f"{int(due[:4]) - 3}{due[4:]}"
+    due = _add_years(ren, period)
+    start = _add_years(due, -3)
     since = max(start, ren)
     found = []
     for y in range(int(since[:4]), int(today()[:4]) + 1):
@@ -1125,7 +1153,7 @@ async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
     years = [last - 2, last - 1, last] if d["layout"] == "application" else [last]
     tags = await c.tags()
     codes, notes_by, desc = d.get("codes") or {}, d.get("notes") or {}, d.get("descriptions") or {}
-    rows, pdp = [], {}
+    picked, pdp = [], {}
     for y in years:
         acts = await c.m.list(y)
         try:
@@ -1134,17 +1162,15 @@ async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
             pdp[y] = None
         for x in sorted(acts, key=lambda a: a["date"]):
             aerospace = has_avmo(x["title"] or "") or x["key"] in tags
-            if d.get("aerospace_only") and not aerospace:
-                continue
-            note = notes_by.get(x["key"])
-            if note is None and x["kind"] == "QUICK_LOG":
-                try:
-                    note = ((await c.m.get(x["key"])) or {}).get("notes") or None
-                except Exception:  # noqa: BLE001
-                    note = None
-            rows.append({"year": y, "date": x["date"], "title": without_avmo(x["title"] or ""), "description": desc.get(x["key"]),
-                         "code": codes.get(x["key"]) or ("CPD Plan" if x["kind"] == "PDP" else None), "notes": note, "aerospace": aerospace,
-                         "EA": x["types"].get("EA", 0), "RP": x["types"].get("RP", 0), "MO": x["types"].get("MO", 0)})
+            if aerospace or not d.get("aerospace_only"):
+                picked.append((y, x, aerospace))
+    ask = [x["key"] for _, x, _ in picked if x["key"] not in notes_by and x["kind"] == "QUICK_LOG"]
+    det = await c.m.details(ask)  # 20 entries to a request
+    unread = sum(1 for k in ask if k not in det)
+    rows = [{"year": y, "date": x["date"], "title": without_avmo(x["title"] or ""), "description": desc.get(x["key"]),
+             "code": codes.get(x["key"]) or ("CPD Plan" if x["kind"] == "PDP" else None),
+             "notes": notes_by.get(x["key"]) or (det.get(x["key"]) or {}).get("description") or None, "aerospace": aerospace,
+             "EA": x["types"].get("EA", 0), "RP": x["types"].get("RP", 0), "MO": x["types"].get("MO", 0)} for y, x, aerospace in picked]
     if not rows:
         return {"made": False, "note": f"No entries in {', '.join(map(str, years))}."}
     mn = acasm_minimums(c.acasm)
@@ -1160,6 +1186,7 @@ async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
     csv_ = await c.write_out(f"ACAsM CPD summary {span}.csv", acasm_csv(rows).encode())
     missing = sum(1 for r in rows if not r["code"])
     return {"made": True, "layout": d["layout"], "years": by_year, "minimums": mn, **({"assumption": ACASM_REGISTRAR_NOTE} if c.acasm == "registrar" else {}), "entries": len(rows), **({"without_code": missing} if missing else {}),
+            **({"notes_missing": unread} if unread else {}),
             "pdf": pdf, "csv": csv_,
             "note": ("ACAsM's application asks for its own CPD template (a points-based spreadsheet). This summary gives the same activities in hours; ask the secretariat whether it can be attached as is. Each upload must be under 500 KB."
                      if d["layout"] == "application" else "Key these into the ACAsM member portal (CPD, Log your CPD) by 31 March. The name was used for this document only and isn't saved.")}
@@ -1214,11 +1241,11 @@ async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
             f = fields_of(cur)
             f["title"] = with_avmo(cur["title"]) if adding else without_avmo(cur["title"])
             await c.m.save(f, key, cur["attachments"], cur["raw_date"])
-            back = await c.m.get(key)
+            back = await _read_back(c, key)
             intact = bool(back) and back["title"] == f["title"] and back["notes"] == cur["notes"] and back["hours"] == cur["hours"] \
                 and len(back["attachments"]) == len(cur["attachments"]) and back["program_levels"] == cur["program_levels"]
             results.append({"key": key, "title_before": cur["title"], "title_after": back["title"] if back else None, "result": "done" if intact else "check",
-                            **({} if intact else {"reason": "read-back differs; check the entry"})})
+                            **({} if intact else {"reason": "read-back differs; check the entry" if back else NOT_READ_BACK})})
         except SignInError as e:
             results.append({"key": key, "result": "failed", "reason": str(e)})
             break
