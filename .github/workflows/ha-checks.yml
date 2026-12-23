@@ -17,7 +17,7 @@ jobs:
       - name: rules.json matches src/rules.ts
         run: |
           npx --yes tsx scripts/export-rules.mts
-          git diff --exit-code custom_components/mycpd/rules.json custom_components/mycpd/log_page.json || (echo "::error::Run 'npx tsx scripts/export-rules.mts' and commit what it writes" && exit 1)
+          git diff --exit-code custom_components/mycpd/rules.json custom_components/mycpd/fill_pages.json || (echo "::error::Run 'npx tsx scripts/export-rules.mts' and commit what it writes" && exit 1)
       - name: versions match
         run: |
           ts=$(grep -oP 'VERSION = "\K[^"]+' src/version.ts)

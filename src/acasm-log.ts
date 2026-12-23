@@ -32,7 +32,14 @@ export const ACASM_LOG = {
   identifier: "\\b(ARN|aviation reference (number|no\\.?))\\W{0,3}\\d{4,}",
   medicals: "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
   /** Shown on the fill page. */
-  own: "Choose the log book you keep on this device, blank or part filled. It's read here, pilot medicals and all, and isn't sent anywhere.",
+  page: {
+    what: "log book", accept: ".xlsx", fresh: "Start a new log book", choose: "Choose my log book",
+    hint: "Choose the log book you keep on this device, blank or part filled. It's read here, pilot medicals and all, and isn't sent anywhere.",
+    note: "Check every row before you use it. The filled log book and the one you choose",
+    start: "Already have a log book? Choose it below, and everything in it is kept. If not, start a new one.",
+    start_own: "Choose your log book below. Everything already in it is kept.",
+    done: "Done. Save the new copy, look through it, then keep it as your log book: type your pilot medicals into it, and choose it here next time.",
+  },
   how: "Give the user the page link. There they choose the log book they keep on their own device (or, the first time, start a new one from ACAsM's blank if it's offered) and save the updated copy. Everything already in it is kept, pilot medicals included, and none of it leaves their device. Never ask them to upload or paste a log book here. Rows already in the log aren't added twice.",
   no_blank: "No blank was available to offer: it needs a profile with ACAsM standing registrar, and the maintainer's store. Without it, a first-time user needs their own copy from ACAsM's member site.",
 };

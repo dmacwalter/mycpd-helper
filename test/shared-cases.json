@@ -4293,6 +4293,309 @@
     "made": false,
     "note": "Nothing is sorted yet, so there is nothing to add."
    }
+  },
+  {
+   "name": "a form's fields, with the entry it's about",
+   "tool": "acasm_form",
+   "args": {
+    "form": "mini_cex",
+    "key": "f1",
+    "assessor": "Dr Example"
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [],
+   "activities": [
+    {
+     "activitykey": "f1",
+     "date": "2026-08-10T02:00:00.000Z",
+     "title": "AVMO: Made-up mini-CEX",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "An invented return-to-flying review.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "my%20notes.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "form": "mini_cex",
+    "title": "Mini-CEX",
+    "entry": {
+     "key": "f1",
+     "date": "2026-08-10",
+     "title": "AVMO: Made-up mini-CEX",
+     "notes": "An invented return-to-flying review.",
+     "attachments": [
+      "my notes.pdf"
+     ]
+    },
+    "left_for_others": "the assessor's notes on skills, sciences, decisions and further learning, and signatures",
+    "log_line": "ACAsM log: mini-CEX; assessor: Dr Example",
+    "made": false,
+    "fields": {
+     "scenario": {
+      "about": "The clinical scenario in brief, de-identified",
+      "max": 400
+     }
+    },
+    "also": [
+     "registrar",
+     "supervisor",
+     "assessor",
+     "site",
+     "semester",
+     "year"
+    ],
+    "how": "Draft each field with the user from what they said and the entry; don't invent what happened, was learned or was discussed. No names, numbers or details that could identify a patient or applicant. Leave out what they don't know. Show the text and get a yes before make. Ask which semester: the College's dates decide it."
+   }
+  },
+  {
+   "name": "the supervisor's own report has nothing to draft",
+   "tool": "acasm_form",
+   "args": {
+    "form": "supervisor_report"
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [],
+   "activities": [
+    {
+     "activitykey": "f1",
+     "date": "2026-08-10T02:00:00.000Z",
+     "title": "AVMO: Made-up mini-CEX",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "An invented return-to-flying review.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "my%20notes.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "form": "supervisor_report",
+    "title": "Supervisor report",
+    "left_for_others": "the whole report, which is the supervisor's: only the names, site and term are filled",
+    "made": false,
+    "fields": {},
+    "also": [
+     "registrar",
+     "supervisor",
+     "assessor",
+     "site",
+     "semester",
+     "year"
+    ],
+    "how": "Draft each field with the user from what they said and the entry; don't invent what happened, was learned or was discussed. No names, numbers or details that could identify a patient or applicant. Leave out what they don't know. Show the text and get a yes before make. Ask which semester: the College's dates decide it."
+   }
+  },
+  {
+   "name": "everything wrong is said at once",
+   "tool": "acasm_form",
+   "args": {
+    "form": "case_discussion",
+    "mode": "make",
+    "site": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "fields": {
+     "nature": "pilot",
+     "case": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "overall_competence": "Good"
+    }
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [],
+   "activities": [
+    {
+     "activitykey": "f1",
+     "date": "2026-08-10T02:00:00.000Z",
+     "title": "AVMO: Made-up mini-CEX",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "An invented return-to-flying review.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "my%20notes.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "error": "site is 61 characters; the form holds 60. nature must be one of: aircrew, passenger, certification, retrieval, other. case is 651 characters; the form holds about 650. overall_competence isn't a field the registrar fills in on this form."
+   }
+  },
+  {
+   "name": "a reference number is turned away",
+   "tool": "acasm_form",
+   "args": {
+    "form": "reflection",
+    "mode": "make",
+    "fields": {
+     "event": "Saw a pilot, ARN: 123456"
+    }
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [],
+   "activities": [
+    {
+     "activitykey": "f1",
+     "date": "2026-08-10T02:00:00.000Z",
+     "title": "AVMO: Made-up mini-CEX",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "An invented return-to-flying review.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "my%20notes.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "error": "Something here looks like a person's reference number or date of birth. Take it out first."
+   }
+  },
+  {
+   "name": "make with nothing agreed yet",
+   "tool": "acasm_form",
+   "args": {
+    "form": "training_plan",
+    "mode": "make",
+    "fields": {
+     "content": "  "
+    }
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [],
+   "activities": [
+    {
+     "activitykey": "f1",
+     "date": "2026-08-10T02:00:00.000Z",
+     "title": "AVMO: Made-up mini-CEX",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "An invented return-to-flying review.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "my%20notes.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "form": "training_plan",
+    "title": "Proposed training plan",
+    "left_for_others": "endorsement and signatures",
+    "made": false,
+    "note": "Nothing was given to fill in."
+   }
+  },
+  {
+   "name": "no such entry",
+   "tool": "acasm_form",
+   "args": {
+    "form": "mini_cex",
+    "key": "nope"
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [],
+   "activities": [
+    {
+     "activitykey": "f1",
+     "date": "2026-08-10T02:00:00.000Z",
+     "title": "AVMO: Made-up mini-CEX",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "An invented return-to-flying review.",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "my%20notes.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "error": "No Quick Log entry with that key. Only Quick Log entries can be opened this way."
+   }
   }
  ]
 }

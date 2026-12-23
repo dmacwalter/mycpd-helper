@@ -6,6 +6,7 @@ T = {"text": {"text": None}, "period": {"number": {"min": 1, "max": 3, "mode": "
      "date": {"text": None}, "plr": {"select": {"options": ["CSP", "HI", "EP"], "multiple": True}},
      "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}}, "acasm": {"select": {"options": ["none", "registrar", "associate", "fellow"]}},
      "acasm_layout": {"select": {"options": ["annual", "application"]}}, "acasm_section": {"select": {"options": ["caps", "codes", "training"]}},
+     "acasm_form": {"select": {"options": ["training_plan", "learning_needs", "reflection", "mini_cex", "case_discussion", "critical_appraisal", "supervisor_report"]}}, "semester": {"number": {"min": 1, "max": 2, "mode": "box"}},
      "log_mode": {"select": {"options": ["preview", "make"]}}, "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "serco_ahs", "generic"]}}, "sets": {"select": {"options": ["iam", "serco_ahs", "generic"], "multiple": True}},
      "pool": {"select": {"options": ["iam", "serco_ahs"]}}, "body": {"select": {"options": ["iam", "serco_ahs", "racgp", "acasm"]}},
      "req_kind": {"select": {"options": ["uploaded", "override"]}}, "employer": {"select": {"options": ["none", "serco_ahs", "bupa", "defence"]}},
@@ -105,6 +106,11 @@ S = {
     "mode": x("Mode", "preview (default) makes nothing; make gives the page.", "log_mode"), "year": f("year"),
     "from": x("From", "YYYY-MM-DD, for a term instead of a year.", "date"), "to": x("To", "YYYY-MM-DD.", "date"),
     "lines": x("Lines", "Activity key to the line's text, once the user agrees.", "obj")}),
+ "acasm_form": ("ACAsM registrar form", "Lists what the registrar writes on a College form (preview), then gives a page that fills the PDF on the user's own device (make). Never ratings, assessors' comments or signatures.", {
+    "form": x("Form", "Which form.", "acasm_form", True), "mode": x("Mode", "preview (default) makes nothing; make gives the page.", "log_mode"),
+    "key": x("Activity key", "The myCPD entry it's about.", "text"), "fields": x("Fields", "Field to text, as preview lists them, once the user agrees.", "obj"),
+    "registrar": x("Registrar", "Name; on this form only, not saved.", "text"), "supervisor": x("Supervisor", "Name.", "text"), "assessor": x("Assessor", "Name.", "text"), "site": x("Training site", "Where.", "text"),
+    "semester": x("Semester", "1 or 2.", "semester"), "year": f("year")}),
  "tag_avmo": ("Mark as AVMO", "Preview, then apply: adds 'AVMO: ' to Quick Log titles or tags other entries locally. Aviation roles only.", {
     "year": f("year"), "mode": x("Mode", "preview changes nothing; apply needs keys the user confirmed.", "mode"), "keys": x("Keys", "Activity keys.", "keys")}),
  "untag_avmo": ("Unmark AVMO", "Preview, then apply: removes the AVMO prefix or local tag. Aviation roles only.", {

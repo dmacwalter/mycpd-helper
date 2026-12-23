@@ -31,6 +31,9 @@ async function newPass(kv: KVNamespace, session: () => Promise<Session>): Promis
  * for it when the profile says registrar: the store can't tell who is one. */
 export const blankLog = async (kv: KVNamespace, session: () => Promise<Session>): Promise<BlankForm | undefined> =>
   (await fetchForms(kv, session, [["acasm_log", "ACAsM registrar log book"]], 2026))[0];
+/** One of ACAsM's registrar forms (see acasm-forms.ts), on the same terms. */
+export const blankAcasmForm = async (kv: KVNamespace, session: () => Promise<Session>, form: string): Promise<BlankForm | undefined> =>
+  (await fetchForms(kv, session, [["acasm_" + form, form]], 2026))[0];
 
 /** The set's blank forms for a year; empty if the store hasn't got them or can't be reached. */
 export const blankForms = (kv: KVNamespace, session: () => Promise<Session>, set: FormSet, year: number) => fetchForms(kv, session, FORM_SETS[set], year);

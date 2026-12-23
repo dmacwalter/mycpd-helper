@@ -800,7 +800,7 @@ acasm_logbook:
       name: Mode
       description: preview (default) makes nothing; make gives the page.
       required: false
-      selector:
+      selector: &id034
         select:
           options:
           - preview
@@ -826,6 +826,74 @@ acasm_logbook:
       required: false
       selector: *id019
     config_entry_id: *id001
+acasm_form:
+  name: ACAsM registrar form
+  description: Lists what the registrar writes on a College form (preview), then gives a page that fills the PDF on the user's own device (make). Never ratings, assessors' comments or signatures.
+  fields:
+    form:
+      name: Form
+      description: Which form.
+      required: true
+      selector:
+        select:
+          options:
+          - training_plan
+          - learning_needs
+          - reflection
+          - mini_cex
+          - case_discussion
+          - critical_appraisal
+          - supervisor_report
+    mode:
+      name: Mode
+      description: preview (default) makes nothing; make gives the page.
+      required: false
+      selector: *id034
+    key:
+      name: Activity key
+      description: The myCPD entry it's about.
+      required: false
+      selector: *id002
+    fields:
+      name: Fields
+      description: Field to text, as preview lists them, once the user agrees.
+      required: false
+      selector: *id019
+    registrar:
+      name: Registrar
+      description: Name; on this form only, not saved.
+      required: false
+      selector: *id002
+    supervisor:
+      name: Supervisor
+      description: Name.
+      required: false
+      selector: *id002
+    assessor:
+      name: Assessor
+      description: Name.
+      required: false
+      selector: *id002
+    site:
+      name: Training site
+      description: Where.
+      required: false
+      selector: *id002
+    semester:
+      name: Semester
+      description: 1 or 2.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 2
+          mode: box
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id004
+    config_entry_id: *id001
 tag_avmo:
   name: Mark as AVMO
   description: 'Preview, then apply: adds ''AVMO: '' to Quick Log titles or tags other entries locally. Aviation roles only.'
@@ -839,7 +907,7 @@ tag_avmo:
       name: Mode
       description: preview changes nothing; apply needs keys the user confirmed.
       required: false
-      selector: &id034
+      selector: &id035
         select:
           options:
           - preview
@@ -848,7 +916,7 @@ tag_avmo:
       name: Keys
       description: Activity keys.
       required: false
-      selector: &id035
+      selector: &id036
         text:
           multiple: true
     config_entry_id: *id001
@@ -865,10 +933,10 @@ untag_avmo:
       name: Mode
       description: preview changes nothing; apply needs keys.
       required: false
-      selector: *id034
+      selector: *id035
     keys:
       name: Keys
       description: Activity keys.
       required: false
-      selector: *id035
+      selector: *id036
     config_entry_id: *id001

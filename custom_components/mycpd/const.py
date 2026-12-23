@@ -2,7 +2,7 @@
 
 DOMAIN = "mycpd"
 BLOCKED = "blocked"  # cache flag after a rejected password: no more sign-ins until fixed
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 OKTA = "https://okta.racgp.org.au"
 ISSUER = OKTA + "/oauth2/default"

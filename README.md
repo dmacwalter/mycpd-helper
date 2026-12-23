@@ -28,7 +28,8 @@ anything else than typing up CPD.
   them together and exports them for the Institute of Aviation Medicine (IAM),
   Serco and ACAsM. It'll keep an eye on your CASA DAME renewal too.
 - **For ACAsM registrars:** it fills in the College's logbook from what you've
-  already logged in myCPD, so you only write things up once.
+  already logged in myCPD, so you only write things up once. It'll help with
+  your parts of the assessment forms too.
 
 ## Setting it up (about 15 minutes)
 
@@ -131,6 +132,19 @@ in myCPD or the chat. The logbook never needs them there.
 
 Have a read through before you send it to anyone. Ratings, comments and
 signatures are still for you and your supervisor.
+
+### The College's forms too
+
+Training plan, learning needs, reflection, mini-CEX, case-based discussion,
+critical appraisal, supervisor report: ask for one by name. "Help me with my
+mini-CEX form for Tuesday's case", say.
+
+Claude asks what happened, helps you write your bits, and gives you a link that
+types them into the form. Your assessor's and supervisor's parts stay blank,
+because those are theirs to write. Once everyone's signed, send the form back to
+Claude to attach to the activity, and it's all in the one place.
+
+Keep patients out of it: no names, numbers or anything that gives them away.
 
 ## Is it safe?
 
@@ -289,10 +303,10 @@ forms you choose there, stay on your phone or computer. Your helper fetches the 
 on (Python) from two public sites, jsDelivr and PyPI, and sends them nothing
 about you.
 
-ACAsM registrars: the same kind of page updates your logbook. The logbook you
-pick, pilot medicals and all, is opened in your browser and never sent anywhere.
+ACAsM registrars: the same kind of page updates your logbook and fills the
+College's forms. The file you pick, pilot medicals and all, is opened in your browser and never sent anywhere.
 If you've told the helper you're a registrar, it also fetches the College's blank
-logbook from the store, using the same forms pass as above.
+logbook or form from the store (if it's there), using the same forms pass as above.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.

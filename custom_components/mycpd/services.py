@@ -32,11 +32,11 @@ from .const import (
 )
 from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
-from .web import check_file, links, log_page_script
+from .web import check_file, links, page_script
 from .rules import (
     year_end_guide,
     ACASM_REGISTRAR_NOTE, AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
-    ACASM_LOG, is_real_date, sort_log, normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
+    ACASM_FORMS, ACASM_LOG, form_values, is_real_date, sort_log, normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
 UPSTREAM = "dmacwalter/mycpd-helper"
@@ -1216,10 +1216,43 @@ async def acasm_logbook(c: Ctx, call: ServiceCall) -> dict:
     base, warn = lk.base_url()
     if not base:
         return {**out, "made": False, "error": warn}
-    script = await c.hass.async_add_executor_job(log_page_script, {"name": f"ACAsM log book to {end}.xlsx", "rows": rows})
-    token = lk.new_page({"fill_forms.py": script, **({"blank.xlsx": blank} if blank else {})})
+    script = await c.hass.async_add_executor_job(page_script, "log", {"name": f"ACAsM log book to {end}.xlsx", "rows": rows})
+    token = lk.new_page("log", "ACAsM registrar log book", {"fill_forms.py": script, **({"blank.xlsx": blank} if blank else {})})
     return {**out, "made": True, "rows": len(rows),
             "fill": {"page": f"{base}/api/mycpd/fill/{token}", "how": ACASM_LOG["how"], **({} if blank else {"no_blank": ACASM_LOG["no_blank"]})},
+            "links_expire": "in 1 hour", **({"warning": warn} if warn else {})}
+
+
+async def acasm_form(c: Ctx, call: ServiceCall) -> dict:
+    """A registrar form: what the registrar writes on it, then a page that types it into the PDF on their own device."""
+    d = call.data
+    form, f = d["form"], ACASM_FORMS["forms"][d["form"]]
+    x = await c.m.get(d["key"]) if d.get("key") else None
+    if d.get("key") and not x:
+        raise HomeAssistantError("No Quick Log entry with that key. Only Quick Log entries can be opened this way.")
+    try:
+        values = form_values(form, d)
+    except ValueError as e:
+        raise HomeAssistantError(str(e)) from e
+    kind = ACASM_FORMS["log"].get(form)
+    out = {"form": form, "title": f["title"],
+           **({"entry": {"key": x["key"], "date": x["date"], "title": x["title"], "notes": x["notes"], "attachments": attachment_names(x)}} if x else {}),
+           "left_for_others": f["left"],
+           **({"log_line": f"ACAsM log: {kind}" + (f"; assessor: {values['assessor']}" if values.get("assessor") else "")} if kind else {})}
+    if d["mode"] != "make":
+        return {**out, "made": False, "fields": f["fields"], "also": [*ACASM_FORMS["people"], "semester", "year"], "how": ACASM_FORMS["draft"]}
+    if not values:
+        return {**out, "made": False, "note": "Nothing was given to fill in."}
+    lk = links(c.hass)
+    base, warn = lk.base_url()
+    if not base:
+        return {**out, "made": False, "error": warn}
+    when = f" {x['date']}" if x else f" {d['year']}" + (f" semester {d['semester']}" if d.get("semester") else "") if d.get("year") else ""
+    script = await c.hass.async_add_executor_job(page_script, "form", {"form": form, "title": f["title"], "left": f["left"], "name": f"ACAsM {f['title']}{when}.pdf", "values": values})
+    blank = await c.m.template(f"acasm_{form}", 2026) if c.acasm == "registrar" else None  # registrars only
+    token = lk.new_page("form", f"ACAsM {f['title'].lower()}".replace("mini-cex", "mini-CEX"), {"fill_forms.py": script, **({"blank.pdf": blank} if blank else {})})
+    return {**out, "made": True, "given": list(values), "not_given": [k for k in f["fields"] if not values.get(k)],
+            "fill": {"page": f"{base}/api/mycpd/fill/{token}", "how": ACASM_FORMS["how"], **({} if blank else {"no_blank": ACASM_FORMS["no_blank"]})},
             "links_expire": "in 1 hour", **({"warning": warn} if warn else {})}
 
 
@@ -1351,6 +1384,10 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "acasm_logbook": (acasm_logbook, {
         vol.Optional("mode", default="preview"): vol.In(["preview", "make"]), YEAR: vol.Coerce(int), vol.Optional("from"): cv.string, vol.Optional("to"): cv.string,
         vol.Optional("lines"): {cv.string: cv.string}}, "acasm"),
+    "acasm_form": (acasm_form, {
+        vol.Required("form"): vol.In(list(ACASM_FORMS["forms"])), vol.Optional("mode", default="preview"): vol.In(["preview", "make"]), vol.Optional("key"): cv.string,
+        vol.Optional("fields"): {cv.string: cv.string}, **{vol.Optional(k): cv.string for k in ACASM_FORMS["people"]},
+        vol.Optional("semester"): vol.All(vol.Coerce(int), vol.In([1, 2])), YEAR: vol.Coerce(int)}, "acasm"),
     "acasm_progress": (acasm_progress, {YEAR: vol.Coerce(int)}, "acasm"),
     "acasm_summary": (acasm_summary, {
         YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["annual", "application"]),

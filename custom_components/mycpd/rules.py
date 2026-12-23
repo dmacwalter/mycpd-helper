@@ -29,6 +29,7 @@ PLR_WORDS = {k: [_re(src, fl) for src, fl in v] for k, v in _R["plr_words"].item
 AI_TELLS = [(name, _re(src, fl)) for name, src, fl in _R["ai_tells"]]
 
 ACASM_LOG = _R["acasm_log"]
+ACASM_FORMS = _R["acasm_forms"]
 AVMO_PATTERNS = {k: _re(src, fl) for k, (src, fl) in _R["avmo_patterns"].items()}
 
 
@@ -258,6 +259,40 @@ def _log_line(line: str) -> tuple[str, dict[str, str]]:
             raise ValueError(f'Can\'t use "{part}": a {kind} takes {", ".join(allowed)}, written as "field: value" with ; between them.')
         given[m.group(1).lower()] = m.group(2)
     return kind, given
+
+
+def form_values(form: str, a: dict) -> dict[str, str]:
+    """The values for one of ACAsM's registrar forms, checked; raises with everything that's wrong."""
+    f, out, bad = ACASM_FORMS["forms"][form], {}, []
+    for k, top in ACASM_FORMS["people"].items():
+        v = str(a.get(k) or "").strip()
+        if len(v) > top:
+            bad.append(f"{k} is {len(v)} characters; the form holds {top}.")
+        if v:
+            out[k] = v
+    for k, raw in (a.get("fields") or {}).items():
+        d, v = f["fields"].get(k), str(raw or "").strip()
+        if not d:
+            bad.append(f"{k} isn't a field the registrar fills in on this form.")
+            continue
+        if not v:
+            continue
+        if d.get("choices") and v not in d["choices"]:
+            bad.append(f"{k} must be one of: {', '.join(d['choices'])}.")
+        elif len(v) > d["max"]:
+            bad.append(f"{k} is {len(v)} characters; the form holds about {d['max']}.")
+        out[k] = v
+    if re.search(ACASM_FORMS["identifier"], "\n".join(out.values()), re.I):
+        bad.append("Something here looks like a person's reference number or date of birth. Take it out first.")
+    if bad:
+        raise ValueError(" ".join(bad))
+    semester, year = a.get("semester"), a.get("year")
+    if f["term"] == "text":
+        if semester or year:
+            out["term"] = ", ".join(s for s in (f"Semester {semester}" if semester else "", str(year or "")) if s)
+    else:
+        out |= {k: str(v) for k, v in (("semester", semester), ("year", year)) if v}
+    return out
 
 
 def sort_log(acts: list[dict], details: dict[str, dict], tags: set[str], lines: dict[str, str]) -> tuple[list[dict], dict]:
