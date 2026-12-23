@@ -50,7 +50,7 @@ test("a blank is asked for only when the profile says registrar, and the page wo
 test("the script runs, and changes nothing without the right form", async () => {
   const { kv, saved } = await make(), dir = mkdtempSync(join(tmpdir(), "form-"));
   writeFileSync(join(dir, "fill_forms.py"), await file(kv, saved.script));
-  writeFileSync(join(dir, "other.pdf"), "not a form");
+  writeFileSync(join(dir, "other.txt"), "not a form"); // no PDF, so this runs without pypdf; wrong PDFs are tested in tests_ha
   const out = spawnSync(process.env.PYTHON ?? "python3", ["fill_forms.py"], { cwd: dir, encoding: "utf8" });
   assert.equal(out.status, 1, out.stderr);
   assert.match(out.stdout, /Nothing was filled/);
