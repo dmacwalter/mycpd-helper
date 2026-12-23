@@ -65,5 +65,5 @@ test("ACAsM detail lives in the on-demand reference, not the always-loaded rules
   assert.ok(ACASM_REFERENCE.codes.includes("Journal Club") && !ACASM_RULES.includes("DAME Practice Audit"));
   assert.ok(ACASM_REFERENCE.caps.includes("UWMO") && ACASM_REFERENCE.training.includes("Accelerated Training Pathway"));
   // The curriculum's entry rule, yearly schedule, domains and prior learning (0.7.5).
-  for (const part of ["at least 2 years full-time-equivalent", "learning needs analysis", "Eight domains", "advanced standing", "gives no yearly hours"]) assert.ok(ACASM_REFERENCE.training.includes(part), part);
+  for (const part of ["at least 2 years full-time-equivalent", "learning needs analysis", "Part-timers do the same number", "Eight domains", "advanced standing", "gives no yearly hours"]) assert.ok(ACASM_REFERENCE.training.includes(part), part);
 });
