@@ -67,7 +67,7 @@ export async function getDownload(kv: KVNamespace, id: string) {
 
 // ---------- fill pages: official forms filled in the user's own browser (fill-page.ts) ----------
 
-export interface FillPage { title: string; script: string; blanks: { name: string; link: string }[] }
+export interface FillPage { title: string; script: string; blanks: { name: string; link: string }[]; own?: string }
 export async function putFillPage(kv: KVNamespace, p: FillPage): Promise<string> {
   const id = rand();
   await kv.put(`fill:${id}`, JSON.stringify(p), { expirationTtl: 3600 });

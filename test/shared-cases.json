@@ -2965,6 +2965,1334 @@
      "Other CPD (for example AFOEM courses) at the PMO's discretion"
     ]
    }
+  },
+  {
+   "name": "a registrar's year sorted by the lines in the notes",
+   "tool": "acasm_logbook",
+   "args": {
+    "year": 2026
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [
+    "p1"
+   ],
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-02-10T02:00:00.000Z",
+     "title": "AVMO: Made-up hypoxia course",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Learned about made-up things.\n\nACAsM log: course; organisation: Example Society; location: Brisbane",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-03-10T02:00:00.000Z",
+     "title": "AVMO: Made-up journal club talk",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Presented an invented paper.\nacasm log: Presentation; event: Journal club\nACAsM log: critical appraisal; assessor: Dr Example; role: Fellow",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "signed%20form.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      },
+      {
+       "attachment_name": "slides.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "l3",
+     "date": "2026-04-10T02:00:00.000Z",
+     "title": "AVMO: Visit to a made-up control tower",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Saw how it works.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l4",
+     "date": "2026-04-11T02:00:00.000Z",
+     "title": "AVMO: Something else entirely",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l5",
+     "date": "2026-05-10T02:00:00.000Z",
+     "title": "AVMO: Not for the log",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: none",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l6",
+     "date": "2026-05-11T02:00:00.000Z",
+     "title": "AVMO: Wrong kind",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: holiday; location: Beach",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l7",
+     "date": "2026-05-12T02:00:00.000Z",
+     "title": "AVMO: Wrong field",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: site visit; assessor: Dr Example",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l8",
+     "date": "2026-05-13T02:00:00.000Z",
+     "title": "AVMO: Made-up case",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Applicant ARN: 123456.\nACAsM log: clinical scenario; scenario: Pilot, ARN 123456",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l9",
+     "date": "2026-06-10T02:00:00.000Z",
+     "title": "Made-up diabetes update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Not aviation.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-06-11T02:00:00.000Z",
+     "title": "Provider hypoxia webinar",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-06-12T02:00:00.000Z",
+     "title": "PDP",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l0",
+     "date": "2025-08-01T02:00:00.000Z",
+     "title": "AVMO: Made-up case review",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "A made-up case.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "from": "2026-01-01",
+    "to": "2026-12-31",
+    "ready": [
+     {
+      "key": "l1",
+      "date": "2026-02-10",
+      "title": "AVMO: Made-up hypoxia course",
+      "goes_under": "course",
+      "columns": {
+       "event": "Made-up hypoxia course",
+       "notes": "Learned about made-up things.",
+       "organisation": "Example Society",
+       "location": "Brisbane"
+      },
+      "blank": []
+     },
+     {
+      "key": "l2",
+      "date": "2026-03-10",
+      "title": "AVMO: Made-up journal club talk",
+      "goes_under": "presentation",
+      "columns": {
+       "title": "Made-up journal club talk",
+       "notes": "Presented an invented paper.",
+       "event": "Journal club"
+      },
+      "blank": [
+       "organisation",
+       "location"
+      ]
+     },
+     {
+      "key": "l2",
+      "date": "2026-03-10",
+      "title": "AVMO: Made-up journal club talk",
+      "goes_under": "critical appraisal",
+      "columns": {
+       "details": "Made-up journal club talk",
+       "documentation": "signed form.pdf; slides.pdf",
+       "assessor": "Dr Example",
+       "role": "Fellow"
+      },
+      "blank": []
+     }
+    ],
+    "unsorted": [
+     {
+      "key": "l3",
+      "date": "2026-04-10",
+      "title": "AVMO: Visit to a made-up control tower",
+      "suggested": "site visit"
+     },
+     {
+      "key": "l4",
+      "date": "2026-04-11",
+      "title": "AVMO: Something else entirely",
+      "suggested": null
+     },
+     {
+      "key": "p1",
+      "date": "2026-06-11",
+      "title": "Provider hypoxia webinar",
+      "suggested": "course"
+     }
+    ],
+    "problems": [
+     {
+      "key": "l6",
+      "date": "2026-05-11",
+      "title": "AVMO: Wrong kind",
+      "problem": "\"holiday\" isn't one of: course, presentation, site visit, clinical scenario, mini-CEX, case-based discussion, critical appraisal, case report, literature review, EBM report, research project (or none)."
+     },
+     {
+      "key": "l7",
+      "date": "2026-05-12",
+      "title": "AVMO: Wrong field",
+      "problem": "Can't use \"assessor: Dr Example\": a site visit takes activity, location, supervisor, notes, written as \"field: value\" with ; between them."
+     },
+     {
+      "key": "l8",
+      "date": "2026-05-13",
+      "title": "AVMO: Made-up case",
+      "problem": "This looks like it has someone's aviation reference number in it. Take it out of the myCPD entry first."
+     }
+    ],
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
+    "made": false
+   }
+  },
+  {
+   "name": "a term across two years, with lines agreed in the chat",
+   "tool": "acasm_logbook",
+   "args": {
+    "from": "2025-07-01",
+    "to": "2026-02-28",
+    "lines": {
+     "l0": "ACAsM log: clinical scenario; scenario: De-identified made-up case; domains: 1, 5"
+    }
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [
+    "p1"
+   ],
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-02-10T02:00:00.000Z",
+     "title": "AVMO: Made-up hypoxia course",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Learned about made-up things.\n\nACAsM log: course; organisation: Example Society; location: Brisbane",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-03-10T02:00:00.000Z",
+     "title": "AVMO: Made-up journal club talk",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Presented an invented paper.\nacasm log: Presentation; event: Journal club\nACAsM log: critical appraisal; assessor: Dr Example; role: Fellow",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "signed%20form.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      },
+      {
+       "attachment_name": "slides.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "l3",
+     "date": "2026-04-10T02:00:00.000Z",
+     "title": "AVMO: Visit to a made-up control tower",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Saw how it works.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l4",
+     "date": "2026-04-11T02:00:00.000Z",
+     "title": "AVMO: Something else entirely",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l5",
+     "date": "2026-05-10T02:00:00.000Z",
+     "title": "AVMO: Not for the log",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: none",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l6",
+     "date": "2026-05-11T02:00:00.000Z",
+     "title": "AVMO: Wrong kind",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: holiday; location: Beach",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l7",
+     "date": "2026-05-12T02:00:00.000Z",
+     "title": "AVMO: Wrong field",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: site visit; assessor: Dr Example",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l8",
+     "date": "2026-05-13T02:00:00.000Z",
+     "title": "AVMO: Made-up case",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Applicant ARN: 123456.\nACAsM log: clinical scenario; scenario: Pilot, ARN 123456",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l9",
+     "date": "2026-06-10T02:00:00.000Z",
+     "title": "Made-up diabetes update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Not aviation.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-06-11T02:00:00.000Z",
+     "title": "Provider hypoxia webinar",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-06-12T02:00:00.000Z",
+     "title": "PDP",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l0",
+     "date": "2025-08-01T02:00:00.000Z",
+     "title": "AVMO: Made-up case review",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "A made-up case.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "from": "2025-07-01",
+    "to": "2026-02-28",
+    "ready": [
+     {
+      "key": "l0",
+      "date": "2025-08-01",
+      "title": "AVMO: Made-up case review",
+      "goes_under": "clinical scenario",
+      "columns": {
+       "scenario": "De-identified made-up case",
+       "domains": "1, 5"
+      },
+      "blank": [
+       "outcome"
+      ],
+      "line_to_save": "ACAsM log: clinical scenario; scenario: De-identified made-up case; domains: 1, 5"
+     },
+     {
+      "key": "l1",
+      "date": "2026-02-10",
+      "title": "AVMO: Made-up hypoxia course",
+      "goes_under": "course",
+      "columns": {
+       "event": "Made-up hypoxia course",
+       "notes": "Learned about made-up things.",
+       "organisation": "Example Society",
+       "location": "Brisbane"
+      },
+      "blank": []
+     }
+    ],
+    "unsorted": [],
+    "problems": [],
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
+    "made": false
+   }
+  },
+  {
+   "name": "a provider entry given a line",
+   "tool": "acasm_logbook",
+   "args": {
+    "from": "2026-06-01",
+    "to": "2026-06-30",
+    "lines": {
+     "p1": "course; organisation: Example Provider"
+    }
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [
+    "p1"
+   ],
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-02-10T02:00:00.000Z",
+     "title": "AVMO: Made-up hypoxia course",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Learned about made-up things.\n\nACAsM log: course; organisation: Example Society; location: Brisbane",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-03-10T02:00:00.000Z",
+     "title": "AVMO: Made-up journal club talk",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Presented an invented paper.\nacasm log: Presentation; event: Journal club\nACAsM log: critical appraisal; assessor: Dr Example; role: Fellow",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "signed%20form.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      },
+      {
+       "attachment_name": "slides.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "l3",
+     "date": "2026-04-10T02:00:00.000Z",
+     "title": "AVMO: Visit to a made-up control tower",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Saw how it works.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l4",
+     "date": "2026-04-11T02:00:00.000Z",
+     "title": "AVMO: Something else entirely",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l5",
+     "date": "2026-05-10T02:00:00.000Z",
+     "title": "AVMO: Not for the log",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: none",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l6",
+     "date": "2026-05-11T02:00:00.000Z",
+     "title": "AVMO: Wrong kind",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: holiday; location: Beach",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l7",
+     "date": "2026-05-12T02:00:00.000Z",
+     "title": "AVMO: Wrong field",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: site visit; assessor: Dr Example",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l8",
+     "date": "2026-05-13T02:00:00.000Z",
+     "title": "AVMO: Made-up case",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Applicant ARN: 123456.\nACAsM log: clinical scenario; scenario: Pilot, ARN 123456",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l9",
+     "date": "2026-06-10T02:00:00.000Z",
+     "title": "Made-up diabetes update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Not aviation.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-06-11T02:00:00.000Z",
+     "title": "Provider hypoxia webinar",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-06-12T02:00:00.000Z",
+     "title": "PDP",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l0",
+     "date": "2025-08-01T02:00:00.000Z",
+     "title": "AVMO: Made-up case review",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "A made-up case.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "from": "2026-06-01",
+    "to": "2026-06-30",
+    "ready": [
+     {
+      "key": "p1",
+      "date": "2026-06-11",
+      "title": "Provider hypoxia webinar",
+      "goes_under": "course",
+      "columns": {
+       "event": "Provider hypoxia webinar",
+       "organisation": "Example Provider"
+      },
+      "blank": [
+       "location"
+      ],
+      "line_to_save": "ACAsM log: course; organisation: Example Provider"
+     }
+    ],
+    "unsorted": [],
+    "problems": [],
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
+    "made": false
+   }
+  },
+  {
+   "name": "dates the wrong way round",
+   "tool": "acasm_logbook",
+   "args": {
+    "from": "2026-06-01",
+    "to": "2026-01-01"
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [
+    "p1"
+   ],
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-02-10T02:00:00.000Z",
+     "title": "AVMO: Made-up hypoxia course",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Learned about made-up things.\n\nACAsM log: course; organisation: Example Society; location: Brisbane",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-03-10T02:00:00.000Z",
+     "title": "AVMO: Made-up journal club talk",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Presented an invented paper.\nacasm log: Presentation; event: Journal club\nACAsM log: critical appraisal; assessor: Dr Example; role: Fellow",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "signed%20form.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      },
+      {
+       "attachment_name": "slides.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "l3",
+     "date": "2026-04-10T02:00:00.000Z",
+     "title": "AVMO: Visit to a made-up control tower",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Saw how it works.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l4",
+     "date": "2026-04-11T02:00:00.000Z",
+     "title": "AVMO: Something else entirely",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l5",
+     "date": "2026-05-10T02:00:00.000Z",
+     "title": "AVMO: Not for the log",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: none",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l6",
+     "date": "2026-05-11T02:00:00.000Z",
+     "title": "AVMO: Wrong kind",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: holiday; location: Beach",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l7",
+     "date": "2026-05-12T02:00:00.000Z",
+     "title": "AVMO: Wrong field",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: site visit; assessor: Dr Example",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l8",
+     "date": "2026-05-13T02:00:00.000Z",
+     "title": "AVMO: Made-up case",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Applicant ARN: 123456.\nACAsM log: clinical scenario; scenario: Pilot, ARN 123456",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l9",
+     "date": "2026-06-10T02:00:00.000Z",
+     "title": "Made-up diabetes update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Not aviation.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-06-11T02:00:00.000Z",
+     "title": "Provider hypoxia webinar",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-06-12T02:00:00.000Z",
+     "title": "PDP",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l0",
+     "date": "2025-08-01T02:00:00.000Z",
+     "title": "AVMO: Made-up case review",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "A made-up case.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "error": "from and to must be real dates (YYYY-MM-DD), from first, at most 5 years apart."
+   }
+  },
+  {
+   "name": "a year with nothing",
+   "tool": "acasm_logbook",
+   "args": {
+    "year": 2024,
+    "mode": "make"
+   },
+   "profile": {
+    "role": "RAVMO",
+    "acasm": "registrar"
+   },
+   "tags": [
+    "p1"
+   ],
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-02-10T02:00:00.000Z",
+     "title": "AVMO: Made-up hypoxia course",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Learned about made-up things.\n\nACAsM log: course; organisation: Example Society; location: Brisbane",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-03-10T02:00:00.000Z",
+     "title": "AVMO: Made-up journal club talk",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Presented an invented paper.\nacasm log: Presentation; event: Journal club\nACAsM log: critical appraisal; assessor: Dr Example; role: Fellow",
+     "program_levels": [],
+     "attachments": [
+      {
+       "attachment_name": "signed%20form.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      },
+      {
+       "attachment_name": "slides.pdf",
+       "attachment_type": "application/pdf",
+       "retrieval_key": "r"
+      }
+     ]
+    },
+    {
+     "activitykey": "l3",
+     "date": "2026-04-10T02:00:00.000Z",
+     "title": "AVMO: Visit to a made-up control tower",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Saw how it works.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l4",
+     "date": "2026-04-11T02:00:00.000Z",
+     "title": "AVMO: Something else entirely",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l5",
+     "date": "2026-05-10T02:00:00.000Z",
+     "title": "AVMO: Not for the log",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: none",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l6",
+     "date": "2026-05-11T02:00:00.000Z",
+     "title": "AVMO: Wrong kind",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: holiday; location: Beach",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l7",
+     "date": "2026-05-12T02:00:00.000Z",
+     "title": "AVMO: Wrong field",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "ACAsM log: site visit; assessor: Dr Example",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l8",
+     "date": "2026-05-13T02:00:00.000Z",
+     "title": "AVMO: Made-up case",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Applicant ARN: 123456.\nACAsM log: clinical scenario; scenario: Pilot, ARN 123456",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l9",
+     "date": "2026-06-10T02:00:00.000Z",
+     "title": "Made-up diabetes update",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Not aviation.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-06-11T02:00:00.000Z",
+     "title": "Provider hypoxia webinar",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-06-12T02:00:00.000Z",
+     "title": "PDP",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l0",
+     "date": "2025-08-01T02:00:00.000Z",
+     "title": "AVMO: Made-up case review",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "A made-up case.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "from": "2024-01-01",
+    "to": "2024-12-31",
+    "ready": [],
+    "unsorted": [],
+    "problems": [],
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
+    "made": false,
+    "note": "Nothing is sorted yet, so there is nothing to add."
+   }
   }
  ]
 }

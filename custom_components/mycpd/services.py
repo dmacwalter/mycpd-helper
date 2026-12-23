@@ -32,11 +32,11 @@ from .const import (
 )
 from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
-from .web import check_file, links
+from .web import check_file, links, log_page_script
 from .rules import (
     year_end_guide,
     ACASM_REGISTRAR_NOTE, AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
-    normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
+    ACASM_LOG, is_real_date, sort_log, normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
 UPSTREAM = "dmacwalter/mycpd-helper"
@@ -1192,6 +1192,37 @@ async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
                      if d["layout"] == "application" else "Key these into the ACAsM member portal (CPD, Log your CPD) by 31 March. The name was used for this document only and isn't saved.")}
 
 
+async def acasm_logbook(c: Ctx, call: ServiceCall) -> dict:
+    """The registrar log book: entries sorted by the "ACAsM log:" line in their notes, then a page
+    that adds them to the log book on the user's own device. The log book itself never comes to Home Assistant."""
+    d = call.data
+    y = d.get("year") or int(str(d.get("to") or d.get("from") or today())[:4])
+    start, end = d.get("from") or f"{y}-01-01", d.get("to") or f"{y}-12-31"
+    if not is_real_date(start) or not is_real_date(end) or start > end or int(end[:4]) - int(start[:4]) > 5:
+        raise HomeAssistantError("from and to must be real dates (YYYY-MM-DD), from first, at most 5 years apart.")
+    acts = [x for q in range(int(start[:4]), int(end[:4]) + 1) for x in await c.m.list(q) if start <= x["date"] <= end]
+    ask = [x["key"] for x in acts if x["kind"] == "QUICK_LOG"]
+    det = await c.m.details(ask)
+    read = {k: {"notes": str(det[k].get("description") or ""), "files": attachment_names(det[k])} for k in ask if det.get(k)}
+    rows, found = sort_log(acts, read, await c.tags(), d.get("lines") or {})
+    unread = len(ask) - len(read)
+    out = {"from": start, "to": end, **found, **({"notes_missing": unread} if unread else {}), "medicals": ACASM_LOG["medicals"]}
+    if d["mode"] != "make":
+        return {**out, "made": False}
+    if not rows:
+        return {**out, "made": False, "note": "Nothing is sorted yet, so there is nothing to add."}
+    blank = await c.m.template("acasm_log", 2026) if c.acasm == "registrar" else None  # registrars only; 2026 names the layout
+    lk = links(c.hass)
+    base, warn = lk.base_url()
+    if not base:
+        return {**out, "made": False, "error": warn}
+    script = await c.hass.async_add_executor_job(log_page_script, {"name": f"ACAsM log book to {end}.xlsx", "rows": rows})
+    token = lk.new_page({"fill_forms.py": script, **({"blank.xlsx": blank} if blank else {})})
+    return {**out, "made": True, "rows": len(rows),
+            "fill": {"page": f"{base}/api/mycpd/fill/{token}", "how": ACASM_LOG["how"], **({} if blank else {"no_blank": ACASM_LOG["no_blank"]})},
+            "links_expire": "in 1 hour", **({"warning": warn} if warn else {})}
+
+
 async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
     y = _year(call)
     acts = await c.m.list(y)
@@ -1317,6 +1348,9 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "year_end_forms": (year_end_forms, {**FORMS_ARGS, vol.Optional("sets"): vol.All(cv.ensure_list, [vol.In(["iam", "serco_ahs", "generic"])])}, True),
     "casa_progress": (casa_progress, {vol.Optional("renewed"): cv.date, vol.Optional("period_years"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3))}, True),
     "acasm_reference": (acasm_reference, {vol.Required("section"): vol.In(["caps", "codes", "training"])}, "acasm"),
+    "acasm_logbook": (acasm_logbook, {
+        vol.Optional("mode", default="preview"): vol.In(["preview", "make"]), YEAR: vol.Coerce(int), vol.Optional("from"): cv.string, vol.Optional("to"): cv.string,
+        vol.Optional("lines"): {cv.string: cv.string}}, "acasm"),
     "acasm_progress": (acasm_progress, {YEAR: vol.Coerce(int)}, "acasm"),
     "acasm_summary": (acasm_summary, {
         YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["annual", "application"]),

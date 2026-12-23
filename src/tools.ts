@@ -13,9 +13,12 @@ import {
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
 } from "./rules";
 import { shapeActivities } from "./reply";
-import { getProfile, setProfile, getSettings, setSettings, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot } from "./store";
+import { getProfile, setProfile, getSettings, setSettings, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot, putFillPage } from "./store";
 import { textPdf, wordCount } from "./pdf";
 import { totalsOf, acasmPdf, acasmCsv, type AcasmRow } from "./logbook";
+import { ACASM_LOG, sortLog } from "./acasm-log";
+import { logFillerScript } from "./form-filler";
+import { blankLog } from "./forms";
 import { zip } from "./zip";
 import { BODIES, BODY_FIELDS, type Layer } from "./bodies";
 import { casaReport, margins, poolOf, requirementsFor, review, shortOf, sumHours } from "./avmo";
@@ -626,6 +629,38 @@ export const TOOLS: Tool[] = [
         note: a.layout === "application"
           ? "ACAsM's application asks for its own CPD template (a points-based spreadsheet). This summary gives the same activities in hours; ask the secretariat whether it can be attached as is. Each upload must be under 500 KB."
           : "Key these into the ACAsM member portal (CPD, Log your CPD) by 31 March. The name was used for this document only and isn't saved.",
+      };
+    },
+  },
+  {
+    name: "acasm_logbook", acasm: true,
+    description: "ACAsM registrar log book from myCPD. preview (default) sorts aerospace entries by the 'ACAsM log:' line in their notes and lists what's unsorted or blank; make gives a page that adds them to the Excel log book kept on the user's device. Never fills in applicants' details. Read acasm_reference training first.",
+    inputSchema: obj({
+      mode: { type: "string", enum: ["preview", "make"] }, year,
+      from: { type: "string", description: "YYYY-MM-DD, for a term or other period instead of a year" }, to: { type: "string", description: "YYYY-MM-DD" },
+      lines: { type: "object", additionalProperties: { type: "string" }, description: "Activity key to the line's text (after 'ACAsM log:'), once the user agrees; used instead of the entry's own" },
+    }), annotations: RO,
+    run: async (a, c) => {
+      const y = Number(a.year) || Number(String(a.to ?? a.from ?? "").slice(0, 4)) || thisYear();
+      const from = String(a.from ?? `${y}-01-01`), to = String(a.to ?? `${y}-12-31`);
+      if (!isRealDate(from) || !isRealDate(to) || from > to || Number(to.slice(0, 4)) - Number(from.slice(0, 4)) > 5) throw new Error("from and to must be real dates (YYYY-MM-DD), from first, at most 5 years apart.");
+      const m = await api(c), acts: Activity[] = [];
+      for (let q = Number(from.slice(0, 4)); q <= Number(to.slice(0, 4)); q++) acts.push(...(await m.list(q)).filter((x) => x.date >= from && x.date <= to));
+      const ask = acts.filter((x) => x.kind === "QUICK_LOG").map((x) => x.key), det = await m.details(ask), unread = ask.filter((k) => !det[k]).length;
+      const read = Object.fromEntries(ask.filter((k) => det[k]).map((k) => [k, { notes: String(det[k].description ?? ""), files: (det[k].attachments ?? []).map((f: any) => decodeURIComponent(f.attachment_name ?? "")) }]));
+      const { rows, ...sorted } = sortLog(acts, read, new Set(await getTags(c.kv, c.memberId)), a.lines ?? {});
+      const out = { from, to, ...sorted, ...(unread ? { notes_missing: unread } : {}), medicals: ACASM_LOG.medicals };
+      if (a.mode !== "make") return { ...out, made: false };
+      if (!rows.length) return { ...out, made: false, note: "Nothing is sorted yet, so there is nothing to add." };
+      const name = `ACAsM log book to ${to}.xlsx`, id = await putDownload(c.kv, "fill_forms.py", "text/x-python", new TextEncoder().encode(logFillerScript({ name, rows })).buffer as ArrayBuffer);
+      const script = `${c.origin}/files/${id}/fill_forms.py`;
+      const blank = (await getProfile(c.kv, c.memberId))?.acasm === "registrar" ? await blankLog(c.kv, c.session) : undefined; // registrars only
+      const blanks = blank ? [{ name: "blank.xlsx", link: `${c.origin}/files/${await putDownload(c.kv, "blank.xlsx", blank.type, blank.data)}/blank.xlsx` }] : [];
+      const page = await putFillPage(c.kv, { title: "ACAsM registrar log book", script, blanks, own: ACASM_LOG.own });
+      return {
+        ...out, made: true, rows: rows.length,
+        fill: { page: `${c.origin}/fill/${page}`, how: ACASM_LOG.how, ...(blank ? {} : { no_blank: ACASM_LOG.no_blank }) },
+        links_expire: "in 1 hour",
       };
     },
   },

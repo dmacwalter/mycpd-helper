@@ -7,12 +7,16 @@ random token (never the user's Home Assistant token):
   it, puts it in myCPD and deletes it here.
 - /api/mycpd/file/<token>/<name>: a generated form, statement or backup, for
   an hour, so Claude can fetch it to show or check it.
+- /api/mycpd/fill/<token>: a page, for an hour, that adds rows to an ACAsM
+  registrar's log book in their own browser. The log book is never sent here.
 
 Only the entry key and file name are logged, never file content."""
 from __future__ import annotations
 
+import functools
 import hashlib
 import html
+import json
 import logging
 import re
 import secrets
@@ -20,9 +24,10 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from aiohttp import web
+from aiohttp import ClientError, ClientTimeout, web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from .const import DOMAIN, DOWNLOAD_TTL, FOLDER, MAX_BYTES, UPLOAD_TTL
@@ -57,11 +62,18 @@ class Download:
     expires: float
 
 
+@dataclass
+class Page:
+    files: dict[str, bytes]  # kept in memory only
+    expires: float
+
+
 class Links:
     def __init__(self, hass: HomeAssistant):
         self.hass = hass
         self.uploads: dict[str, Upload] = {}
         self.downloads: dict[str, Download] = {}
+        self.pages: dict[str, Page] = {}
         self.folder = Path(hass.config.path(FOLDER, "uploads"))
 
     def base_url(self) -> tuple[str | None, str | None]:
@@ -88,6 +100,12 @@ class Links:
         self.downloads[token] = Download(path, path.name, time.time() + DOWNLOAD_TTL)
         return token
 
+    def new_page(self, files: dict[str, bytes]) -> str:
+        self.cleanup()
+        token = secrets.token_urlsafe(24)
+        self.pages[token] = Page(files, time.time() + DOWNLOAD_TTL)
+        return token
+
     def cleanup(self) -> None:
         now = time.time()
         for t, u in list(self.uploads.items()):
@@ -97,6 +115,9 @@ class Links:
         for t, d in list(self.downloads.items()):
             if now > d.expires:
                 self.downloads.pop(t)
+        for t, g in list(self.pages.items()):
+            if now > g.expires:
+                self.pages.pop(t)
 
     @staticmethod
     def _rm(p: Path) -> None:
@@ -156,6 +177,11 @@ def links(hass: HomeAssistant) -> Links:
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Upload CPD evidence</title><style>body{{font:16px system-ui,sans-serif;margin:2em auto;max-width:32em;padding:0 1em}}button{{font-size:1.1em;padding:.6em 1.4em}}
 .t{{background:#f2f2f2;padding:.8em;border-radius:6px}}</style></head><body><h1>Upload CPD evidence</h1>{body}</body></html>"""
+
+
+FILL_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title><style>body{{font:17px/1.45 system-ui,sans-serif;margin:2rem auto;max-width:30rem;padding:0 1rem;color:#222}}button{{font:inherit;padding:.7rem 1.2rem}}
+.note{{color:#555;font-size:.9em}}</style></head><body>{body}</body></html>"""
 
 
 class UploadView(HomeAssistantView):
@@ -244,6 +270,66 @@ class FileView(HomeAssistantView):
     head = get  # same status and headers; aiohttp leaves the file out
 
 
+@functools.cache
+def _log_page() -> dict:
+    """The page, its script and the software it runs on, made by scripts/export-rules.mts from the Cloudflare version's."""
+    return json.loads((Path(__file__).parent / "log_page.json").read_text(encoding="utf-8"))
+
+
+def log_page_script(data: dict) -> bytes:
+    """The filling script with the user's rows in it. A JSON string is also a valid Python string."""
+    return _log_page()["script"].replace("@DATA@", json.dumps(json.dumps(data))).encode()
+
+
+class FillView(HomeAssistantView):
+    url = "/api/mycpd/fill/{token}"
+    extra_urls = ["/api/mycpd/fill/{token}/{name}"]
+    name = "api:mycpd:fill"
+    requires_auth = False
+
+    async def get(self, request: web.Request, token: str, name: str | None = None) -> web.Response:
+        hass = request.app["hass"]
+        lk = links(hass)
+        lk.cleanup()
+        g = lk.pages.get(token)
+        if not g or (name and name not in g.files):
+            return web.Response(text="This link has expired. Ask Claude for a new one.", status=410)
+        if name:
+            return web.Response(body=g.files[name], content_type="application/octet-stream", headers={"Cache-Control": "no-store"})
+        p, nonce = await hass.async_add_executor_job(_log_page), secrets.token_urlsafe(16)
+        here = f"http://x/api/mycpd/fill/{token}/"  # the page uses only a link's path, so it works at any of Home Assistant's addresses
+        data = {"own": True, "lib": p["library"], "script": here + "fill_forms.py",
+                "blanks": [{"name": n, "link": here + n} for n in g.files if n.endswith(".xlsx")]}
+        body = p["page"].replace("@NONCE@", nonce).replace("@DATA@", json.dumps(data).replace("<", "\\u003c"))
+        return web.Response(text=FILL_PAGE.format(title=html.escape(p["title"]), body=body), content_type="text/html", headers={
+            "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}' 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+class FillLibraryView(HomeAssistantView):
+    """The free software the page runs on. It comes through here so those sites learn nothing about the user, and the browser checks each file's hash."""
+    url = "/api/mycpd/fill-lib/{name}"
+    name = "api:mycpd:fill-lib"
+    requires_auth = False
+
+    async def get(self, request: web.Request, name: str) -> web.Response:
+        hass = request.app["hass"]
+        lk = links(hass)
+        lk.cleanup()
+        lib = (await hass.async_add_executor_job(_log_page))["library"].get(name)
+        if not lib or not lk.pages:  # only while someone has a page open
+            return web.Response(text="Not found", status=404)
+        try:
+            async with async_get_clientsession(hass).get(lib["from"] + name, timeout=ClientTimeout(total=120)) as r:
+                data = await r.read() if r.status == 200 else None
+        except (ClientError, TimeoutError):
+            data = None
+        if data is None:
+            return web.Response(text="Unavailable", status=502)
+        kind = {"js": "text/javascript", "mjs": "text/javascript", "wasm": "application/wasm", "json": "application/json"}.get(name.rsplit(".", 1)[-1], "application/octet-stream")
+        return web.Response(body=data, content_type=kind, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
 def _safe(name: str) -> str:
     return re.sub(r"[^\w .()-]", "_", name)
 
@@ -252,3 +338,5 @@ def register(hass: HomeAssistant) -> None:
     if getattr(hass, "http", None) is not None:
         hass.http.register_view(UploadView())
         hass.http.register_view(FileView())
+        hass.http.register_view(FillView())
+        hass.http.register_view(FillLibraryView())

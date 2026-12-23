@@ -27,6 +27,8 @@ anything else than typing up CPD.
 - **For aviation medical officers:** it flags aviation-related entries in myCPD, pulls
   them together and exports them for the Institute of Aviation Medicine (IAM),
   Serco and ACAsM. It'll keep an eye on your CASA DAME renewal too.
+- **For ACAsM registrars:** it fills in the College's logbook from what you've
+  already logged in myCPD, so you only write things up once.
 
 ## Setting it up (about 15 minutes)
 
@@ -107,6 +109,28 @@ email. Claude will offer the first time anyway.
 - AVMOs: "How am I going against the IAM minimums?", "Give me the blank IAM forms" or "Make my 2026 AVMO logbook for Serco." Claude fills in the official forms for you (or gives you a page that does), and you check and sign them.
 - DAMEs: "CASA last renewed me in March 2025 for 3 years. What counts so far?"
 - ACAsM: "Am I on track for ACAsM this year?"
+- ACAsM registrars: "Fill in my ACAsM logbook from this term's CPD." [Here's how that works](#acasm-registrars-your-logbook).
+
+## ACAsM registrars: your logbook
+
+Log it once in myCPD, and let the logbook sort itself out.
+
+1. **Tell it you're a registrar:** "I'm an ACAsM registrar, save that." You only
+   do this once.
+2. **Log things as you go.** Courses, site visits, talks, mini-CEXs: chat about
+   them like any other CPD and attach the signed form or certificate. Claude
+   adds a wee line to the notes saying where it belongs in the logbook.
+3. **At the end of term, or the year,** say "Fill in my ACAsM logbook". Claude
+   shows you what's going where and what's missing, then gives you a link.
+4. **Open the link and pick your logbook,** or start a new one if you haven't
+   got one yet. Save the updated copy, and use that one next time.
+
+Your pilot medicals go straight into that file, on your own phone or computer.
+Each update keeps them. Please don't put applicants' names or reference numbers
+in myCPD or the chat. The logbook never needs them there.
+
+Have a read through before you send it to anyone. Ratings, comments and
+signatures are still for you and your supervisor.
 
 ## Is it safe?
 
@@ -264,6 +288,11 @@ helper that fills them in your browser. The filled forms, and any blank
 forms you choose there, stay on your phone or computer. Your helper fetches the free software that page runs
 on (Python) from two public sites, jsDelivr and PyPI, and sends them nothing
 about you.
+
+ACAsM registrars: the same kind of page updates your logbook. The logbook you
+pick, pilot medicals and all, is opened in your browser and never sent anywhere.
+If you've told the helper you're a registrar, it also fetches the College's blank
+logbook from the store, using the same forms pass as above.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.
