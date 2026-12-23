@@ -1,12 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { acasmMinimums, rulesFor, inAcasm, ACASM_RULES } from "../src/rules";
+import { resolveBody } from "../src/bodies";
 import { acasmCsv, acasmPdf, type AcasmRow } from "../src/logbook";
 
-test("ACAsM minimums: Fellow 50 h, Associate and registrar 25 h", () => {
+test("ACAsM minimums: Fellow and registrar 50 h, Associate 25 h", () => {
   assert.equal(acasmMinimums("fellow").total, 50);
   assert.equal(acasmMinimums("associate").total, 25);
-  assert.equal(acasmMinimums("registrar").RP_MO, 12.5);
+  assert.deepEqual(acasmMinimums("registrar"), acasmMinimums("fellow"));
+});
+
+test("both sets of ACAsM minimums agree: the progress totals and the requirements file", () => {
+  for (const s of ["fellow", "associate", "registrar"] as const) {
+    const { specialty_share, ...min } = acasmMinimums(s), r = resolveBody("acasm", 2026, "RAVMO", s);
+    assert.deepEqual([r.minimums, r.specialty_share], [min, specialty_share], s);
+  }
+});
+
+test("the ACAsM rules say the registrar figure is an assumption", () => {
+  assert.match(ACASM_RULES, /Registrars: Fellow figures, an assumption/);
 });
 
 test("ACAsM rules are added only when the profile has an ACAsM standing", () => {
