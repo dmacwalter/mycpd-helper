@@ -34,7 +34,7 @@ from .pdf import text_pdf, word_count
 from .web import check_file, links
 from .rules import (
     year_end_guide,
-    AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
+    ACASM_REGISTRAR_NOTE, AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
     normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
@@ -1056,7 +1056,7 @@ async def acasm_progress(c: Ctx, call: ServiceCall) -> dict:
     standing = (await c.rules_of("acasm", y)).get("standing")
     return {"year": y, "acasm": c.acasm, "standing": standing, "minimums": mn, "totals": totals, "aerospace_specific": {**aero_t, "share": round(share, 2)},
             "met": not gaps, "short_of": gaps, "pdp_status": pdp_status,
-            **({"assumption": "Registrars use the Associate Fellow minimums as a working target; ACAsM sets no separate registrar figure."} if c.acasm == "registrar" else {}),
+            **({"assumption": ACASM_REGISTRAR_NOTE} if c.acasm == "registrar" else {}),
             "maybe_aviation_unprefixed": maybe,
             "lodge": f"In the ACAsM member portal (CPD, Log your CPD) by 31 March {y + 1}. After 30 April it is non-compliant and needs evidence. Also needs the PDP and a year-end self-evaluation."}
 
@@ -1159,7 +1159,7 @@ async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
     pdf = await c.write_out(f"ACAsM CPD summary {span}.pdf", acasm_pdf(years, status, d.get("name", ""), rows, mn, pdp, d.get("signed_on", "")))
     csv_ = await c.write_out(f"ACAsM CPD summary {span}.csv", acasm_csv(rows).encode())
     missing = sum(1 for r in rows if not r["code"])
-    return {"made": True, "layout": d["layout"], "years": by_year, "minimums": mn, "entries": len(rows), **({"without_code": missing} if missing else {}),
+    return {"made": True, "layout": d["layout"], "years": by_year, "minimums": mn, **({"assumption": ACASM_REGISTRAR_NOTE} if c.acasm == "registrar" else {}), "entries": len(rows), **({"without_code": missing} if missing else {}),
             "pdf": pdf, "csv": csv_,
             "note": ("ACAsM's application asks for its own CPD template (a points-based spreadsheet). This summary gives the same activities in hours; ask the secretariat whether it can be attached as is. Each upload must be under 500 KB."
                      if d["layout"] == "application" else "Key these into the ACAsM member portal (CPD, Log your CPD) by 31 March. The name was used for this document only and isn't saved.")}

@@ -24,11 +24,11 @@ export const BODIES_DATA: Record<string, Record<string, any>> = {
           "RP_MO": 12.5
         },
         "registrar": {
-          "total": 25,
-          "EA": 6.25,
-          "RP": 2.5,
-          "MO": 2.5,
-          "RP_MO": 12.5
+          "total": 50,
+          "EA": 12.5,
+          "RP": 5,
+          "MO": 5,
+          "RP_MO": 25
         }
       },
       "specialty_share": 0.5,

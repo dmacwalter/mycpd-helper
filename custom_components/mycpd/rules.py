@@ -73,9 +73,13 @@ def rules_for(role: str | None, acasm: str | None = None) -> str:
     return "\n\n".join([_R["racgp"]] + ([_R["avmo"]] if is_aviation(role) else []) + ([_R["acasm"]] if in_acasm(acasm) else []) + [HA_NOTES] + ([HA_AVMO_NOTES] if is_aviation(role) else []))
 
 
+# Shown wherever a registrar sees the figures.
+ACASM_REGISTRAR_NOTE = "Registrars use the Fellow minimums (50 h) as an assumption: ACAsM's CPD policy covers Fellows and Associate Fellows and gives no registrar figure. Check with the College."
+
+
 def acasm_minimums(acasm: str | None) -> dict:
-    """ACAsM CPD minimums: Fellows 50 h; Associate Fellows (and registrars, as a working target) 25 h."""
-    if acasm == "fellow":
+    """ACAsM CPD minimums: Fellows (and registrars, as an assumption) 50 h; Associate Fellows 25 h."""
+    if acasm in ("fellow", "registrar"):
         return {"total": 50, "EA": 12.5, "RP": 5, "MO": 5, "RP_MO": 25, "specialty_share": 0.5}
     return {"total": 25, "EA": 6.25, "RP": 2.5, "MO": 2.5, "RP_MO": 12.5, "specialty_share": 0.5}
 

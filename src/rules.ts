@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.23a";
+export const RULES_VERSION = "2026.12.23b";
 
 // What's kept about the user: their role, and who they send year-end CPD to. MO =
 // medical officer with no aviation credential. Names are asked only when making
@@ -73,7 +73,7 @@ export const isOptionalRequirement = (code?: string | null, name?: string | null
 export const ACASM_RULES = `ACAsM add-on (Australasian College of Aerospace Medicine; RAVMOs in training and SAVMOs, who are Fellows)
 
 ACAsM's CPD program isn't accredited by AHPRA: RACGP stays the CPD home, and one set of myCPD entries serves both.
-- Each calendar year: Fellows 50 h (EA 12.5+; RP + MO 25+, at least 5 each). Associate Fellows 25 h (EA 6.25+; RP + MO 12.5+, at least 2.5 each). Registrars: Associate figures as a working target (say so). At least 50% of hours aerospace-specific: AVMO-prefixed or tagged entries count, so the AVMO title rule matters. Annual PDP (RP max 1 h) and a year-end self-evaluation.
+- Each calendar year: Fellows 50 h (EA 12.5+; RP + MO 25+, at least 5 each). Associate Fellows 25 h (EA 6.25+; RP + MO 12.5+, at least 2.5 each). Registrars: Fellow figures, an assumption, as ACAsM's policy gives none for them (say so). At least 50% of hours aerospace-specific: AVMO-prefixed or tagged entries count, so the AVMO title rule matters. Annual PDP (RP max 1 h) and a year-end self-evaluation.
 - ACAsM's activity list caps hours per activity type (e.g. journal club EA max 10 h a year; reflection on an EA activity 1 h RP as its own entry). Before mapping aviation drafts or making acasm_summary, read acasm_reference (caps, codes; training only for registrars).
 - Lodge in the ACAsM portal (CPD, Log your CPD, Submit Activity), one activity at a time: Category, Activity Code, Date, Activity Name, EA, MO, RP, up to 3 attachments, Notes. Due 31 March for the previous year; non-compliant after 30 April. 5% random audit of aerospace claims. The helper can't post there: acasm_summary gives a list in that field order to key in.
 - ACAsM numbers EA 1, RP 2, MO 3 (its policy uses the NZ order). Always say EA, RP or MO.
@@ -88,8 +88,10 @@ export const ACASM_REFERENCE = {
 - Many of these training items are also CPD: a supervisor or assessor logs RP; a trainee who undergoes a mini-CEX or CbD logs EA/RP; a published paper or conference talk is EA plus RP for the reflection. Suggest logging them as they happen, AVMO-prefixed.`,
 };
 
+/** Shown wherever a registrar sees the figures. */
+export const ACASM_REGISTRAR_NOTE = "Registrars use the Fellow minimums (50 h) as an assumption: ACAsM's CPD policy covers Fellows and Associate Fellows and gives no registrar figure. Check with the College.";
 export function acasmMinimums(status?: AcasmStatus | null) {
-  return status === "fellow" ? { total: 50, EA: 12.5, RP: 5, MO: 5, RP_MO: 25, specialty_share: 0.5 } : { total: 25, EA: 6.25, RP: 2.5, MO: 2.5, RP_MO: 12.5, specialty_share: 0.5 };
+  return status === "fellow" || status === "registrar" ? { total: 50, EA: 12.5, RP: 5, MO: 5, RP_MO: 25, specialty_share: 0.5 } : { total: 25, EA: 6.25, RP: 2.5, MO: 2.5, RP_MO: 12.5, specialty_share: 0.5 };
 }
 
 export interface RuleTexts { version: string; racgp: string; avmo: string; acasm: string; acasm_reference: typeof ACASM_REFERENCE }

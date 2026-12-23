@@ -7,7 +7,7 @@ import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  acasmMinimums, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
+  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
@@ -568,7 +568,7 @@ export const TOOLS: Tool[] = [
       return {
         year: y, acasm: profile?.acasm ?? "not set", standing: requirementsFor("acasm", y, profile, await getSettings(c.kv, c.memberId)).standing, minimums: min, totals, aerospace_specific: { ...aeroT, share: Math.round(share * 100) / 100 },
         met: gaps.length === 0, short_of: gaps, pdp_status,
-        ...(profile?.acasm === "registrar" ? { assumption: "Registrars use the Associate Fellow minimums as a working target; ACAsM sets no separate registrar figure." } : {}),
+        ...(profile?.acasm === "registrar" ? { assumption: ACASM_REGISTRAR_NOTE } : {}),
         maybe_aviation_unprefixed: acts.filter((x) => !aero(x) && x.kind !== "PDP").map((x) => ({ ...x, ...aviationLikelihood(x.title ?? "") })).filter((x) => x.level !== "unlikely").map((x) => ({ date: x.date, title: x.title, key: x.key, level: x.level, matched: x.matched })),
         lodge: `In the ACAsM member portal (CPD, Log your CPD) by 31 March ${y + 1}. After 30 April it is non-compliant and needs evidence. Also needs the PDP and a year-end self-evaluation.`,
       };
@@ -617,7 +617,7 @@ export const TOOLS: Tool[] = [
       const pdfId = await putDownload(c.kv, pdfName, "application/pdf", acasmPdf(years, status, String(a.name ?? ""), rows, min, pdp, a.signed_on));
       const csvId = await putDownload(c.kv, csvName, "text/csv", new TextEncoder().encode(acasmCsv(rows)).buffer as ArrayBuffer);
       return {
-        layout: a.layout, years: byYear, minimums: min, entries: rows.length,
+        layout: a.layout, years: byYear, minimums: min, ...(profile?.acasm === "registrar" ? { assumption: ACASM_REGISTRAR_NOTE } : {}), entries: rows.length,
         ...(rows.some((r) => !r.code) ? { without_code: rows.filter((r) => !r.code).length } : {}),
         pdf: `${c.origin}/files/${pdfId}/${encodeURIComponent(pdfName)}`, csv: `${c.origin}/files/${csvId}/${encodeURIComponent(csvName)}`, expires: "in 1 hour",
         note: a.layout === "application"
