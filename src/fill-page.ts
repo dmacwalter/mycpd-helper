@@ -1,6 +1,8 @@
-// The fill page: fills the official year-end forms (and the ACAsM registrar log book, where own is set) in the user's own browser,
+// The fill page: fills the official year-end forms in the user's own browser,
 // for people whose Claude can't download from this helper (Claude's free plan may
-// not let you add websites). It runs the same fill_forms.py that Claude would, on
+// not let you add websites). It also adds rows to an ACAsM registrar's log book
+// (where own is set), so the applicants listed in it never leave their device.
+// The Home Assistant version serves that same page (see scripts/export-rules.mts). It runs the same fill_forms.py that Claude would, on
 // Python for the browser (Pyodide). Filling them here in the Worker isn't an
 // option: Cloudflare's free plan allows 10 ms of processing per request.
 //
@@ -39,21 +41,21 @@ export async function fillRoutes(request: Request, kv: KVNamespace, page: (body:
   const f = await getFillPage(kv, id);
   if (!f) return page("<h1>Link expired</h1><p>This page has expired. Ask Claude for a new link.</p>", 404);
   const nonce = crypto.randomUUID();
-  return page(body(f, nonce), 200, new Headers({
+  return page(body(f, nonce, JSON.stringify({ ...f, lib: LIBRARY }).replace(/</g, "\\u003c")), 200, new Headers({
     "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}' 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
   }));
 }
 
-const body = (f: FillPage, nonce: string) => `<h1>${f.title.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</h1>
+export const body = (f: Pick<FillPage, "title" | "own">, nonce: string, data: string, lib = LIB) => `<h1>${f.title.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</h1>
 <p>This page fills in the official ${f.own ? "log book" : "forms"} here, in your own browser. The first time takes up to a minute.</p>
 <p id="status" role="status">Starting…</p>
 <div id="files"></div><ul id="checks"></ul>
-<details id="own"><summary>${f.own ? "Choose my log book" : "Use blank forms I already have"}</summary>
+${f.own ? `<p id="fresh" hidden><button type="button">Start a new log book</button></p>\n` : ""}<details id="own"><summary>${f.own ? "Choose my log book" : "Use blank forms I already have"}</summary>
 <p>${f.own ?? "Choose the blank coversheet and the blank log together."}</p><input type="file" id="mine" multiple accept="${f.own ? ".xlsx" : ".pdf,.docx"}"></details>
 <p class="note">${f.own ? "Check every row before you use it. The filled log book and the one you choose" : "Check every page, then sign and date them yourself. The filled forms"} never leave this device unless you send them. This link works for an hour.</p>
 <script nonce="${nonce}">
-const F = ${JSON.stringify({ ...f, lib: LIBRARY }).replace(/</g, "\\u003c")}, LIB = ${JSON.stringify(LIB)};
+const F = ${data}, LIB = ${JSON.stringify(lib)};
 ${CLIENT}
 </script>`;
 
@@ -95,8 +97,9 @@ function show(name, data) {
   $("files").append(p);
 }
 let runs = 0;
+const lock = (on) => { for (const x of document.querySelectorAll("#mine, #fresh button")) x.disabled = on; };
 async function fill(blanks) {
-  $("files").replaceChildren(); $("checks").replaceChildren(); $("mine").disabled = true;
+  $("files").replaceChildren(); $("checks").replaceChildren(); lock(true);
   try {
     say("Loading Python (about 13 MB the first time)…");
     const [py, script] = await Promise.all([start(), get(F.script)]);
@@ -120,15 +123,19 @@ _o.getvalue()` + "`" + String.raw`);
     for (const line of out.split("\n").filter((l) => l && !/^(Made|Log pages)/.test(l))) {
       const li = document.createElement("li"); li.textContent = line; $("checks").append(li);
     }
-    say(made.length ? F.own ? "Done. Save the new copy, then look through it." : "Done. Save both files, then look through them." : "Nothing was filled.");
+    say(made.length ? F.own ? "Done. Save the new copy, look through it, then keep it as your log book: type your pilot medicals into it, and choose it here next time." : "Done. Save both files, then look through them." : "Nothing was filled.");
     if (!made.length) $("own").open = true;
   } catch (e) {
     console.error(e);
     say("That didn't work: " + (String(e.message || e).trim().split("\n").pop()) + " Reload the page to try again, or tell Claude what it says here.");
   }
-  $("mine").disabled = false;
+  lock(false);
 }
 $("mine").onchange = async (e) => fill(await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }))));
-if (F.blanks.length) fill(F.blanks);
-else { $("own").open = true; say(F.own ? "Choose your log book below." : "No blank forms were found for this year. Choose your own copies below."); }
+if (F.own) {
+  $("own").open = true;
+  if (F.blanks.length) { $("fresh").hidden = false; $("fresh").firstChild.onclick = () => fill(F.blanks); }
+  say(F.blanks.length ? "Already have a log book? Choose it below, and everything in it is kept. If not, start a new one." : "Choose your log book below. Everything already in it is kept.");
+} else if (F.blanks.length) fill(F.blanks);
+else { $("own").open = true; say("No blank forms were found for this year. Choose your own copies below."); }
 `;

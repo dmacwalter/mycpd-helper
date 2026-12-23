@@ -18,6 +18,7 @@ import { textPdf, wordCount } from "./pdf";
 import { totalsOf, acasmPdf, acasmCsv, type AcasmRow } from "./logbook";
 import { ACASM_LOG, sortLog } from "./acasm-log";
 import { logFillerScript } from "./form-filler";
+import { blankLog } from "./forms";
 import { zip } from "./zip";
 import { BODIES, BODY_FIELDS, type Layer } from "./bodies";
 import { casaReport, margins, poolOf, requirementsFor, review, shortOf, sumHours } from "./avmo";
@@ -633,7 +634,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "acasm_logbook", acasm: true,
-    description: "ACAsM registrar log book from myCPD. preview (default) sorts aerospace entries by the 'ACAsM log:' line in their notes and lists what's unsorted or blank; make adds them to the user's own copy of the Excel log book. Never fills in applicants' details. Read acasm_reference training first.",
+    description: "ACAsM registrar log book from myCPD. preview (default) sorts aerospace entries by the 'ACAsM log:' line in their notes and lists what's unsorted or blank; make gives a page that adds them to the Excel log book kept on the user's device. Never fills in applicants' details. Read acasm_reference training first.",
     inputSchema: obj({
       mode: { type: "string", enum: ["preview", "make"] }, year,
       from: { type: "string", description: "YYYY-MM-DD, for a term or other period instead of a year" }, to: { type: "string", description: "YYYY-MM-DD" },
@@ -653,13 +654,12 @@ export const TOOLS: Tool[] = [
       if (!rows.length) return { ...out, made: false, note: "Nothing is sorted yet, so there is nothing to add." };
       const name = `ACAsM log book to ${to}.xlsx`, id = await putDownload(c.kv, "fill_forms.py", "text/x-python", new TextEncoder().encode(logFillerScript({ name, rows })).buffer as ArrayBuffer);
       const script = `${c.origin}/files/${id}/fill_forms.py`;
-      const page = await putFillPage(c.kv, { title: "ACAsM registrar log book", script, blanks: [], own: "Choose your log book, blank or part filled (the Excel file from ACAsM's member site). It's read here and isn't sent anywhere." });
+      const blank = (await getProfile(c.kv, c.memberId))?.acasm === "registrar" ? await blankLog(c.kv, c.session) : undefined; // registrars only
+      const blanks = blank ? [{ name: "blank.xlsx", link: `${c.origin}/files/${await putDownload(c.kv, "blank.xlsx", blank.type, blank.data)}/blank.xlsx` }] : [];
+      const page = await putFillPage(c.kv, { title: "ACAsM registrar log book", script, blanks, own: ACASM_LOG.own });
       return {
         ...out, made: true, rows: rows.length,
-        fill: {
-          page: `${c.origin}/fill/${page}`, run: `curl -fsSO '${script}' && python3 fill_forms.py`,
-          how: "Give the user the page link: they choose their own log book and get back a copy with the rows added, without it leaving their device. Only if they've already put a blank one in this chat, use run in the sandbox folder that holds it; it writes to filled. Never ask them to upload a log book that has applicants in it. Rows already in the log aren't added twice.",
-        },
+        fill: { page: `${c.origin}/fill/${page}`, how: ACASM_LOG.how, ...(blank ? {} : { no_blank: ACASM_LOG.no_blank }) },
         links_expire: "in 1 hour",
       };
     },

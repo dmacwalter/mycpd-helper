@@ -2,18 +2,23 @@
 these run on a made-up workbook with made-up headings, and once more on the
 real blank when MYCPD_TEMPLATES points at a folder holding it. All entries and
 applicants are invented."""
+import importlib.util
 import io
 import os
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
 import pytest
 
-from custom_components.mycpd import acasm_log as al
 
 from .test_forms import act
 from .test_integration import Y, FakeMyCpd, call, entry  # noqa: F401  (entry is a fixture)
 
+_spec = importlib.util.spec_from_file_location("acasm_log", Path(__file__).parent.parent / "scripts" / "acasm_log.py")
+al = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(al)
 openpyxl = pytest.importorskip("openpyxl")
 REAL = [p for p in Path(os.environ.get("MYCPD_TEMPLATES") or "/nonexistent").rglob("*.xlsx") if al.is_log(p.read_bytes())]
 SHEETS = {k: [f"{k} heading {i}" for i in range(len(f))] for k, (_, f, _) in al.LOG_SHEETS.items()}
@@ -117,26 +122,45 @@ def test_a_changed_or_unrelated_workbook_is_refused(blank):
             al.fill_log(bad, ROWS)
 
 
-async def test_the_action_fills_the_users_own_copy(hass, entry, blank):  # noqa: F811
+async def test_the_action_gives_a_page_and_never_sees_the_log_book(hass, entry, blank, hass_client_no_auth, tmp_path):  # noqa: F811
     fake = entry.runtime_data.client
     fake.acts = {x["key"]: x for x in [
-        act("c1", f"{Y}-02-09", "AVMO: Made-up hypoxia course", ea=2, notes="Learned things.\n\nACAsM log: course; organisation: Example Society"),
+        act("c1", f"{Y}-02-09", "AVMO: Made-up hypoxia <course>", ea=2, notes="Learned things.\n\nACAsM log: course; organisation: Example Society"),
         act("c2", f"{Y}-03-09", "AVMO: Made-up mini-CEX", rp=1, notes="ACAsM log: mini-CEX; assessor: Dr Example; role: Supervisor", files=("signed%20form.pdf",))]}
+    asked = []
+
+    async def template(form, year):
+        asked.append((form, year))
+        return blank
+    fake.template = template
     assert "note" in await call(hass, "acasm_logbook")  # no ACAsM standing yet
-    await call(hass, "set_role", acasm="registrar")
-    assert (await call(hass, "acasm_logbook"))["made"] is False
+    await call(hass, "set_role", acasm="fellow")
     r = await call(hass, "acasm_logbook", mode="make")
-    assert "ACAsM's member site" in r["refused"]
-    folder = Path(hass.config.path("mycpd", "templates"))
-    folder.mkdir(parents=True, exist_ok=True)
-    mine = folder / f"test_log_{os.getpid()}.xlsx"
-    mine.write_bytes(blank)
-    try:
-        r = await call(hass, "acasm_logbook", mode="make")
-        assert r["made"] and r["added"] == {"courses": 1, "assessments": 1}
-        out = Path(r["file"]["file"]).read_bytes()
-        assert table(out, 3)[1][1:3] == ["Example Society", "Made-up hypoxia course"] and table(out, 3)[1][4] == "Learned things."
-        assert table(out, 5)[1][3:6] == ["Dr Example", "Supervisor", "signed form.pdf"]
-        assert mine.read_bytes() == blank
-    finally:
-        mine.unlink()
+    assert r["made"] and "no_blank" in r["fill"] and not asked  # the blank is for registrars
+    await call(hass, "set_role", acasm="registrar")
+    assert (await call(hass, "acasm_logbook"))["made"] is False and not asked
+    r = await call(hass, "acasm_logbook", mode="make")
+    assert r["rows"] == 2 and "no_blank" not in r["fill"] and asked == [("acasm_log", 2026)]
+
+    web, path = await hass_client_no_auth(), "/api/" + r["fill"]["page"].split("/api/")[1]
+    page = await (await web.get(path)).text()
+    assert "Start a new log book" in page and "blank.xlsx" in page and "hypoxia" not in page
+    assert "@NONCE@" not in page and "@DATA@" not in page
+    assert await (await web.get(path + "/blank.xlsx")).read() == blank
+    for gone in (path + "x", path + "/other"):
+        assert (await web.get(gone)).status == 410
+    assert (await web.post(path, data=b"x")).status == 405  # nothing can be sent to it
+    assert (await web.get("/api/mycpd/fill-lib/other.js")).status == 404
+
+    if not REAL:
+        return  # the script in the page knows only the real log book
+    (tmp_path / "fill_forms.py").write_bytes(await (await web.get(path + "/fill_forms.py")).read())
+    wb = openpyxl.load_workbook(io.BytesIO(blank))
+    wb.worksheets[0].append([None, "000000", "Madeup", "Pat"])
+    wb.save(tmp_path / "mine.xlsx")
+    ran = subprocess.run([sys.executable, "fill_forms.py"], cwd=tmp_path, capture_output=True, text=True)
+    assert ran.returncode == 0 and "Madeup" not in ran.stdout, ran.stderr
+    out = next((tmp_path / "filled").iterdir()).read_bytes()
+    assert table(out, 3)[1][1:3] == ["Example Society", "Made-up hypoxia <course>"] and table(out, 3)[1][4] == "Learned things."
+    assert table(out, 5)[1][3:6] == ["Dr Example", "Supervisor", "signed form.pdf"]
+    assert any("Madeup" in map(str, row) for row in table(out, 0))

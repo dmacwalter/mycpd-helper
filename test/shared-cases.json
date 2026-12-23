@@ -3282,7 +3282,7 @@
       "problem": "This looks like it has someone's aviation reference number in it. Take it out of the myCPD entry first."
      }
     ],
-    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar fills that sheet in themselves.",
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
     "made": false
    }
   },
@@ -3554,7 +3554,7 @@
     ],
     "unsorted": [],
     "problems": [],
-    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar fills that sheet in themselves.",
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
     "made": false
    }
   },
@@ -3813,7 +3813,7 @@
     ],
     "unsorted": [],
     "problems": [],
-    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar fills that sheet in themselves.",
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
     "made": false
    }
   },
@@ -4289,7 +4289,7 @@
     "ready": [],
     "unsorted": [],
     "problems": [],
-    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar fills that sheet in themselves.",
+    "medicals": "The log book's sheet of pilot medicals is left alone: it asks for applicants' names and aviation reference numbers, which don't belong in myCPD or this chat. The registrar types them into the log book kept on their own device, and each update keeps them.",
     "made": false,
     "note": "Nothing is sorted yet, so there is nothing to add."
    }

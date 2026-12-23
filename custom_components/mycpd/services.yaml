@@ -794,11 +794,11 @@ acasm_summary:
     config_entry_id: *id001
 acasm_logbook:
   name: ACAsM registrar log book
-  description: Sorts entries by the 'ACAsM log:' line in their notes (preview), then adds them to the user's own Excel log book (make). Registrars only.
+  description: Sorts entries by the 'ACAsM log:' line in their notes (preview), then gives a page that adds them to the Excel log book on the user's own device (make). Registrars only.
   fields:
     mode:
       name: Mode
-      description: preview (default) makes nothing; make adds the rows.
+      description: preview (default) makes nothing; make gives the page.
       required: false
       selector:
         select:
@@ -825,11 +825,6 @@ acasm_logbook:
       description: Activity key to the line's text, once the user agrees.
       required: false
       selector: *id019
-    log_book:
-      name: Log book
-      description: Path to the user's copy; default the newest in Media, mycpd, templates.
-      required: false
-      selector: *id002
     config_entry_id: *id001
 tag_avmo:
   name: Mark as AVMO

@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.23d";
+export const RULES_VERSION = "2026.12.23e";
 
 // What's kept about the user: their role, and who they send year-end CPD to. MO =
 // medical officer with no aviation credential. Names are asked only when making
@@ -97,8 +97,8 @@ export const ACASM_REFERENCE = {
 - Many of these training items are also CPD: a supervisor or assessor logs RP; a trainee who undergoes a mini-CEX or CbD logs EA/RP; a published paper or conference talk is EA plus RP for the reflection. Suggest logging them as they happen, AVMO-prefixed.
 - myCPD is the one store for training records: log each activity once, with its hours only where they are genuine CPD, and attach its supporting documents (signed assessment forms, certificates, reflections) to that entry. An assessment form isn't CPD by itself and a logged entry isn't a pass: the assessor's signed form is. Never write ratings, assessor's comments or signatures.
 - Log book: ACAsM's Excel workbook. So the year-end extract needs no retyping, end the entry's notes with one line saying where it goes, for example "ACAsM log: course; organisation: ASAM; location: Brisbane". Kinds and their fields: course (event, organisation, location, notes); presentation (title, organisation, event, location, notes); site visit (activity, location, supervisor, notes); clinical scenario (scenario, outcome, domains, by number); mini-CEX, case-based discussion, critical appraisal, case report, literature review, EBM report or research project (details, assessor, role, documentation). The entry's title, notes and attachment names fill in what the line leaves out. Use only what the user said, and leave the rest blank. "ACAsM log: none" means it doesn't belong in the log; an entry that goes on two sheets gets two lines. The line counts towards the 1000 characters.
-- Extracting it: acasm_logbook preview, go through unsorted entries and blanks with the user, offer to save agreed lines to myCPD (update_activity append_notes, after their yes), then make.
-- Privacy: nothing in myCPD or this chat may identify a patient or applicant: no names, aviation reference numbers, dates of birth or identifiable Defence details. Describe cases de-identified. The registrar fills in the log book's pilot medicals sheet themselves.`,
+- Extracting it: acasm_logbook preview, go through unsorted entries and blanks with the user, offer to save agreed lines to myCPD (update_activity append_notes, after their yes), then make, which gives a page. The registrar keeps one running log book on their own device and picks it there each time.
+- Privacy: nothing in myCPD or this chat may identify a patient or applicant: no names, aviation reference numbers, dates of birth or identifiable Defence details. Describe cases de-identified. The registrar types pilot medicals straight into the log book on their own device, never here.`,
 };
 
 /** Shown wherever a registrar sees the figures. */

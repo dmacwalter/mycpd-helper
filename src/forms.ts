@@ -27,14 +27,21 @@ async function newPass(kv: KVNamespace, session: () => Promise<Session>): Promis
   return pass;
 }
 
+/** ACAsM's registrar log book. It isn't yearly; 2026 names this layout. Only ask
+ * for it when the profile says registrar: the store can't tell who is one. */
+export const blankLog = async (kv: KVNamespace, session: () => Promise<Session>): Promise<BlankForm | undefined> =>
+  (await fetchForms(kv, session, [["acasm_log", "ACAsM registrar log book"]], 2026))[0];
+
 /** The set's blank forms for a year; empty if the store hasn't got them or can't be reached. */
-export async function blankForms(kv: KVNamespace, session: () => Promise<Session>, set: FormSet, year: number): Promise<BlankForm[]> {
+export const blankForms = (kv: KVNamespace, session: () => Promise<Session>, set: FormSet, year: number) => fetchForms(kv, session, FORM_SETS[set], year);
+
+async function fetchForms(kv: KVNamespace, session: () => Promise<Session>, forms: readonly (readonly [string, string])[], year: number): Promise<BlankForm[]> {
   const ask = (id: string, pass: string) => fetch(`${STORE_URL}/v1/templates/${id}/${year}`, { headers: { Authorization: "Bearer " + pass } });
   try {
     let pass = await kv.get(PASS_KEY);
     let fresh = false; // a new pass is asked for once at most
     const out: BlankForm[] = [];
-    for (const [id, title] of FORM_SETS[set]) {
+    for (const [id, title] of forms) {
       if (!pass) { pass = await newPass(kv, session); fresh = true; }
       if (!pass) return out;
       let r = await ask(id, pass);
@@ -46,7 +53,7 @@ export async function blankForms(kv: KVNamespace, session: () => Promise<Session
       if (!r.ok) continue;
       const data = await r.arrayBuffer();
       const type = r.headers.get("Content-Type") ?? "application/octet-stream";
-      if (data.byteLength <= MAX) out.push({ title, type, ext: type === "application/pdf" ? "pdf" : "docx", data });
+      if (data.byteLength <= MAX) out.push({ title, type, ext: type === "application/pdf" ? "pdf" : type.endsWith("spreadsheetml.sheet") ? "xlsx" : "docx", data });
     }
     return out;
   } catch (e) {

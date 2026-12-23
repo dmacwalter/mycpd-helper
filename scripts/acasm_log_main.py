@@ -23,7 +23,7 @@ def main() -> int:
     print("Rows added: " + (", ".join(f"{k.replace('_', ' ')} {n}" for k, n in added.items()) or "none"))
     if already:
         print(f"Already in the log, so not added again: {already}")
-    print("Left for the user: the pilot medicals sheet, and any blank columns")
+    print("Left for you to fill in: the pilot medicals sheet, and any blank columns")
     return 0
 
 

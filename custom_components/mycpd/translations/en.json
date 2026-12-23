@@ -888,11 +888,11 @@
     },
     "acasm_logbook": {
       "name": "ACAsM registrar log book",
-      "description": "Sorts entries by the 'ACAsM log:' line in their notes (preview), then adds them to the user's own Excel log book (make). Registrars only.",
+      "description": "Sorts entries by the 'ACAsM log:' line in their notes (preview), then gives a page that adds them to the Excel log book on the user's own device (make). Registrars only.",
       "fields": {
         "mode": {
           "name": "Mode",
-          "description": "preview (default) makes nothing; make adds the rows."
+          "description": "preview (default) makes nothing; make gives the page."
         },
         "year": {
           "name": "Year",
@@ -909,10 +909,6 @@
         "lines": {
           "name": "Lines",
           "description": "Activity key to the line's text, once the user agrees."
-        },
-        "log_book": {
-          "name": "Log book",
-          "description": "Path to the user's copy; default the newest in Media, mycpd, templates."
         },
         "config_entry_id": {
           "name": "Account",

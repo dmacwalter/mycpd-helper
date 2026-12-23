@@ -4,7 +4,8 @@ import { writeFileSync } from "node:fs";
 import { RACGP_RULES, AVMO_RULES, ACASM_RULES, ACASM_REFERENCE, RULES_VERSION, YEAR_END_GUIDE, LIKELY, POSSIBLE, EMAIL_HINTS, PLR_WORDS, AI_TELLS, AVMO_PATTERNS } from "../src/rules";
 import { ACASM_LOG } from "../src/acasm-log";
 import { VERSION } from "../src/version";
-import { formFillerModule } from "./form-filler.mts";
+import { body, LIBRARY } from "../src/fill-page";
+import { formFiller, formFillerModule } from "./form-filler.mts";
 import { bodiesModule } from "./bodies.mts";
 writeFileSync(new URL("../custom_components/mycpd/rules.json", import.meta.url),
   JSON.stringify({ version: RULES_VERSION, helper: VERSION, racgp: RACGP_RULES, avmo: AVMO_RULES, acasm: ACASM_RULES, acasm_reference: ACASM_REFERENCE, acasm_log: ACASM_LOG, year_end_guide: YEAR_END_GUIDE, aviation_likely: LIKELY, aviation_possible: POSSIBLE,
@@ -16,6 +17,13 @@ writeFileSync(new URL("../custom_components/mycpd/rules.json", import.meta.url),
 
 // And the form-filling script the Cloudflare version hands to the user's Claude.
 writeFileSync(new URL("../src/form-filler.ts", import.meta.url), formFillerModule());
+
+// And the log book page the Home Assistant version serves: the same page and script.
+const { log, logMain } = formFiller();
+writeFileSync(new URL("../custom_components/mycpd/log_page.json", import.meta.url), JSON.stringify({
+  title: "ACAsM registrar log book", library: LIBRARY, script: log + "\nDATA = @DATA@\n\n" + logMain,
+  page: body({ title: "ACAsM registrar log book", own: ACASM_LOG.own }, "@NONCE@", "@DATA@", "/api/mycpd/fill-lib/"),
+}, null, 2) + "\n");
 
 // And each body's requirements, from the same files the Home Assistant version reads.
 writeFileSync(new URL("../src/bodies-data.ts", import.meta.url), bodiesModule());
