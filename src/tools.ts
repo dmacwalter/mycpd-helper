@@ -17,8 +17,9 @@ import { getProfile, setProfile, getSettings, setSettings, getTags, setTags, get
 import { textPdf, wordCount } from "./pdf";
 import { totalsOf, acasmPdf, acasmCsv, type AcasmRow } from "./logbook";
 import { ACASM_LOG, sortLog } from "./acasm-log";
-import { logFillerScript } from "./form-filler";
-import { blankLog } from "./forms";
+import { ACASM_FORMS, formValues } from "./acasm-forms";
+import { acasmFormScript, logFillerScript } from "./form-filler";
+import { blankAcasmForm, blankLog } from "./forms";
 import { zip } from "./zip";
 import { BODIES, BODY_FIELDS, type Layer } from "./bodies";
 import { casaReport, margins, poolOf, requirementsFor, review, shortOf, sumHours } from "./avmo";
@@ -656,11 +657,44 @@ export const TOOLS: Tool[] = [
       const script = `${c.origin}/files/${id}/fill_forms.py`;
       const blank = (await getProfile(c.kv, c.memberId))?.acasm === "registrar" ? await blankLog(c.kv, c.session) : undefined; // registrars only
       const blanks = blank ? [{ name: "blank.xlsx", link: `${c.origin}/files/${await putDownload(c.kv, "blank.xlsx", blank.type, blank.data)}/blank.xlsx` }] : [];
-      const page = await putFillPage(c.kv, { title: "ACAsM registrar log book", script, blanks, own: ACASM_LOG.own });
+      const page = await putFillPage(c.kv, { title: "ACAsM registrar log book", script, blanks, own: ACASM_LOG.page });
       return {
         ...out, made: true, rows: rows.length,
         fill: { page: `${c.origin}/fill/${page}`, how: ACASM_LOG.how, ...(blank ? {} : { no_blank: ACASM_LOG.no_blank }) },
         links_expire: "in 1 hour",
+      };
+    },
+  },
+  {
+    name: "acasm_form", acasm: true,
+    description: "ACAsM registrar forms, filled with the registrar's own parts. preview (default) lists what the registrar writes, how much fits and what's left for others, with the myCPD entry if key is given; make gives a page that fills the PDF on the user's device. Never fills ratings, assessors' comments or signatures.",
+    inputSchema: obj({
+      form: { type: "string", enum: Object.keys(ACASM_FORMS.forms) }, mode: { type: "string", enum: ["preview", "make"] },
+      key: { type: "string", description: "The myCPD entry it's about" },
+      fields: { type: "object", additionalProperties: { type: "string" }, description: "Field to text, as preview lists them, once the user agrees" },
+      registrar: { type: "string", description: "Name; on this form only, not saved" }, supervisor: { type: "string" }, assessor: { type: "string" }, site: { type: "string", description: "Training site" },
+      semester: { type: "integer", enum: [1, 2] }, year,
+    }, ["form"]), annotations: RO,
+    run: async (a, c) => {
+      const f = Object.hasOwn(ACASM_FORMS.forms, a.form) ? ACASM_FORMS.forms[a.form] : null;
+      if (!f) throw new Error(`form must be one of: ${Object.keys(ACASM_FORMS.forms).join(", ")}.`);
+      const x = a.key ? await (await api(c)).get(String(a.key)) : null;
+      if (a.key && !x) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be opened this way.");
+      const kind = ACASM_FORMS.log[a.form], values = formValues(a.form, a);
+      const out = {
+        form: a.form, title: f.title, ...(x ? { entry: { key: x.key, date: x.date, title: x.title, notes: x.notes, attachments: x.attachments.map((n) => decodeURIComponent(n.attachment_name)) } } : {}),
+        left_for_others: f.left, ...(kind ? { log_line: `ACAsM log: ${kind}${values.assessor ? `; assessor: ${values.assessor}` : ""}` } : {}),
+      };
+      if (a.mode !== "make") return { ...out, made: false, fields: f.fields, also: [...Object.keys(ACASM_FORMS.people), "semester", "year"], how: ACASM_FORMS.draft };
+      if (!Object.keys(values).length) return { ...out, made: false, note: "Nothing was given to fill in." };
+      const name = `ACAsM ${f.title}${x ? ` ${x.date}` : a.year ? ` ${a.year}${a.semester ? ` semester ${a.semester}` : ""}` : ""}.pdf`;
+      const id = await putDownload(c.kv, "fill_forms.py", "text/x-python", new TextEncoder().encode(acasmFormScript({ form: a.form, title: f.title, left: f.left, name, values })).buffer as ArrayBuffer);
+      const blank = (await getProfile(c.kv, c.memberId))?.acasm === "registrar" ? await blankAcasmForm(c.kv, c.session, a.form) : undefined; // registrars only
+      const blanks = blank ? [{ name: "blank.pdf", link: `${c.origin}/files/${await putDownload(c.kv, "blank.pdf", blank.type, blank.data)}/blank.pdf` }] : [];
+      const page = await putFillPage(c.kv, { title: `ACAsM ${f.title.toLowerCase()}`.replace("mini-cex", "mini-CEX"), script: `${c.origin}/files/${id}/fill_forms.py`, blanks, own: ACASM_FORMS.page });
+      return {
+        ...out, made: true, given: Object.keys(values), not_given: Object.keys(f.fields).filter((k) => !values[k]),
+        fill: { page: `${c.origin}/fill/${page}`, how: ACASM_FORMS.how, ...(blank ? {} : { no_blank: ACASM_FORMS.no_blank }) }, links_expire: "in 1 hour",
       };
     },
   },

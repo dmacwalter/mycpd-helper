@@ -22,6 +22,7 @@ async function reply(k: any): Promise<unknown> {
     const byKey = (key: string) => k.activities.find((a: any) => a.activitykey === key) ?? null;
     const data = op === "listActivities" ? { getMemberActivities: { items: k.activities.filter((a: any) => fromMyCpdDate(a.date).startsWith(v.cycleName)), nextToken: null } }
       : op === "batchActivities" ? Object.fromEntries(Object.keys(v).filter((x) => /^k\d+$/.test(x)).map((x) => ["a" + x.slice(1), byKey(v[x])]))
+      : op === "activityByKey" ? { getMemberActivityByKey: byKey(v.activitykey) }
       : op === "requirements" ? { getRequirementsSummary: k.requirements_summary } : op === "pdp" ? { getPdpDetails: k.pdp } : assert.fail(op);
     return Response.json({ data });
   }) as typeof fetch;

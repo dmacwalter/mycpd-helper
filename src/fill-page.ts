@@ -1,7 +1,7 @@
 // The fill page: fills the official year-end forms in the user's own browser,
 // for people whose Claude can't download from this helper (Claude's free plan may
-// not let you add websites). It also adds rows to an ACAsM registrar's log book
-// (where own is set), so the applicants listed in it never leave their device.
+// not let you add websites). It also fills an ACAsM registrar's log book and
+// forms (where own is set), so what's in them never leaves their device.
 // The Home Assistant version serves that same page (see scripts/export-rules.mts). It runs the same fill_forms.py that Claude would, on
 // Python for the browser (Pyodide). Filling them here in the Worker isn't an
 // option: Cloudflare's free plan allows 10 ms of processing per request.
@@ -48,12 +48,12 @@ export async function fillRoutes(request: Request, kv: KVNamespace, page: (body:
 }
 
 export const body = (f: Pick<FillPage, "title" | "own">, nonce: string, data: string, lib = LIB) => `<h1>${f.title.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</h1>
-<p>This page fills in the official ${f.own ? "log book" : "forms"} here, in your own browser. The first time takes up to a minute.</p>
+<p>This page fills in the official ${f.own?.what ?? "forms"} here, in your own browser. The first time takes up to a minute.</p>
 <p id="status" role="status">Starting…</p>
 <div id="files"></div><ul id="checks"></ul>
-${f.own ? `<p id="fresh" hidden><button type="button">Start a new log book</button></p>\n` : ""}<details id="own"><summary>${f.own ? "Choose my log book" : "Use blank forms I already have"}</summary>
-<p>${f.own ?? "Choose the blank coversheet and the blank log together."}</p><input type="file" id="mine" multiple accept="${f.own ? ".xlsx" : ".pdf,.docx"}"></details>
-<p class="note">${f.own ? "Check every row before you use it. The filled log book and the one you choose" : "Check every page, then sign and date them yourself. The filled forms"} never leave this device unless you send them. This link works for an hour.</p>
+${f.own ? `<p id="fresh" hidden><button type="button">${f.own.fresh}</button></p>\n` : ""}<details id="own"><summary>${f.own?.choose ?? "Use blank forms I already have"}</summary>
+<p>${f.own?.hint ?? "Choose the blank coversheet and the blank log together."}</p><input type="file" id="mine" multiple accept="${f.own?.accept ?? ".pdf,.docx"}"></details>
+<p class="note">${f.own?.note ?? "Check every page, then sign and date them yourself. The filled forms"} never leave this device unless you send them. This link works for an hour.</p>
 <script nonce="${nonce}">
 const F = ${data}, LIB = ${JSON.stringify(lib)};
 ${CLIENT}
@@ -103,7 +103,7 @@ async function fill(blanks) {
   try {
     say("Loading Python (about 13 MB the first time)…");
     const [py, script] = await Promise.all([start(), get(F.script)]);
-    say(F.own ? "Filling the log book…" : "Filling the forms…");
+    say("Filling the " + (F.own?.what ?? "forms") + "…");
     const dir = "/home/pyodide/run" + ++runs;
     py.FS.mkdir(dir);
     py.FS.writeFile(dir + "/fill_forms.py", script);
@@ -123,7 +123,7 @@ _o.getvalue()` + "`" + String.raw`);
     for (const line of out.split("\n").filter((l) => l && !/^(Made|Log pages)/.test(l))) {
       const li = document.createElement("li"); li.textContent = line; $("checks").append(li);
     }
-    say(made.length ? F.own ? "Done. Save the new copy, look through it, then keep it as your log book: type your pilot medicals into it, and choose it here next time." : "Done. Save both files, then look through them." : "Nothing was filled.");
+    say(made.length ? F.own ? F.own.done : "Done. Save both files, then look through them." : "Nothing was filled.");
     if (!made.length) $("own").open = true;
   } catch (e) {
     console.error(e);
@@ -135,7 +135,7 @@ $("mine").onchange = async (e) => fill(await Promise.all([...e.target.files].map
 if (F.own) {
   $("own").open = true;
   if (F.blanks.length) { $("fresh").hidden = false; $("fresh").firstChild.onclick = () => fill(F.blanks); }
-  say(F.blanks.length ? "Already have a log book? Choose it below, and everything in it is kept. If not, start a new one." : "Choose your log book below. Everything already in it is kept.");
+  say(F.blanks.length ? F.own.start : F.own.start_own);
 } else if (F.blanks.length) fill(F.blanks);
 else { $("own").open = true; say("No blank forms were found for this year. Choose your own copies below."); }
 `;

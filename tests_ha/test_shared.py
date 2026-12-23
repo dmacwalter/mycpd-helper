@@ -32,6 +32,7 @@ def client_for(case):
 
         async def _gql(self, name, v):
             return {"listActivities": {"getMemberActivities": {"items": [a for a in acts.values() if from_mycpd(a["date"])[:4] == v.get("cycleName")], "nextToken": None}},
+                    "activityByKey": {"getMemberActivityByKey": acts.get(v.get("activitykey"))},
                     "requirements": {"getRequirementsSummary": case.get("requirements_summary")}, "pdp": {"getPdpDetails": case.get("pdp")}}[name]
 
         async def _raw(self, query, v):

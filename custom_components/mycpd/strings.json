@@ -916,6 +916,56 @@
         }
       }
     },
+    "acasm_form": {
+      "name": "ACAsM registrar form",
+      "description": "Lists what the registrar writes on a College form (preview), then gives a page that fills the PDF on the user's own device (make). Never ratings, assessors' comments or signatures.",
+      "fields": {
+        "form": {
+          "name": "Form",
+          "description": "Which form."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "preview (default) makes nothing; make gives the page."
+        },
+        "key": {
+          "name": "Activity key",
+          "description": "The myCPD entry it's about."
+        },
+        "fields": {
+          "name": "Fields",
+          "description": "Field to text, as preview lists them, once the user agrees."
+        },
+        "registrar": {
+          "name": "Registrar",
+          "description": "Name; on this form only, not saved."
+        },
+        "supervisor": {
+          "name": "Supervisor",
+          "description": "Name."
+        },
+        "assessor": {
+          "name": "Assessor",
+          "description": "Name."
+        },
+        "site": {
+          "name": "Training site",
+          "description": "Where."
+        },
+        "semester": {
+          "name": "Semester",
+          "description": "1 or 2."
+        },
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only with several accounts."
+        }
+      }
+    },
     "tag_avmo": {
       "name": "Mark as AVMO",
       "description": "Preview, then apply: adds 'AVMO: ' to Quick Log titles or tags other entries locally. Aviation roles only.",

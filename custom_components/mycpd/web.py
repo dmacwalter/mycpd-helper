@@ -8,7 +8,8 @@ random token (never the user's Home Assistant token):
 - /api/mycpd/file/<token>/<name>: a generated form, statement or backup, for
   an hour, so Claude can fetch it to show or check it.
 - /api/mycpd/fill/<token>: a page, for an hour, that adds rows to an ACAsM
-  registrar's log book in their own browser. The log book is never sent here.
+  registrar's log book, or fills one of the College's forms, in their own
+  browser. The log book or form is never sent here.
 
 Only the entry key and file name are logged, never file content."""
 from __future__ import annotations
@@ -64,6 +65,8 @@ class Download:
 
 @dataclass
 class Page:
+    kind: str  # log or form
+    title: str
     files: dict[str, bytes]  # kept in memory only
     expires: float
 
@@ -100,10 +103,10 @@ class Links:
         self.downloads[token] = Download(path, path.name, time.time() + DOWNLOAD_TTL)
         return token
 
-    def new_page(self, files: dict[str, bytes]) -> str:
+    def new_page(self, kind: str, title: str, files: dict[str, bytes]) -> str:
         self.cleanup()
         token = secrets.token_urlsafe(24)
-        self.pages[token] = Page(files, time.time() + DOWNLOAD_TTL)
+        self.pages[token] = Page(kind, title, files, time.time() + DOWNLOAD_TTL)
         return token
 
     def cleanup(self) -> None:
@@ -271,14 +274,14 @@ class FileView(HomeAssistantView):
 
 
 @functools.cache
-def _log_page() -> dict:
-    """The page, its script and the software it runs on, made by scripts/export-rules.mts from the Cloudflare version's."""
-    return json.loads((Path(__file__).parent / "log_page.json").read_text(encoding="utf-8"))
+def _pages() -> dict:
+    """The pages, their scripts and the software they run on, made by scripts/export-rules.mts from the Cloudflare version's."""
+    return json.loads((Path(__file__).parent / "fill_pages.json").read_text(encoding="utf-8"))
 
 
-def log_page_script(data: dict) -> bytes:
-    """The filling script with the user's rows in it. A JSON string is also a valid Python string."""
-    return _log_page()["script"].replace("@DATA@", json.dumps(json.dumps(data))).encode()
+def page_script(kind: str, data: dict) -> bytes:
+    """The filling script with the user's rows or text in it. A JSON string is also a valid Python string."""
+    return _pages()[kind]["script"].replace("@DATA@", json.dumps(json.dumps(data))).encode()
 
 
 class FillView(HomeAssistantView):
@@ -296,12 +299,13 @@ class FillView(HomeAssistantView):
             return web.Response(text="This link has expired. Ask Claude for a new one.", status=410)
         if name:
             return web.Response(body=g.files[name], content_type="application/octet-stream", headers={"Cache-Control": "no-store"})
-        p, nonce = await hass.async_add_executor_job(_log_page), secrets.token_urlsafe(16)
+        pages, nonce = await hass.async_add_executor_job(_pages), secrets.token_urlsafe(16)
+        p = pages[g.kind]
         here = f"http://x/api/mycpd/fill/{token}/"  # the page uses only a link's path, so it works at any of Home Assistant's addresses
-        data = {"own": True, "lib": p["library"], "script": here + "fill_forms.py",
-                "blanks": [{"name": n, "link": here + n} for n in g.files if n.endswith(".xlsx")]}
-        body = p["page"].replace("@NONCE@", nonce).replace("@DATA@", json.dumps(data).replace("<", "\\u003c"))
-        return web.Response(text=FILL_PAGE.format(title=html.escape(p["title"]), body=body), content_type="text/html", headers={
+        data = {"own": p["own"], "lib": pages["library"], "script": here + "fill_forms.py",
+                "blanks": [{"name": n, "link": here + n} for n in g.files if n.startswith("blank.")]}
+        body = p["page"].replace("@TITLE@", html.escape(g.title)).replace("@NONCE@", nonce).replace("@DATA@", json.dumps(data).replace("<", "\\u003c"))
+        return web.Response(text=FILL_PAGE.format(title=html.escape(g.title), body=body), content_type="text/html", headers={
             "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}' 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
             "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
@@ -316,7 +320,7 @@ class FillLibraryView(HomeAssistantView):
         hass = request.app["hass"]
         lk = links(hass)
         lk.cleanup()
-        lib = (await hass.async_add_executor_job(_log_page))["library"].get(name)
+        lib = (await hass.async_add_executor_job(_pages))["library"].get(name)
         if not lib or not lk.pages:  # only while someone has a page open
             return web.Response(text="Not found", status=404)
         try:
