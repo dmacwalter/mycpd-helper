@@ -107,6 +107,7 @@ email. Claude will offer the first time anyway.
 - AVMOs: "How am I going against the IAM minimums?", "Give me the blank IAM forms" or "Make my 2026 AVMO logbook for Serco." Claude fills in the official forms for you (or gives you a page that does), and you check and sign them.
 - DAMEs: "CASA last renewed me in March 2025 for 3 years. What counts so far?"
 - ACAsM: "Am I on track for ACAsM this year?"
+- ACAsM registrars: "Fill in my log book from this term's CPD." Everything stays logged once in myCPD, with the signed forms attached, and Claude sorts it into ACAsM's Excel log book. You use your own copy from ACAsM's member site, and fill in the pilot medicals sheet yourself, because applicants' names don't belong in myCPD or a chat.
 
 ## Is it safe?
 
@@ -264,6 +265,10 @@ helper that fills them in your browser. The filled forms, and any blank
 forms you choose there, stay on your phone or computer. Your helper fetches the free software that page runs
 on (Python) from two public sites, jsDelivr and PyPI, and sends them nothing
 about you.
+
+ACAsM registrars: the same kind of page adds your entries to your own log book.
+The log book you choose, and the applicants listed in it, stay on your phone or
+computer.
 
 To remove everything, delete the connector in Claude and the Worker in
 Cloudflare.

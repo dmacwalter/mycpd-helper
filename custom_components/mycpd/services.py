@@ -25,7 +25,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .auth import SignInError
 from .client import StoreError, attachment_names, fields_of, is_provisional_key, today
-from . import bodies, forms
+from . import acasm_log, bodies, forms
 from .const import (
     ACASM, BLOCKED, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
     RETURN_CONTENT_MAX, ROLES, VERSION,
@@ -36,7 +36,7 @@ from .web import check_file, links
 from .rules import (
     year_end_guide,
     ACASM_REGISTRAR_NOTE, AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
-    normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
+    ACASM_LOG, is_real_date, sort_log, normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
 )
 
 UPSTREAM = "dmacwalter/mycpd-helper"
@@ -800,8 +800,8 @@ def _template_roots(c: Ctx) -> list[Path]:
     return roots
 
 
-async def _template(c: Ctx, form_id: str, year: int, path: str | None) -> tuple[forms.Template | None, list[str]]:
-    """The user's own copy wins; then the maintainer's copy from the store. Refuses anything it can't identify."""
+async def _own_files(c: Ctx, path: str | None, suffixes: tuple[str, ...]) -> list[tuple[Path, bytes]]:
+    """The file at path, or everything of these types in the templates folders."""
     roots = _template_roots(c) + c.evidence_roots()
 
     def scan() -> list[tuple[Path, bytes]]:
@@ -816,10 +816,15 @@ async def _template(c: Ctx, form_id: str, year: int, path: str | None) -> tuple[
         for r in _template_roots(c):
             if r.is_dir():
                 for f in r.rglob("*"):
-                    if f.suffix.lower() in (".pdf", ".docx") and f.is_file() and f.stat().st_size < 10 * 1024 * 1024:
+                    if f.suffix.lower() in suffixes and f.is_file() and f.stat().st_size < 10 * 1024 * 1024:
                         out.append((f, f.read_bytes()))
         return out
-    found = await c.hass.async_add_executor_job(scan)
+    return await c.hass.async_add_executor_job(scan)
+
+
+async def _template(c: Ctx, form_id: str, year: int, path: str | None) -> tuple[forms.Template | None, list[str]]:
+    """The user's own copy wins; then the maintainer's copy from the store. Refuses anything it can't identify."""
+    found = await _own_files(c, path, (".pdf", ".docx"))
     if path:
         f, data = found[0]
         k, why = forms.identify(data, f.name, form_id)
@@ -1192,6 +1197,39 @@ async def acasm_summary(c: Ctx, call: ServiceCall) -> dict:
                      if d["layout"] == "application" else "Key these into the ACAsM member portal (CPD, Log your CPD) by 31 March. The name was used for this document only and isn't saved.")}
 
 
+async def acasm_logbook(c: Ctx, call: ServiceCall) -> dict:
+    """The registrar log book: entries sorted by the "ACAsM log:" line in their notes, then added to the user's own copy."""
+    d = call.data
+    y = d.get("year") or int(str(d.get("to") or d.get("from") or today())[:4])
+    start, end = d.get("from") or f"{y}-01-01", d.get("to") or f"{y}-12-31"
+    if not is_real_date(start) or not is_real_date(end) or start > end or int(end[:4]) - int(start[:4]) > 5:
+        raise HomeAssistantError("from and to must be real dates (YYYY-MM-DD), from first, at most 5 years apart.")
+    acts = [x for q in range(int(start[:4]), int(end[:4]) + 1) for x in await c.m.list(q) if start <= x["date"] <= end]
+    ask = [x["key"] for x in acts if x["kind"] == "QUICK_LOG"]
+    det = await c.m.details(ask)
+    read = {k: {"notes": str(det[k].get("description") or ""), "files": attachment_names(det[k])} for k in ask if det.get(k)}
+    rows, found = sort_log(acts, read, await c.tags(), d.get("lines") or {})
+    unread = len(ask) - len(read)
+    out = {"from": start, "to": end, **found, **({"notes_missing": unread} if unread else {}), "medicals": ACASM_LOG["medicals"]}
+    if d["mode"] != "make":
+        return {**out, "made": False}
+    if not rows:
+        return {**out, "made": False, "note": "Nothing is sorted yet, so there is nothing to add."}
+    own = await _own_files(c, d.get("log_book"), (".xlsx",))
+    books = await c.hass.async_add_executor_job(lambda: [(f.stat().st_mtime, f, data) for f, data in own if acasm_log.is_log(data)])
+    if not books:
+        return {**out, "made": False, "refused": "No ACAsM registrar log book with the known sheets and headings was found. Put your copy (from ACAsM's member site) in Home Assistant Media, "
+                f"{FOLDER}, templates and ask again, or give its path as log_book. If the College has changed it, the helper needs updating first."}
+    _, src, data = max(books, key=lambda b: b[0])
+    try:
+        filled, added, already = await c.hass.async_add_executor_job(acasm_log.fill_log, data, rows)
+    except acasm_log.LogRefused as e:
+        return {**out, "made": False, "refused": str(e)}
+    return {**out, "made": True, "used": f"your copy: {src.name}", "added": added, "already_there": already,
+            "file": await c.write_out(f"ACAsM log book to {end}.xlsx", filled),
+            "note": "A new copy; the one it was made from is unchanged. Rows already in the log weren't added twice. Next time, put the latest copy in templates or give its path as log_book."}
+
+
 async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
     y = _year(call)
     acts = await c.m.list(y)
@@ -1317,6 +1355,9 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "year_end_forms": (year_end_forms, {**FORMS_ARGS, vol.Optional("sets"): vol.All(cv.ensure_list, [vol.In(["iam", "serco_ahs", "generic"])])}, True),
     "casa_progress": (casa_progress, {vol.Optional("renewed"): cv.date, vol.Optional("period_years"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3))}, True),
     "acasm_reference": (acasm_reference, {vol.Required("section"): vol.In(["caps", "codes", "training"])}, "acasm"),
+    "acasm_logbook": (acasm_logbook, {
+        vol.Optional("mode", default="preview"): vol.In(["preview", "make"]), YEAR: vol.Coerce(int), vol.Optional("from"): cv.string, vol.Optional("to"): cv.string,
+        vol.Optional("lines"): {cv.string: cv.string}, vol.Optional("log_book"): cv.string}, "acasm"),
     "acasm_progress": (acasm_progress, {YEAR: vol.Coerce(int)}, "acasm"),
     "acasm_summary": (acasm_summary, {
         YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["annual", "application"]),

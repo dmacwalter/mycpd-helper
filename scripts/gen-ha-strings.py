@@ -6,7 +6,7 @@ T = {"text": {"text": None}, "period": {"number": {"min": 1, "max": 3, "mode": "
      "date": {"text": None}, "plr": {"select": {"options": ["CSP", "HI", "EP"], "multiple": True}},
      "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}}, "acasm": {"select": {"options": ["none", "registrar", "associate", "fellow"]}},
      "acasm_layout": {"select": {"options": ["annual", "application"]}}, "acasm_section": {"select": {"options": ["caps", "codes", "training"]}},
-     "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "serco_ahs", "generic"]}}, "sets": {"select": {"options": ["iam", "serco_ahs", "generic"], "multiple": True}},
+     "log_mode": {"select": {"options": ["preview", "make"]}}, "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "serco_ahs", "generic"]}}, "sets": {"select": {"options": ["iam", "serco_ahs", "generic"], "multiple": True}},
      "pool": {"select": {"options": ["iam", "serco_ahs"]}}, "body": {"select": {"options": ["iam", "serco_ahs", "racgp", "acasm"]}},
      "req_kind": {"select": {"options": ["uploaded", "override"]}}, "employer": {"select": {"options": ["none", "serco_ahs", "bupa", "defence"]}},
      "doc_type": {"select": {"options": ["reflection", "other"]}}, "flag": {"select": {"options": ["mo_no_audit", "rp_no_reflection", "vague_title", "notes_may_be_cut"]}},
@@ -101,6 +101,11 @@ S = {
     "name": x("Name", "For this document only; not saved.", "text"), "aerospace_only": x("Aerospace only", "List only aerospace-specific entries.", "bool"),
     "codes": x("Activity codes", "Activity key to ACAsM portal Activity Code.", "obj"), "notes": x("Notes", "Activity key to Notes for the portal.", "obj"),
     "descriptions": x("Descriptions", "Activity key to a short description.", "obj"), "signed_on": x("Signed on", "YYYY-MM-DD, optional.", "date")}),
+ "acasm_logbook": ("ACAsM registrar log book", "Sorts entries by the 'ACAsM log:' line in their notes (preview), then adds them to the user's own Excel log book (make). Registrars only.", {
+    "mode": x("Mode", "preview (default) makes nothing; make adds the rows.", "log_mode"), "year": f("year"),
+    "from": x("From", "YYYY-MM-DD, for a term instead of a year.", "date"), "to": x("To", "YYYY-MM-DD.", "date"),
+    "lines": x("Lines", "Activity key to the line's text, once the user agrees.", "obj"),
+    "log_book": x("Log book", "Path to the user's copy; default the newest in Media, mycpd, templates.", "text")}),
  "tag_avmo": ("Mark as AVMO", "Preview, then apply: adds 'AVMO: ' to Quick Log titles or tags other entries locally. Aviation roles only.", {
     "year": f("year"), "mode": x("Mode", "preview changes nothing; apply needs keys the user confirmed.", "mode"), "keys": x("Keys", "Activity keys.", "keys")}),
  "untag_avmo": ("Unmark AVMO", "Preview, then apply: removes the AVMO prefix or local tag. Aviation roles only.", {

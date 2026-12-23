@@ -792,6 +792,45 @@ acasm_summary:
       required: false
       selector: *id005
     config_entry_id: *id001
+acasm_logbook:
+  name: ACAsM registrar log book
+  description: Sorts entries by the 'ACAsM log:' line in their notes (preview), then adds them to the user's own Excel log book (make). Registrars only.
+  fields:
+    mode:
+      name: Mode
+      description: preview (default) makes nothing; make adds the rows.
+      required: false
+      selector:
+        select:
+          options:
+          - preview
+          - make
+    year:
+      name: Year
+      description: CPD year; default this year.
+      required: false
+      selector: *id004
+    from:
+      name: From
+      description: YYYY-MM-DD, for a term instead of a year.
+      required: false
+      selector: *id005
+    to:
+      name: To
+      description: YYYY-MM-DD.
+      required: false
+      selector: *id005
+    lines:
+      name: Lines
+      description: Activity key to the line's text, once the user agrees.
+      required: false
+      selector: *id019
+    log_book:
+      name: Log book
+      description: Path to the user's copy; default the newest in Media, mycpd, templates.
+      required: false
+      selector: *id002
+    config_entry_id: *id001
 tag_avmo:
   name: Mark as AVMO
   description: 'Preview, then apply: adds ''AVMO: '' to Quick Log titles or tags other entries locally. Aviation roles only.'

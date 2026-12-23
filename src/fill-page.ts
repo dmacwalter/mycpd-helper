@@ -1,4 +1,4 @@
-// The fill page: fills the official year-end forms in the user's own browser,
+// The fill page: fills the official year-end forms (and the ACAsM registrar log book, where own is set) in the user's own browser,
 // for people whose Claude can't download from this helper (Claude's free plan may
 // not let you add websites). It runs the same fill_forms.py that Claude would, on
 // Python for the browser (Pyodide). Filling them here in the Worker isn't an
@@ -46,12 +46,12 @@ export async function fillRoutes(request: Request, kv: KVNamespace, page: (body:
 }
 
 const body = (f: FillPage, nonce: string) => `<h1>${f.title.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</h1>
-<p>This page fills in the official forms here, in your own browser. The first time takes up to a minute.</p>
+<p>This page fills in the official ${f.own ? "log book" : "forms"} here, in your own browser. The first time takes up to a minute.</p>
 <p id="status" role="status">Starting…</p>
 <div id="files"></div><ul id="checks"></ul>
-<details id="own"><summary>Use blank forms I already have</summary>
-<p>Choose the blank coversheet and the blank log together.</p><input type="file" id="mine" multiple accept=".pdf,.docx"></details>
-<p class="note">Check every page, then sign and date them yourself. The filled forms never leave this device unless you send them. This link works for an hour.</p>
+<details id="own"><summary>${f.own ? "Choose my log book" : "Use blank forms I already have"}</summary>
+<p>${f.own ?? "Choose the blank coversheet and the blank log together."}</p><input type="file" id="mine" multiple accept="${f.own ? ".xlsx" : ".pdf,.docx"}"></details>
+<p class="note">${f.own ? "Check every row before you use it. The filled log book and the one you choose" : "Check every page, then sign and date them yourself. The filled forms"} never leave this device unless you send them. This link works for an hour.</p>
 <script nonce="${nonce}">
 const F = ${JSON.stringify({ ...f, lib: LIBRARY }).replace(/</g, "\\u003c")}, LIB = ${JSON.stringify(LIB)};
 ${CLIENT}
@@ -83,7 +83,7 @@ const get = async (link) => {
   return new Uint8Array(await r.arrayBuffer());
 };
 function show(name, data) {
-  const type = name.endsWith(".pdf") ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const type = name.endsWith(".pdf") ? "application/pdf" : "application/vnd.openxmlformats-officedocument." + (name.endsWith(".xlsx") ? "spreadsheetml.sheet" : "wordprocessingml.document");
   const file = new File([data], name, { type }), p = document.createElement("p"), a = document.createElement("a");
   a.href = URL.createObjectURL(file); a.download = name; a.textContent = "Save " + name; a.style.overflowWrap = "anywhere"; p.append(a);
   if (navigator.canShare?.({ files: [file] })) {
@@ -100,7 +100,7 @@ async function fill(blanks) {
   try {
     say("Loading Python (about 13 MB the first time)…");
     const [py, script] = await Promise.all([start(), get(F.script)]);
-    say("Filling the forms…");
+    say(F.own ? "Filling the log book…" : "Filling the forms…");
     const dir = "/home/pyodide/run" + ++runs;
     py.FS.mkdir(dir);
     py.FS.writeFile(dir + "/fill_forms.py", script);
@@ -120,7 +120,7 @@ _o.getvalue()` + "`" + String.raw`);
     for (const line of out.split("\n").filter((l) => l && !/^(Made|Log pages)/.test(l))) {
       const li = document.createElement("li"); li.textContent = line; $("checks").append(li);
     }
-    say(made.length ? "Done. Save both files, then look through them." : "Nothing was filled.");
+    say(made.length ? F.own ? "Done. Save the new copy, then look through it." : "Done. Save both files, then look through them." : "Nothing was filled.");
     if (!made.length) $("own").open = true;
   } catch (e) {
     console.error(e);
@@ -130,5 +130,5 @@ _o.getvalue()` + "`" + String.raw`);
 }
 $("mine").onchange = async (e) => fill(await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }))));
 if (F.blanks.length) fill(F.blanks);
-else { $("own").open = true; say("No blank forms were found for this year. Choose your own copies below."); }
+else { $("own").open = true; say(F.own ? "Choose your log book below." : "No blank forms were found for this year. Choose your own copies below."); }
 `;

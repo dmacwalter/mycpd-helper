@@ -28,7 +28,15 @@ def _re(source: str, flags: str) -> re.Pattern:
 PLR_WORDS = {k: [_re(src, fl) for src, fl in v] for k, v in _R["plr_words"].items()}
 AI_TELLS = [(name, _re(src, fl)) for name, src, fl in _R["ai_tells"]]
 
+ACASM_LOG = _R["acasm_log"]
 AVMO_PATTERNS = {k: _re(src, fl) for k, (src, fl) in _R["avmo_patterns"].items()}
+
+
+def is_real_date(day: str) -> bool:
+    try:
+        return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and dt.date.fromisoformat(day))
+    except ValueError:
+        return False
 
 
 def plr_mentioned(level: str, notes: str) -> bool:
@@ -156,12 +164,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
     if not title:
         errors.append("A title is needed.")
     date = d.get("date") or ""
-    try:
-        dt.date.fromisoformat(date)
-        ok_date = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", date))
-    except ValueError:
-        ok_date = False
-    if not ok_date:
+    if not is_real_date(date):
         errors.append("The date must be a real date, YYYY-MM-DD.")
     elif not keep_date:  # an edit that keeps the entry's date isn't re-checked against the logging window
         if date > now:
@@ -237,3 +240,59 @@ def quick_log_link(d: dict) -> str:
 
 def year_end_guide() -> str:
     return _R.get("year_end_guide", "")
+
+
+# ---------- ACAsM registrar log book (same as acasm-log.ts, from the same lists) ----------
+
+def _log_line(line: str) -> tuple[str, dict[str, str]]:
+    parts = [s.strip() for s in line.split(";") if s.strip()]
+    first = parts[0] if parts else ""
+    kinds = ACASM_LOG["kinds"]
+    kind = next((k for k in kinds if k.lower() == first.lower()), None)
+    if not kind:
+        raise ValueError(f'"{first}" isn\'t one of: {", ".join(kinds)} (or none).')
+    allowed, given = ACASM_LOG["fields"][kinds[kind][0]], {}
+    for part in parts[1:]:
+        m = re.match(r"(\w+)\s*:\s*(.+)$", part)
+        if not m or m.group(1).lower() not in allowed:
+            raise ValueError(f'Can\'t use "{part}": a {kind} takes {", ".join(allowed)}, written as "field: value" with ; between them.')
+        given[m.group(1).lower()] = m.group(2)
+    return kind, given
+
+
+def sort_log(acts: list[dict], details: dict[str, dict], tags: set[str], lines: dict[str, str]) -> tuple[list[dict], dict]:
+    """Rows ready for the log, and the entries sorted, unsorted and with problems."""
+    rows, ready, unsorted, problems = [], [], [], []
+    own, identifier = re.compile(ACASM_LOG["line"], re.I | re.M), re.compile(ACASM_LOG["identifier"], re.I)
+    for x in sorted((a for a in acts if a["kind"] != "PDP"), key=lambda a: a["date"] + a["key"]):
+        at = {"key": x["key"], "date": x["date"], "title": x["title"]}
+        d, title = details.get(x["key"]) or {"notes": "", "files": []}, without_avmo(x["title"] or "")
+        given = lines.get(x["key"])
+        found = own.findall(d["notes"]) if given is None else given.split("\n")
+        todo = [s for s in (re.sub(r"^\s*ACAsM log:", "", f, flags=re.I).strip() for f in found) if s]
+        if not todo:
+            if has_avmo(x["title"] or "") or x["key"] in tags:
+                unsorted.append({**at, "suggested": next((k for k, p in ACASM_LOG["guesses"] if re.search(p, title, re.I)), None)})
+            continue
+        for line in todo:
+            if line.lower() == "none":  # looked at, and doesn't belong in the log
+                continue
+            try:
+                kind, g = _log_line(line)
+                sheet, *kind_type = ACASM_LOG["kinds"][kind]
+                names = ACASM_LOG["fields"][sheet]
+                cols = {names[0]: title}
+                if "notes" in names:
+                    cols["notes"] = own.sub("", d["notes"]).strip()
+                if "documentation" in names:
+                    cols["documentation"] = "; ".join(d["files"])
+                cols = {k: v for k, v in {**cols, **g}.items() if v}
+                if identifier.search("\n".join(cols.values())):
+                    raise ValueError("This looks like it has someone's aviation reference number in it. Take it out of the myCPD entry first.")
+            except ValueError as e:
+                problems.append({**at, "problem": str(e)})
+                continue
+            rows.append({"sheet": sheet, "date": x["date"], **({"type": kind_type[0]} if kind_type else {}), **cols})
+            ready.append({**at, "goes_under": kind, "columns": cols, "blank": [n for n in names if n != "notes" and n not in cols],
+                          **({"line_to_save": f"ACAsM log: {line}"} if given is not None else {})})
+    return rows, {"ready": ready, "unsorted": unsorted, "problems": problems}

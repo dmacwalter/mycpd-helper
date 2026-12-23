@@ -886,6 +886,40 @@
         }
       }
     },
+    "acasm_logbook": {
+      "name": "ACAsM registrar log book",
+      "description": "Sorts entries by the 'ACAsM log:' line in their notes (preview), then adds them to the user's own Excel log book (make). Registrars only.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "preview (default) makes nothing; make adds the rows."
+        },
+        "year": {
+          "name": "Year",
+          "description": "CPD year; default this year."
+        },
+        "from": {
+          "name": "From",
+          "description": "YYYY-MM-DD, for a term instead of a year."
+        },
+        "to": {
+          "name": "To",
+          "description": "YYYY-MM-DD."
+        },
+        "lines": {
+          "name": "Lines",
+          "description": "Activity key to the line's text, once the user agrees."
+        },
+        "log_book": {
+          "name": "Log book",
+          "description": "Path to the user's copy; default the newest in Media, mycpd, templates."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only with several accounts."
+        }
+      }
+    },
     "tag_avmo": {
       "name": "Mark as AVMO",
       "description": "Preview, then apply: adds 'AVMO: ' to Quick Log titles or tags other entries locally. Aviation roles only.",

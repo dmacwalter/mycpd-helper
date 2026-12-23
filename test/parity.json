@@ -12,6 +12,7 @@
   "options": {
     "attach_uploads": { "kind": "by design", "home_assistant_only": ["sha256"], "why": "Optional check for Home Assistant's one-use upload link." },
     "evidence_upload_link": { "kind": "by design", "home_assistant_only": ["filename", "key", "size"], "why": "Home Assistant's link is made for one named file." },
+    "acasm_logbook": { "kind": "by design", "home_assistant_only": ["log_book"], "why": "On Cloudflare the user chooses their log book on the fill page, so it never leaves their device." },
     "avmo_logbook": { "kind": "by design", "home_assistant_only": ["return_content", "templates", "use_signature"], "why": "Cloudflare gives download links and a page that fills the forms in the user's browser, where they choose their own blanks. A signature image is only ever kept on the user's own Home Assistant." },
     "backup_all": { "kind": "by design", "home_assistant_only": ["return_content"], "why": "Cloudflare always gives a download link." },
     "statement": { "kind": "by design", "home_assistant_only": ["return_content"], "why": "Cloudflare always gives a download link." },
