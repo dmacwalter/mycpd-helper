@@ -224,12 +224,18 @@ function similar(a: string, b: string) {
   return common / Math.max(1, Math.min(wa.size, wb.size)) >= 0.6;
 }
 
+/** A date that exists, YYYY-MM-DD. Date.parse alone turns 31 February into 3 March. */
+export function isRealDate(d: string): boolean {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + "T00:00:00Z") : NaN;
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+}
+
 export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?: Existing[]; today?: string; keepDate?: boolean } = {}) {
   const errors: string[] = [], warnings: string[] = [];
   const today = opts.today ?? todayBrisbane();
   const title = (d.title ?? "").trim();
   if (!title) errors.push("A title is needed.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date ?? "") || Number.isNaN(Date.parse(d.date + "T00:00:00Z"))) errors.push("The date must be a real date, YYYY-MM-DD.");
+  if (!isRealDate(d.date ?? "")) errors.push("The date must be a real date, YYYY-MM-DD.");
   else if (!opts.keepDate) { // an edit that keeps the entry's date isn't re-checked against the logging window
     if (d.date > today) errors.push("The date is in the future.");
     const [ty, tm, td] = today.split("-").map(Number);
@@ -239,7 +245,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   }
   const hrs = { EA: d.ea_hours ?? 0, RP: d.rp_hours ?? 0, MO: d.mo_hours ?? 0 };
   for (const [k, v] of Object.entries(hrs)) {
-    if (typeof v !== "number" || v < 0 || Math.round(v * 2) !== v * 2) errors.push(`${k} hours must be in 0.5 h steps.`);
+    if (!Number.isFinite(v) || v < 0 || Math.round(v * 2) !== v * 2) errors.push(`${k} hours must be in 0.5 h steps.`);
   }
   const total = hrs.EA + hrs.RP + hrs.MO;
   if (total <= 0) errors.push("No hours given.");

@@ -38,6 +38,9 @@ function claims(jwt: string): Record<string, unknown> {
   } catch { return {}; }
 }
 
+const LIMITED = "RACGP is limiting sign-ins right now. Wait a few minutes before trying again.";
+const notWorking = (status: number | string) => new SignInError(`RACGP sign-in isn't working right now (${status}). Try again later.`);
+
 export async function signIn(username: string, password: string, cfg: Config): Promise<Session> {
   const ua = cfg.userAgent || DEFAULT_UA;
   const verifier = rand(32);
@@ -63,9 +66,10 @@ export async function signIn(username: string, password: string, cfg: Config): P
     body: JSON.stringify({ username, password }),
   });
   if (a.status === 401) throw new SignInError("Your RACGP username or password wasn't accepted. Check them and try again.", true);
-  if (a.status === 429) throw new SignInError("RACGP is limiting sign-ins right now. Wait a few minutes before trying again.");
+  if (a.status === 429) throw new SignInError(LIMITED);
   if (a.status === 200) {
-    const body: any = await a.json();
+    const body: any = await a.json().catch(() => null);
+    if (!body) throw notWorking("no readable answer");
     if (body.status !== "SUCCESS")
       throw new SignInError("Your RACGP account asks for an extra sign-in step (probably MFA), which this helper can't do yet.");
     const q = new URLSearchParams({
@@ -74,7 +78,7 @@ export async function signIn(username: string, password: string, cfg: Config): P
       sessionToken: body.sessionToken, prompt: "none", response_mode: "query",
     });
     const az = await fetch(ISSUER + "/v1/authorize?" + q, { redirect: "manual", headers: { "User-Agent": ua } });
-    const code = new URL(az.headers.get("Location") || "https://x.invalid/").searchParams.get("code");
+    const code = new URL(az.headers.get("Location") || "/", OKTA).searchParams.get("code");
     if (!code) throw new SignInError("RACGP didn't complete the sign-in. Try again later.");
     return exchange({ grant_type: "authorization_code", client_id: cfg.clientId, redirect_uri: REDIRECT_URI, code, code_verifier: verifier });
   }
@@ -86,8 +90,13 @@ export async function signIn(username: string, password: string, cfg: Config): P
     body: form({ client_id: cfg.clientId, scope: SCOPE, redirect_uri: REDIRECT_URI, state, code_challenge: challenge, code_challenge_method: "S256" }),
   });
   if (i.status !== 200) throw new SignInError(`RACGP sign-in isn't working right now (${a.status}/${i.status}).`);
-  const post = async (url: string, payload: unknown) =>
-    (await fetch(url, { method: "POST", headers: { ...IDX, "User-Agent": ua }, body: JSON.stringify(payload) })).json() as Promise<any>;
+  const post = async (url: string, payload: unknown): Promise<any> => {
+    const r = await fetch(url, { method: "POST", headers: { ...IDX, "User-Agent": ua }, body: JSON.stringify(payload) });
+    if (r.status === 429) throw new SignInError(LIMITED);
+    const j = await r.json().catch(() => null); // a refused password is a 4xx with messages, so those are read below
+    if (!j || r.status >= 500) throw notWorking(r.status);
+    return j;
+  };
   let resp = await post(OKTA + "/idp/idx/introspect", { interactionHandle: ((await i.json()) as any).interaction_handle });
   let usedPassword = false;
   for (let n = 0; n < 6; n++) {
@@ -95,7 +104,9 @@ export async function signIn(username: string, password: string, cfg: Config): P
       const code = resp.successWithInteractionCode.value.find((f: any) => f.name === "interaction_code").value;
       return exchange({ grant_type: "interaction_code", client_id: cfg.clientId, interaction_code: code, code_verifier: verifier });
     }
-    if (resp.messages) throw new SignInError("RACGP said: " + resp.messages.value.map((m: any) => m.message).join("; "), true);
+    // Once the password has been sent, any message counts as a refusal: pausing
+    // by mistake costs a reconnect, trying again by mistake could lock the account.
+    if (resp.messages) throw new SignInError("RACGP said: " + resp.messages.value.map((m: any) => m.message).join("; "), usedPassword);
     const sh = resp.stateHandle;
     const rem: Record<string, any> = Object.fromEntries((resp.remediation?.value || []).map((x: any) => [x.name, x]));
     let step: any, payload: any;

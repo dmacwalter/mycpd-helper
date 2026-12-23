@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, setKeyWaitMs, type Ctx } from "../src/tools";
-import { addUploadFile, getSettings, getTags, getUploadSlot } from "../src/store";
+import { addUploadFiles, getSettings, getTags, getUploadSlot } from "../src/store";
 import { todayBrisbane, toMyCpdDate } from "../src/rules";
 import { PACK } from "./racgp-calls";
 import { memoryKv } from "./memory-kv";
@@ -38,7 +38,7 @@ function setup() {
   return { kv, rows, uploaded, pdp: () => pdp, run: (name: string, a: any = {}) => TOOLS.find((t) => t.name === name)!.run(a, c) as Promise<any> };
 }
 const upload = async (kv: KVNamespace, id: string, name: string, text: string) =>
-  addUploadFile(kv, id, (await getUploadSlot(kv, id))!, { name, type: "application/pdf", data: new TextEncoder().encode(text).buffer as ArrayBuffer });
+  addUploadFiles(kv, id, (await getUploadSlot(kv, id))!, [{ name, type: "application/pdf", data: new TextEncoder().encode(text).buffer as ArrayBuffer }]);
 
 test("log with evidence, edit, attach, tag, untag and delete", async () => {
   const { kv, rows, uploaded, run } = setup();

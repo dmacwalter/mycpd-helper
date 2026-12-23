@@ -7,7 +7,7 @@ import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION,
+  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION, isRealDate,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
@@ -251,19 +251,21 @@ export const TOOLS: Tool[] = [
     run: async (a, c) => {
       const d = draftFrom(a);
       d.title = normaliseTitle(d.title);
+      const profile = await getProfile(c.kv, c.memberId), first = checkDraft(d, { profile });
+      if (!first.ok) return { saved: false, errors: first.errors }; // before asking myCPD for a year that may not exist
       const m = await api(c);
       const existing = await m.list(Number(d.date.slice(0, 4)));
-      const check = checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing });
-      if (!check.ok) return { saved: false, errors: check.errors };
+      const check = checkDraft(d, { profile, existing });
       const files = a.upload_id ? await uploadedFiles(c, String(a.upload_id)) : null;
       if (files && files.files.length > LIMITS.attachments) return { saved: false, errors: [`At most ${LIMITS.attachments} files per entry.`] };
       const attachments = files ? await m.upload(files.files) : [];
+      // Once this save works nothing below may fail the call: an error would look like "not saved" and invite a second copy.
       const res = await m.save({ ...d, ea_hours: d.ea_hours!, rp_hours: d.rp_hours!, mo_hours: d.mo_hours!, program_levels: d.program_levels!, notes: d.notes! }, null, attachments);
       if (files) await files.clear();
       const pending: PendingKey = { date: d.date, title: res.title || d.title, before: existing.map((x) => x.key) };
       const real = await waitForKey(m, pending);
       const temporary = !real && isProvisionalKey(res.key);
-      if (temporary) await setPendingKey(c.kv, c.memberId, res.key!, pending);
+      if (temporary) await setPendingKey(c.kv, c.memberId, res.key!, pending).catch(() => {});
       const key = real ?? res.key ?? undefined;
       return { saved: true, key, ...(temporary ? { key_note: TEMP_KEY_NOTE } : key ? {} : { key_note: "Couldn't find the new entry's key yet; call list_activities before attaching anything." }), title: res.title, date: d.date, hours: check.total_hours, evidence: files?.files.map((f) => f.name) ?? [], warnings: check.warnings, note: "Shows in the CPD statement within about 5 minutes." };
     },
@@ -294,8 +296,8 @@ export const TOOLS: Tool[] = [
       const attachments = [...cur.attachments, ...(files ? await m.upload(files.files) : [])];
       await m.save(after, cur.key, attachments, after.date === before.date ? cur.raw_date : undefined);
       if (files) await files.clear();
-      const check2 = await m.get(cur.key);
-      return { saved: true, key: cur.key, before, after: check2 ? { title: check2.title, date: check2.date, types: check2.types, program_levels: check2.program_levels, notes: check2.notes, attachments: check2.attachments.map((f) => decodeURIComponent(f.attachment_name)) } : after, warnings: check.warnings };
+      const check2 = await readBack(m, cur.key);
+      return { saved: true, key: cur.key, before, after: check2 ? { title: check2.title, date: check2.date, types: check2.types, program_levels: check2.program_levels, notes: check2.notes, attachments: check2.attachments.map((f) => decodeURIComponent(f.attachment_name)) } : after, ...(check2 ? {} : { read_back: NOT_READ_BACK }), warnings: check.warnings };
     },
   },
   {
@@ -428,7 +430,7 @@ export const TOOLS: Tool[] = [
       const to = thisYear(), from = Math.max(2023, Math.min(to, Number(a.from_year) || 2023));
       const files: { name: string; data: ArrayBuffer | string }[] = [];
       const summary: any[] = [];
-      const csvCell = (v: unknown) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      const csvCell = (v: unknown) => { const t = String(v ?? ""); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
       for (let y = from; y <= to; y++) {
         const acts = await m.list(y);
         const det = await m.details(acts.filter((x) => x.kind === "QUICK_LOG").map((x) => x.key));
@@ -497,7 +499,7 @@ export const TOOLS: Tool[] = [
     description: "DAMEs: entries since the last CASA designation renewal that would count at re-appointment, and the likely next period. renewed and period_years are saved.",
     inputSchema: obj({ renewed: { type: "string", description: "Date last renewed, YYYY-MM-DD" }, period_years: { type: "integer", minimum: 1, maximum: 3 } }), annotations: { ...WRITE, idempotentHint: true },
     run: async (a, c) => {
-      if (a.renewed !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(a.renewed) || Number.isNaN(Date.parse(a.renewed)))) throw new Error("renewed must be a real date, YYYY-MM-DD.");
+      if (a.renewed !== undefined && !isRealDate(String(a.renewed))) throw new Error("renewed must be a real date, YYYY-MM-DD.");
       if (a.period_years !== undefined && ![1, 2, 3].includes(a.period_years)) throw new Error("period_years is 1, 2 or 3.");
       const st = await getSettings(c.kv, c.memberId), casa = { ...st.casa };
       if (a.renewed !== undefined) casa.renewed = a.renewed;
@@ -593,18 +595,19 @@ export const TOOLS: Tool[] = [
       const profile = await getProfile(c.kv, c.memberId);
       const tags = new Set(await getTags(c.kv, c.memberId));
       const m = await api(c);
-      const rows: AcasmRow[] = [], pdp: Record<number, string | null> = {};
+      const picked: { y: number; x: Activity; aerospace: boolean }[] = [], pdp: Record<number, string | null> = {};
       for (const y of years) {
         const acts = await m.list(y);
         try { pdp[y] = (await m.pdp(y))?.pdp_status ?? null; } catch { pdp[y] = null; }
         for (const x of acts.slice().sort((p, q) => p.date.localeCompare(q.date))) {
           const aerospace = hasAvmoPrefix(x.title ?? "") || tags.has(x.key);
-          if (a.aerospace_only && !aerospace) continue;
-          let notes: string | undefined = a.notes?.[x.key];
-          if (notes === undefined && x.kind === "QUICK_LOG") { try { notes = (await m.get(x.key))?.notes || undefined; } catch { /* left blank */ } }
-          rows.push({ year: y, date: x.date, title: withoutAvmoPrefix(x.title ?? ""), description: a.descriptions?.[x.key], code: a.codes?.[x.key] ?? (x.kind === "PDP" ? "CPD Plan" : undefined), notes, aerospace, EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0 });
+          if (!a.aerospace_only || aerospace) picked.push({ y, x, aerospace });
         }
       }
+      // Notes come 20 entries to a request: one each could pass the 50 requests Cloudflare's free plan allows.
+      const ask = picked.filter(({ x }) => a.notes?.[x.key] === undefined && x.kind === "QUICK_LOG").map(({ x }) => x.key);
+      const det = await m.details(ask), unread = ask.filter((k) => det[k] === undefined).length;
+      const rows: AcasmRow[] = picked.map(({ y, x, aerospace }) => ({ year: y, date: x.date, title: withoutAvmoPrefix(x.title ?? ""), description: a.descriptions?.[x.key], code: a.codes?.[x.key] ?? (x.kind === "PDP" ? "CPD Plan" : undefined), notes: a.notes?.[x.key] ?? (det[x.key]?.description || undefined), aerospace, EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0 }));
       if (!rows.length) return { made: false, note: `No entries in ${years.join(", ")}.` };
       const min = acasmMinimums(profile?.acasm);
       const status = ({ registrar: "Registrar", associate: "Associate Fellow", fellow: "Fellow" } as Record<string, string>)[profile?.acasm ?? ""] ?? "";
@@ -618,7 +621,7 @@ export const TOOLS: Tool[] = [
       const csvId = await putDownload(c.kv, csvName, "text/csv", new TextEncoder().encode(acasmCsv(rows)).buffer as ArrayBuffer);
       return {
         layout: a.layout, years: byYear, minimums: min, ...(profile?.acasm === "registrar" ? { assumption: ACASM_REGISTRAR_NOTE } : {}), entries: rows.length,
-        ...(rows.some((r) => !r.code) ? { without_code: rows.filter((r) => !r.code).length } : {}),
+        ...(rows.some((r) => !r.code) ? { without_code: rows.filter((r) => !r.code).length } : {}), ...(unread ? { notes_missing: unread } : {}),
         pdf: `${c.origin}/files/${pdfId}/${encodeURIComponent(pdfName)}`, csv: `${c.origin}/files/${csvId}/${encodeURIComponent(csvName)}`, expires: "in 1 hour",
         note: a.layout === "application"
           ? "ACAsM's application asks for its own CPD template (a points-based spreadsheet). This summary gives the same activities in hours; ask the secretariat whether it can be attached as is. Each upload must be under 500 KB."
@@ -667,12 +670,16 @@ export let KEY_WAIT_MS = 2000;
 export const setKeyWaitMs = (ms: number) => { KEY_WAIT_MS = ms; }; // tests
 async function waitForKey(m: MyCpd, p: PendingKey): Promise<string | null> {
   for (let i = 0; i < 6; i++) {
-    const hit = findNewKey(await m.list(Number(p.date.slice(0, 4))), p);
+    // A list that fails is tried again like one without the entry: by now it is saved.
+    const hit = findNewKey(await m.list(Number(p.date.slice(0, 4))).catch(() => []), p);
     if (hit) return hit;
     if (i < 5) await sleep(KEY_WAIT_MS);
   }
   return null;
 }
+/** The entry after a save, or null. The save has already worked, so a failed read must not look like a failed save. */
+const readBack = (m: MyCpd, key: string) => m.get(key).catch(() => null);
+const NOT_READ_BACK = "Saved, but myCPD couldn't be read again to confirm it. Don't save it again; check with get_activity.";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Uploads land in KV, which can take up to a minute to show a new write in
@@ -688,7 +695,7 @@ async function uploadedFiles(c: Ctx, id: string) {
   }
   if (!slot || slot.member !== c.memberId) throw new Error("That upload link has expired or isn't yours. Make a new one with evidence_upload_link.");
   if (!files.length) throw new Error("Nothing has arrived on that link yet (waited about a minute). Ask the user to check the page says the file is ready, then try again. The link still works.");
-  return { files, clear: () => clearUploadSlot(c.kv, id, slot) };
+  return { files, clear: () => clearUploadSlot(c.kv, id, slot).catch(() => {}) } // left files expire within the hour;
 }
 
 async function attachFiles(c: Ctx, key: string, f: { files: { name: string; type: string; data: ArrayBuffer }[]; clear: () => Promise<void> }) {
@@ -699,8 +706,8 @@ async function attachFiles(c: Ctx, key: string, f: { files: { name: string; type
   const added = await m.upload(f.files);
   await m.save({ title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, cur.key, [...cur.attachments, ...added], cur.raw_date);
   await f.clear();
-  const after = await m.get(cur.key);
-  return { attached: true, title: cur.title, files: f.files.map((x) => x.name), attachments_now: after?.attachments.map((x) => decodeURIComponent(x.attachment_name)) };
+  const after = await readBack(m, cur.key);
+  return { attached: true, title: cur.title, files: f.files.map((x) => x.name), attachments_now: after?.attachments.map((x) => decodeURIComponent(x.attachment_name)), ...(after ? {} : { read_back: NOT_READ_BACK }) };
 }
 
 async function tagRun(a: any, c: Ctx, adding: boolean) {
@@ -737,9 +744,9 @@ async function tagRun(a: any, c: Ctx, adding: boolean) {
       if (!cur) throw new Error("couldn't read the entry");
       const title = adding ? withAvmoPrefix(cur.title) : withoutAvmoPrefix(cur.title);
       await m.save({ title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, key, cur.attachments, cur.raw_date);
-      const back = await m.get(key);
+      const back = await readBack(m, key);
       const intact = !!back && back.title === title && back.notes === cur.notes && back.hours === cur.hours && back.attachments.length === cur.attachments.length && back.program_levels.join() === cur.program_levels.join();
-      results.push({ key, title_before: cur.title, title_after: back?.title, result: intact ? "done" : "check", ...(intact ? {} : { reason: "read-back differs; check the entry" }) });
+      results.push({ key, title_before: cur.title, title_after: back?.title, result: intact ? "done" : "check", ...(intact ? {} : { reason: back ? "read-back differs; check the entry" : NOT_READ_BACK }) });
     } catch (e) {
       if (e instanceof SignInError) { results.push({ key, result: "failed", reason: e.message }); break; } // stop at the first sign-in error
       results.push({ key, result: "failed", reason: (e as Error).message });

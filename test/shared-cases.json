@@ -2908,6 +2908,63 @@
    "expect": {
     "error": "Say which document these come from (source), e.g. the directive's name and date."
    }
+  },
+  {
+   "name": "a date that doesn't exist",
+   "tool": "check_draft",
+   "today": "2026-12-23",
+   "role": "MO",
+   "args": {
+    "title": "Asthma update webinar",
+    "date": "2026-02-31",
+    "ea_hours": 1,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": "One hour webinar. I will check inhaler technique more often."
+   },
+   "expect": {
+    "ok": false,
+    "errors": [
+     "The date must be a real date, YYYY-MM-DD."
+    ],
+    "warnings": [],
+    "total_hours": 1,
+    "notes_length": 60,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "renewed on 29 February",
+   "tool": "casa_progress",
+   "args": {
+    "renewed": "2024-02-29",
+    "period_years": 3
+   },
+   "profile": {
+    "role": "AVMO"
+   },
+   "today": "2026-12-23",
+   "activities": [],
+   "settings": {},
+   "expect": {
+    "standing": "must meet (DAMEs): CASA asks for evidence of aviation medicine CPD at each re-appointment, or the designation may not be renewed.",
+    "source": "default: CASA, Eligibility and training for DAMEs and DAOs (casa.gov.au, updated 23 Jul 2025)",
+    "renewed": "2024-02-29",
+    "period_years": 3,
+    "next_reappointment_due": "2027-02-28",
+    "counting_from": "2024-02-29",
+    "qualifying_so_far": [],
+    "likely_next_period_years": 0,
+    "note": "Nothing found yet since the last renewal. One ASAM, IAASM or AsMA annual conference before the next application gives 3 years; one state-based event gives 2.",
+    "options": [
+     "3 years: one ASAM annual conference, IAASM conference or AsMA conference; or 2 or more state-based education sessions within 2 years",
+     "2 years: one state-based conference or event (for example AMSVIC or an ASAM regional event)",
+     "1 year: Medical Review Officer course, RDAQ course or RFDS STAR program",
+     "1 year, once only: CASA eLearning (CASA update and Class 2 medical certification) via AviationWorx",
+     "Other CPD (for example AFOEM courses) at the PMO's discretion"
+    ]
+   }
   }
  ]
 }

@@ -17,11 +17,9 @@ export const EXPECTED = {
 } as const;
 
 export function isRacgpUrl(url: unknown): boolean {
-  try {
-    const u = new URL(String(url));
-    return u.protocol === "https:" && !u.port && !u.username && !u.password
-      && (u.hostname === "racgp.org.au" || u.hostname.endsWith(".racgp.org.au"));
-  } catch { return false; }
+  // Plain characters only, as in pack.py, so no parser can read the host differently.
+  const host = typeof url === "string" ? /^https:\/\/([a-z0-9.-]+)(?:\/[A-Za-z0-9._/-]*)?$/.exec(url)?.[1] : undefined;
+  return host === "racgp.org.au" || !!host?.endsWith(".racgp.org.au");
 }
 
 /** True when the text is one operation of this kind that calls this action and

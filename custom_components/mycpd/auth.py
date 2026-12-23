@@ -21,6 +21,7 @@ IDX = {
     "Content-Type": "application/ion+json; okta-version=1.0.0",
     "Accept": "application/ion+json; okta-version=1.0.0",
 }
+LIMITED = "RACGP is limiting sign-ins right now. Wait a few minutes before trying again."
 MFA = "Your RACGP account asks for an extra sign-in step (probably MFA), which this helper can't do yet."
 
 
@@ -31,6 +32,18 @@ class SignInError(Exception):
     def __init__(self, message: str, rejected: bool = False) -> None:
         super().__init__(message)
         self.rejected = rejected
+
+
+def _not_working(status: int | str) -> SignInError:
+    return SignInError(f"RACGP sign-in isn't working right now ({status}). Try again later.")
+
+
+async def _json(r: aiohttp.ClientResponse) -> dict | None:
+    try:
+        j = await r.json(content_type=None)
+    except ValueError:
+        return None
+    return j if isinstance(j, dict) else None
 
 
 def _b64url(raw: bytes) -> str:
@@ -69,12 +82,14 @@ def pick_client_id(js: str) -> str | None:
 
 async def find_client_id(session: aiohttp.ClientSession) -> str:
     async with session.get(WEB_APP + "/", headers={"User-Agent": UA}) as r:
+        if r.status != 200:
+            raise SignInError(f"RACGP's myCPD website isn't answering properly (HTTP {r.status}). Try again later.")
         html = await r.text()
     scripts = [urljoin(WEB_APP, s) for s in re.findall(r'<script[^>]+src="([^"]+\.js)"', html)]
     scripts.sort(key=lambda s: "/assets/index-" not in s)
     for src in scripts[:6]:
         async with session.get(src, headers={"User-Agent": UA}) as r:
-            cid = pick_client_id(await r.text())
+            cid = pick_client_id(await r.text()) if r.status == 200 else None
         if cid:
             return cid
     raise SignInError("Couldn't find RACGP's sign-in settings on the myCPD website. RACGP may have changed it.")
@@ -106,12 +121,14 @@ async def sign_in(username: str, password: str, client_id: str) -> dict:
         async with s.post(OKTA + "/api/v1/authn", json={"username": username, "password": password},
                           headers={"Accept": "application/json"}) as a:
             status = a.status
-            body = await a.json(content_type=None) if status == 200 else None
+            body = await _json(a) if status == 200 else None
         if status == 401:
             raise SignInError("Your RACGP username or password wasn't accepted. Check them and try again.", rejected=True)
         if status == 429:
-            raise SignInError("RACGP is limiting sign-ins right now. Wait a few minutes before trying again.")
+            raise SignInError(LIMITED)
         if status == 200:
+            if body is None:
+                raise _not_working("no readable answer")
             if body.get("status") != "SUCCESS":
                 raise SignInError(MFA)
             q = urlencode({
@@ -139,7 +156,12 @@ async def sign_in(username: str, password: str, client_id: str) -> dict:
 
         async def post(url: str, payload: dict) -> dict:
             async with s.post(url, data=json.dumps(payload), headers=IDX) as r:
-                return await r.json(content_type=None)
+                if r.status == 429:
+                    raise SignInError(LIMITED)
+                j = await _json(r)  # a refused password is a 4xx with messages, so those are read below
+                if j is None or r.status >= 500:
+                    raise _not_working(r.status)
+                return j
 
         resp = await post(OKTA + "/idp/idx/introspect", {"interactionHandle": handle})
         used_password = False
@@ -148,9 +170,11 @@ async def sign_in(username: str, password: str, client_id: str) -> dict:
                 code = next(f["value"] for f in resp["successWithInteractionCode"]["value"] if f["name"] == "interaction_code")
                 return await exchange({"grant_type": "interaction_code", "client_id": client_id,
                                        "interaction_code": code, "code_verifier": verifier})
+            # Once the password has been sent, any message counts as a refusal: pausing
+            # by mistake costs a new sign-in, trying again by mistake could lock the account.
             if "messages" in resp:
-                raise SignInError("RACGP said: " + "; ".join(m.get("message", "") for m in resp["messages"].get("value", [])), rejected=True)
-            sh = resp["stateHandle"]
+                raise SignInError("RACGP said: " + "; ".join(m.get("message", "") for m in resp["messages"].get("value", [])), rejected=used_password)
+            sh = resp.get("stateHandle")
             rem = {x["name"]: x for x in resp.get("remediation", {}).get("value", [])}
             if "identify" in rem:
                 payload = {"identifier": username, "stateHandle": sh}

@@ -13,7 +13,7 @@ export async function fileRoute(request: Request, kv: KVNamespace, page: (body: 
     return head ? new Response(null, gone) : gone;
   }
   return new Response(head ? null : f.data, { headers: {
-    "Content-Type": f.type, "Content-Length": String(f.data.byteLength), "Cache-Control": "no-store",
+    "Content-Type": f.type, "Content-Length": String(f.data.byteLength), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `attachment; filename="${f.name.replace(/[^\w .()-]/g, "_")}"`,
   } });
 }

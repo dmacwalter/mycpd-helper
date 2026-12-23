@@ -13,7 +13,7 @@ import { racgpClientId, forgetClientId } from "./racgp-client-id";
 import { signInUnlessPaused, pauseKey } from "./signin-pause";
 import { VERSION } from "./version";
 import { toolsFor, INSTRUCTIONS, friendlyError, type Ctx } from "./tools";
-import { getUploadSlot, addUploadFile } from "./store";
+import { getUploadSlot, addUploadFiles } from "./store";
 import { fileRoute } from "./files";
 import { fillRoutes } from "./fill-page";
 import { LIMITS } from "./rules";
@@ -125,8 +125,17 @@ ${d.redirectIsLoopback ? "<p><strong>This sends access to an app on your compute
 </form>`;
 }
 
-const defaultHandler = {
-  async fetch(request: Request, env: Env) {
+/** The sign-in page's own problems, such as one left open too long, said plainly
+ * instead of Cloudflare's error page. Never redirects: the address may be the problem. */
+function signInProblem(e: unknown) {
+  const stale = (e as Error)?.name === "AuthorizationError";
+  if (!stale) console.error("sign-in page failed:", (e as Error)?.name);
+  return page(`<h1>Couldn't connect</h1><p class="err">${stale ? "This sign-in page has expired, was already used or isn't complete." : "Something went wrong while connecting."}</p>
+<p>Go back to Claude and tap Connect again to get a fresh page.</p>`, stale ? 400 : 500);
+}
+
+const pages = {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const oauth = env.OAUTH_PROVIDER;
     if (url.pathname === "/authorize" && request.method === "GET") {
@@ -181,25 +190,31 @@ ${copyBox(url.host)}
   },
 };
 
+const defaultHandler = {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname !== "/authorize") return pages.fetch(request, env);
+    try { return await pages.fetch(request, env); } catch (e) { return signInProblem(e); }
+  },
+};
+
 // ---------- Evidence upload page (link from evidence_upload_link; expires in an hour) ----------
 
 async function uploadPage(request: Request, env: Env, id: string) {
-  const slot = await getUploadSlot(env.OAUTH_KV, id);
+  let slot = await getUploadSlot(env.OAUTH_KV, id);
   if (!slot) return page("<h1>Link expired</h1><p>This upload link has expired or was already used. Ask Claude for a new one.</p>", 404);
-  const left = LIMITS.attachments - slot.files.length;
   const mb = Math.round(LIMITS.attachmentBytes / 1048576);
   let msg = "";
   if (request.method === "POST") {
     const form = await request.formData().catch(() => null);
     const files = (form?.getAll("files") ?? []).filter((f): f is File => typeof f === "object" && f !== null && (f as File).size > 0);
-    const added: string[] = [], skipped: string[] = [];
+    const added: { name: string; type: string; data: ArrayBuffer }[] = [], skipped: string[] = [];
     for (const f of files) {
-      if (slot.files.length >= LIMITS.attachments) { skipped.push(`${f.name} (limit of ${LIMITS.attachments} files)`); continue; }
+      if (slot.files.length + added.length >= LIMITS.attachments) { skipped.push(`${f.name} (limit of ${LIMITS.attachments} files)`); continue; }
       if (f.size > LIMITS.attachmentBytes) { skipped.push(`${f.name} (over ${mb} MB)`); continue; }
-      await addUploadFile(env.OAUTH_KV, id, slot, { name: f.name, type: f.type || "application/octet-stream", data: await f.arrayBuffer() });
-      added.push(f.name);
+      added.push({ name: f.name, type: f.type || "application/octet-stream", data: await f.arrayBuffer() });
     }
-    msg = (added.length ? `<p>Added: ${added.map(esc).join(", ")}.</p>` : "<p>No files added.</p>") +
+    if (added.length) slot = await addUploadFiles(env.OAUTH_KV, id, slot, added);
+    msg = (added.length ? `<p>Added: ${added.map((f) => esc(f.name)).join(", ")}.</p>` : "<p>No files added.</p>") +
       (skipped.length ? `<p class="err">Skipped: ${skipped.map(esc).join(", ")}.</p>` : "");
   }
   const list = slot.files.length

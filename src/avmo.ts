@@ -4,7 +4,7 @@
 
 import type { Activity, MyCpd } from "./mycpd";
 import { resolveBody, type Minimums } from "./bodies";
-import { AVMO_PATTERNS as P, hasAvmoPrefix, isVagueTitle, type Profile } from "./rules";
+import { AVMO_PATTERNS as P, hasAvmoPrefix, isRealDate, isVagueTitle, type Profile } from "./rules";
 import type { Settings } from "./store";
 
 export interface Hours { EA: number; RP: number; MO: number; total: number }
@@ -82,9 +82,14 @@ export function casaKind(title: string): "course_1y" | "major_conference_3y" | "
   return null;
 }
 
+/** The same day n years on; 29 February becomes 28 February where that year has none. */
+export function addYears(d: string, n: number): string {
+  const day = `${Number(d.slice(0, 4)) + n}${d.slice(4)}`;
+  return isRealDate(day) ? day : day.replace(/-02-29$/, "-02-28");
+}
+
 /** What since the last renewal would count at the next CASA re-appointment, and the period it would likely give. */
 export async function casaReport(m: MyCpd, rules: any, renewed: string, period: number, today: string) {
-  const addYears = (d: string, n: number) => `${Number(d.slice(0, 4)) + n}${d.slice(4)}`;
   const due = addYears(renewed, period), start = addYears(due, -3), since = start > renewed ? start : renewed;
   const found: { date: string; title: string; key: string; counts_as: string }[] = [];
   for (let y = Number(since.slice(0, 4)); y <= Number(today.slice(0, 4)); y++)

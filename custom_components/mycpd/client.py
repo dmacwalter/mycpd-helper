@@ -217,10 +217,14 @@ class MyCpd:
                     for j, k in enumerate(chunk):
                         out[k] = data.get(f"a{j}")
                 return out
-            except RuntimeError:
+            except (RuntimeError, aiohttp.ClientError, TimeoutError):
                 pass
-        for k in keys[:max_single]:
-            out[k] = (await self._gql("activityByKey", {"activitykey": k})).get("getMemberActivityByKey")
+        # One entry that can't be read is left out of the answer; the others still count.
+        for k in [x for x in keys if x not in out][:max_single]:
+            try:
+                out[k] = (await self._gql("activityByKey", {"activitykey": k})).get("getMemberActivityByKey")
+            except (RuntimeError, aiohttp.ClientError, TimeoutError):
+                pass
         return out
 
     async def _new_forms_pass(self) -> str | None:
@@ -311,7 +315,13 @@ class MyCpd:
     async def real_key(self, date: str, title: str, before: set[str]) -> str | None:
         """The save answers with a temporary key; find the real one in the list (about 10 s)."""
         for i in range(6):
-            hit = find_new_key(await self.list(int(date[:4])), date, title, before)
+            try:
+                acts = await self.list(int(date[:4]))
+            except SignInError:  # never retried
+                raise
+            except Exception:  # noqa: BLE001  tried again like a list without the entry: by now it is saved
+                acts = []
+            hit = find_new_key(acts, date, title, before)
             if hit:
                 return hit
             if i < 5:
