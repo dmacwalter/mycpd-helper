@@ -17,7 +17,8 @@ anything else than typing up CPD.
 ## What it'll do for you
 
 - **Log it hands-free.** Use voice mode in the Claude app and talk instead of
-  typing, so you can sort it on the drive home.
+  typing, so you can sort it on the drive home. On an iPhone you can even
+  [get Siri to open it](#hey-siri-put-claude-on).
 - Turn a certificate or course page into an entry, with the evidence attached.
 - Tell you where you're up to: hours by type, what's still missing, and your PDP.
 - Fix old entries, add to your PDP reflection, download your statement, and
@@ -111,6 +112,24 @@ email. Claude will offer the first time anyway.
 - DAMEs: "CASA last renewed me in March 2025 for 3 years. What counts so far?"
 - ACAsM: "Am I on track for ACAsM this year?"
 - ACAsM registrars: "Fill in my ACAsM logbook from this term's CPD." [Here's how that works](#acasm-registrars-your-logbook).
+
+## "Hey Siri, put Claude on"
+
+Got an iPhone? A wee shortcut lets you start talking to Claude without touching
+your phone. It takes about a minute, and the free plan's fine.
+
+1. Open Apple's **Shortcuts** app and tap **+**.
+2. Search for **Claude** and choose **Start Voice Conversation**. (Not "Open
+   App", which opens Claude but doesn't start listening.)
+3. Tap the name at the top, choose **Rename** and call it **Put Claude on**.
+
+Now say "Hey Siri, put Claude on", then tell Claude what you did: "Log an hour's
+practice meeting on asthma from yesterday." The shortcut's name is what Siri
+listens for, so call it whatever you like.
+
+Try it once before you rely on it in the car. Siri may ask you to unlock your
+phone first, and if Claude can't see your CPD, open a chat and check CPD is
+turned on in the **+** menu. Can't find the action? Update the Claude app.
 
 ## ACAsM registrars: your logbook
 
