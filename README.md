@@ -144,6 +144,14 @@ If you'll be dictating in the car, pick the model before you set off. Voice mode
 starts with whichever one you last used in a typed chat, so choose Sonnet there
 once. Use hands-free rather than push-to-talk, so there's no button to hold.
 
+### Only add the connectors you'll use
+
+The free plan gives you one custom connector, and that's the spot CPD takes. You
+can still add ready-made ones from Claude's own list, like Gmail, but don't add
+a pile of them just because you can. Connectors can eat into your usage limit,
+so stick to the ones you actually use, and switch off any you don't need for
+that chat in the **+** menu.
+
 ## ACAsM registrars: your logbook
 
 Log it once in myCPD, and let the logbook sort itself out.
