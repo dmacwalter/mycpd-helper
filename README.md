@@ -131,6 +131,20 @@ Try it once before you rely on it in the car. Siri may ask you to unlock your
 phone first, and if Claude can't see your CPD, open a chat and check CPD is
 turned on in the **+** menu. Can't find the action? Update the Claude app.
 
+## Which Claude model on the free plan?
+
+Go with **Sonnet**. This is going in your real CPD record, so it's worth using
+the more capable of the two models you get for free. If you're only logging the
+odd thing, it should do you fine.
+
+Keep hitting your usage limit? Switch to **Haiku**, which is lighter, and give
+the draft a closer read before you say yes. Talking counts towards the same
+limit as typing.
+
+If you'll be dictating in the car, pick the model before you set off. Voice mode
+starts with whichever one you last used in a typed chat, so choose Sonnet there
+once. Use hands-free rather than push-to-talk, so there's no button to hold.
+
 ## ACAsM registrars: your logbook
 
 Log it once in myCPD, and let the logbook sort itself out.
