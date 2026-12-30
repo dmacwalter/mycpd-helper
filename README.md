@@ -133,13 +133,12 @@ turned on in the **+** menu. Can't find the action? Update the Claude app.
 
 ## Which Claude model on the free plan?
 
-Go with **Sonnet**. This is going in your real CPD record, so it's worth using
-the more capable of the two models you get for free. If you're only logging the
-odd thing, it should do you fine.
+Go with **Sonnet** if you can, but it's not critical. It's the more capable of
+the two models you get for free, so the drafts may need less fixing. **Haiku**
+is lighter and will do the job too, so switch to it if you keep hitting your
+usage limit. Talking counts towards the same limit as typing.
 
-Keep hitting your usage limit? Switch to **Haiku**, which is lighter, and give
-the draft a closer read before you say yes. Talking counts towards the same
-limit as typing.
+Whichever you use, you still see the draft before anything's saved.
 
 If you'll be dictating in the car, pick the model before you set off. Voice mode
 starts with whichever one you last used in a typed chat, so choose Sonnet there
