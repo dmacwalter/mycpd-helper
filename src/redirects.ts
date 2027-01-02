@@ -4,9 +4,26 @@
 // RACGP passwords, so only the ones named here get through.
 
 export const JOEY_REDIRECT = "joey://mcp-oauth/callback"; // Joey MCP Client, iPhone and Android
+export const MCP_AGENT_REDIRECT = "com.thinkdefinecreate.mcpagent:/oauth/callback"; // MCP Agent, iPhone and iPad; as its Settings show it
+
+interface PhoneApp { name: string; ai: string; why: string }
+const PHONE_APPS = new Map<string, PhoneApp>([
+  [JOEY_REDIRECT, {
+    name: "Joey", ai: "the AI service you chose in Joey (OpenRouter and the company behind the model, unless you set up another)",
+    why: "Joey doesn't ask before it changes things, so this helper does",
+  }],
+  // Its App Store page says it asks before changing anything. Until that's been seen working, the helper asks too.
+  [MCP_AGENT_REDIRECT, {
+    name: "MCP Agent", ai: "the AI you chose in MCP Agent (Anthropic or OpenAI, unless you picked On-device)",
+    why: "To be sure nothing changes without your yes, this helper asks as well",
+  }],
+]);
+
+/** The phone app that signs in from this address, if it's one named here. Its changes go through approval pages. */
+export const phoneApp = (uri: string): PhoneApp | undefined => PHONE_APPS.get(uri);
 
 export function redirectAllowed(uri: string): boolean {
-  return /^https?:/i.test(uri) || uri === JOEY_REDIRECT; // the library still refuses http outside this computer
+  return /^https?:/i.test(uri) || PHONE_APPS.has(uri); // the library still refuses http outside this computer
 }
 
 /** Turns away an app that could never finish signing in, as the library did

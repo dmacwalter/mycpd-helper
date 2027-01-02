@@ -33,7 +33,7 @@ export interface Ctx {
   ua: string;
   memberId: string;
   session: () => Promise<Session>; // signs in (or reuses) only when called
-  joey?: boolean; // connected from Joey, which runs tools without asking first (see approve.ts)
+  approvals?: boolean; // connected from a phone app whose changes go through approval pages (see approve.ts)
 }
 
 type Json = Record<string, unknown>;
@@ -323,7 +323,7 @@ export const TOOLS: Tool[] = [
     inputSchema: obj({}), annotations: { ...WRITE, openWorldHint: false },
     run: async (_a, c) => {
       const id = await newUploadSlot(c.kv, c.memberId);
-      return { upload_id: id, link: `${c.origin}/upload/${id}`, note: c.joey ? `Ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), then come back and say done.` : `If the file is in this chat and your code sandbox can reach this address, upload it yourself: POST multipart/form-data with field "files" to the link. Otherwise ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), and tell you when done. If your sandbox is blocked, the user can allow this address once: claude.ai > Settings > Capabilities > Allowed websites, add ${new URL(c.origin).host}.` };
+      return { upload_id: id, link: `${c.origin}/upload/${id}`, note: c.approvals ? `Ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), then come back and say done.` : `If the file is in this chat and your code sandbox can reach this address, upload it yourself: POST multipart/form-data with field "files" to the link. Otherwise ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), and tell you when done. If your sandbox is blocked, the user can allow this address once: claude.ai > Settings > Capabilities > Allowed websites, add ${new URL(c.origin).host}.` };
     },
   },
   {

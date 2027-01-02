@@ -1,4 +1,5 @@
-// Approval pages, for chat apps that run tools without asking the user first.
+// Approval pages, for chat apps that run tools without asking the user first, or
+// that say they ask but haven't been seen to (redirects.ts names them).
 // Joey also leaves out the instructions a helper sends on connecting, so "wait
 // for a clear yes" can't be relied on there. Anything that would change myCPD is
 // held until the user has read it on a page of their own helper and tapped the

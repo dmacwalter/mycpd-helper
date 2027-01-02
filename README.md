@@ -232,7 +232,7 @@ Keep patients out of it: no names, numbers or anything that gives them away.
 
 ## Is it safe?
 
-- Nothing gets saved without your yes. You always see the draft first. (In Joey, you tap yes on a page of your own helper.)
+- Nothing gets saved without your yes. You always see the draft first. (In Joey or MCP Agent, you tap yes on a page of your own helper.)
 - It runs in your own free Cloudflare account, not on anyone else's server.
   Your password and your CPD only ever go between Claude, your helper and
   RACGP. More under [Privacy](#privacy).
@@ -318,12 +318,13 @@ with mycpd.get_rules, and follow those rules."
 
 The helper is a standard MCP connector, so other AI apps that let you add a
 custom connector by web address should work. Apart from Joey, none has been
-tested. Checked 19 December 2026 (Joey: 2 January 2027); plans change often.
+tested. Checked 19 December 2026 (Joey and MCP Agent: 2 January 2027); plans change often.
 
 | App | Custom connectors | Plan | In Australia? |
 | --- | --- | --- | --- |
 | **Claude** | Yes, tested | Free (one) or paid | Yes |
 | [Joey](#another-option-bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
+| [MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652) (iPhone, iPad) | Should do: its sign-in address is allowed, not yet tried on a phone | Free app, your own AI key or on-device | Yes |
 | ChatGPT | Yes, on the web | Paid | Yes |
 | Grok | Yes | Any | No limit stated |
 | Mistral Vibe | Yes | Free or Pro | No limit stated |
@@ -355,14 +356,15 @@ Kept in your Cloudflare account:
 - files for up to an hour: evidence on its way to myCPD, and statements waiting
   to be downloaded.
 
-If you use Joey, a change waiting for your yes is kept there too, for up to an hour.
+If you use Joey or MCP Agent, a change waiting for your yes is kept there too, for up to an hour.
 
 Two things leave that path:
 
 - What you type and attach in the chat is seen by Claude, as with any chat. In
   Joey, it and the CPD it looks up go to the AI service you chose instead:
   OpenRouter and the company behind the model, unless you set up another (or
-  your own computer, if you run a model at home). Each
+  your own computer, if you run a model at home). In MCP Agent, that's Anthropic
+  or OpenAI, or nobody if you pick On-device. Each
   has its own privacy rules, so have a look before you start, and keep patients
   out of it.
 - Once a week your helper fetches the wording of its myCPD requests from the

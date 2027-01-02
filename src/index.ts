@@ -1,4 +1,4 @@
-// CPD helper: a custom connector for Claude (and Joey) you run on your own Cloudflare account.
+// CPD helper: a custom connector for Claude (and a few other apps) you run on your own Cloudflare account.
 // OAuth 2.1 with a RACGP sign-in page, and an MCP server. This build
 // has the myCPD tools in tools.ts, plus download and evidence upload pages.
 //
@@ -19,14 +19,14 @@ import { fillRoutes } from "./fill-page";
 import { LIMITS } from "./rules";
 import { MCP_PATH, toMcpPath } from "./bare-address";
 import { approveRoute, withApproval } from "./approve";
-import { JOEY_REDIRECT, redirectAllowed, refuseRegistration } from "./redirects";
+import { phoneApp, redirectAllowed, refuseRegistration } from "./redirects";
 
 interface Env {
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: any;
   RACGP_CLIENT_ID?: string; // optional override; normally read from the myCPD website
 }
-interface Props { username: string; password: string; memberId: string; signInId?: string; joey?: boolean }
+interface Props { username: string; password: string; memberId: string; signInId?: string; approvals?: boolean }
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -55,11 +55,11 @@ async function session(p: Props, env: Env): Promise<Session> {
 }
 
 function ctxFor(p: Props, env: Env, origin: string): Ctx {
-  return { kv: env.OAUTH_KV, origin, ua: DEFAULT_UA, memberId: p.memberId, session: () => session(p, env), joey: p.joey };
+  return { kv: env.OAUTH_KV, origin, ua: DEFAULT_UA, memberId: p.memberId, session: () => session(p, env), approvals: p.approvals };
 }
 
-/** The tool list for this connection. Only Joey's adds approval pages; every other app's is as it was. */
-const toolsIn = async (c: Ctx) => (c.joey ? withApproval(await toolsFor(c)) : toolsFor(c));
+/** The tool list for this connection. Only the phone apps named in redirects.ts get approval pages; every other app's list is as it was. */
+const toolsIn = async (c: Ctx) => (c.approvals ? withApproval(await toolsFor(c)) : toolsFor(c));
 
 async function callTool(name: string, args: any, c: Ctx) {
   const tool = (await toolsIn(c)).find((t) => t.name === name);
@@ -119,10 +119,10 @@ const copyBox = (text: string) => `<p><input readonly value="${esc(text)}" oncli
 <button type="button" onclick="const b=this,i=b.previousElementSibling;i.select();navigator.clipboard.writeText(i.value).then(()=>{b.textContent='Copied'},()=>{b.textContent='Press and hold the address to copy'})">Copy</button></p>`;
 
 function signInPage(d: ConsentDescription, handle: string, error?: string) {
-  const joey = d.redirectUri === JOEY_REDIRECT;
+  const phone = phoneApp(d.redirectUri);
   return `<h1>Connect your CPD helper</h1>
 ${error ? `<p class="err">${esc(error)}</p>` : ""}
-${joey ? "<p><strong>Joey</strong>, the app on this phone or tablet, wants to use your RACGP myCPD. <strong>Continue only if you just tapped Sign In in Joey.</strong></p>"
+${phone ? `<p><strong>${phone.name}</strong>, the app on this phone or tablet, wants to use your RACGP myCPD. <strong>Continue only if you just started signing in from ${phone.name}.</strong></p>`
     : `<p><strong>${esc(d.clientName)}</strong> wants to use your RACGP myCPD. Access goes to <strong>${esc(d.redirectHost)}</strong>.</p>`}
 ${d.redirectIsLoopback ? "<p><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>" : ""}
 <form method="post">
@@ -130,7 +130,7 @@ ${d.redirectIsLoopback ? "<p><strong>This sends access to an app on your compute
 <label>RACGP username<input name="username" autocomplete="username" required></label>
 <label>RACGP password<input name="password" type="password" autocomplete="current-password" required></label>
 <p class="note">Your password is kept only in your own Cloudflare account, encrypted so that only this connection can unlock it, and is only ever sent to RACGP. The AI never sees it.</p>
-<p class="note">${joey ? "Your CPD and what you type in the chat go to the AI service you chose in Joey (OpenRouter and the company behind the model, unless you set up another), so leave out anything that identifies a patient. Joey doesn't ask before it changes things, so this helper does: you approve each change on a page like this one."
+<p class="note">${phone ? `Your CPD and what you type in the chat go to ${phone.ai}, so leave out anything that identifies a patient. ${phone.why}: you approve each change on a page like this one.`
     : "Your CPD goes straight between your AI app, this helper and RACGP."}</p>
 <button name="decision" value="approve">Sign in and connect</button><button name="decision" value="deny" formnovalidate>Cancel</button>
 </form>`;
@@ -179,7 +179,7 @@ const pages = {
         userId: s.memberId,
         metadata: { label: "CPD helper" },
         scope: approved.request.scope,
-        props: { username, password, memberId: s.memberId, signInId: crypto.randomUUID(), ...(approved.request.redirectUri === JOEY_REDIRECT ? { joey: true } : {}) } satisfies Props,
+        props: { username, password, memberId: s.memberId, signInId: crypto.randomUUID(), ...(phoneApp(approved.request.redirectUri) ? { approvals: true } : {}) } satisfies Props,
       });
       approved.headers.set("Location", redirectTo);
       return new Response(null, { status: 302, headers: approved.headers });
@@ -264,7 +264,7 @@ function providerFor(origin: string) {
       tokenEndpoint: "/oauth/token",
       clientRegistrationEndpoint: "/oauth/register",
       clientIdMetadataDocumentEnabled: true,
-      allowPrivateUseRedirectUris: true, // for Joey only: redirects.ts turns every other app's own address away
+      allowPrivateUseRedirectUris: true, // for the phone apps named in redirects.ts, which turns every other app's own address away
       clientRegistrationCallback: refuseRegistration,
       scopesSupported: ["mcp"],
       accessTokenTTL: 3600,

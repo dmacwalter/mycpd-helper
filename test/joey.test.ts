@@ -1,4 +1,4 @@
-// Joey, start to finish through the whole Worker: it registers, signs in, and
+// Joey (and MCP Agent), start to finish through the whole Worker: it registers, signs in, and
 // can change nothing in myCPD until the user taps yes on a page. Claude's side
 // of the same Worker is checked to be as it was. Nothing real is contacted.
 import { test } from "node:test";
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { TOOLS, setKeyWaitMs } from "../src/tools";
 import { NEEDS_APPROVAL, setApprovalWaitMs } from "../src/approve";
-import { JOEY_REDIRECT } from "../src/redirects";
+import { JOEY_REDIRECT, MCP_AGENT_REDIRECT } from "../src/redirects";
 import { todayBrisbane } from "../src/rules";
 import { memoryKv } from "./memory-kv";
 import { fakeRacgp, LOGIN, START_KV } from "./fake-racgp";
@@ -52,10 +52,10 @@ function setup() {
 }
 const DRAFT = { title: "Made-up <b>hypoxia</b> lecture", date: D, ea_hours: 1, notes: "Made-up notes about a lecture." };
 
-test("only Joey's own address gets past sign-in, not every app's", async () => {
+test("only the named apps' own addresses get past sign-in, not every app's", async () => {
   const { register, authorize } = setup();
-  for (const bad of ["evil://mcp-oauth/callback", "joey://other/callback", "joey://mcp-oauth/callback/x", "joey:/mcp-oauth/callback", "http://example.com/cb"]) assert.equal((await register([bad])).status, 400, bad);
-  assert.equal((await register([JOEY_REDIRECT])).status, 201);
+  for (const bad of ["evil://mcp-oauth/callback", "joey://other/callback", "joey://mcp-oauth/callback/x", "joey:/mcp-oauth/callback", "com.thinkdefinecreate.mcpagent://oauth/callback", "com.thinkdefinecreate.mcpagent:/oauth/callback/x", "com.thinkdefinecreate.other:/oauth/callback", "http://example.com/cb"]) assert.equal((await register([bad])).status, 400, bad);
+  for (const good of [JOEY_REDIRECT, MCP_AGENT_REDIRECT]) assert.equal((await register([good])).status, 201, good);
   // An app may list its own address beside an https one, as Cursor does, but can't use it.
   const both = await register(["cursor://made-up/callback", "https://made-up.example/cb"], "Cursor");
   assert.equal(both.status, 201);
@@ -69,7 +69,7 @@ test("only Joey's own address gets past sign-in, not every app's", async () => {
 test("Joey saves only what the user approved on the page, once", async () => {
   const { rows, ask, connect, tap } = setup();
   const { html, rpc, call } = await connect(JOEY_REDIRECT, "Joey");
-  assert.match(html, /just tapped Sign In in Joey/);
+  assert.match(html, /just started signing in from Joey/);
   assert.match(html, /OpenRouter/);
   const { tools } = await rpc("tools/list");
   assert.deepEqual(tools.map((t: any) => t.name), [...TOOLS.map((t) => t.name), "finish_approved"]);
@@ -92,6 +92,18 @@ test("Joey saves only what the user approved on the page, once", async () => {
   assert.deepEqual([both.filter((r) => r.saved).length, rows.size], [1, 2]);
   assert.equal((await call("finish_approved", { approval_id: held.approval_id })).done, false);
   assert.equal((await ask(held.link)).status, 404);
+});
+
+test("MCP Agent signs in, and its changes wait for the page too", async () => {
+  const { rows, connect, tap } = setup();
+  const { html, call } = await connect(MCP_AGENT_REDIRECT, "MCP Agent");
+  assert.match(html, /just started signing in from MCP Agent/);
+  assert.doesNotMatch(html, /Joey|OpenRouter/);
+  const held = await call("quick_log", DRAFT);
+  assert.deepEqual([held.saved, held.needs_approval, rows.size], [false, true, 1]);
+  await tap(held.link, "yes");
+  assert.equal((await call("finish_approved", { approval_id: held.approval_id })).saved, true);
+  assert.equal(rows.size, 2);
 });
 
 test("no on the page, a bad draft or a wrong title changes nothing", async () => {
