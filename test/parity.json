@@ -19,5 +19,8 @@
     "update_activity": { "kind": "by design", "cloudflare_only": ["upload_id"], "home_assistant_only": ["paths"], "why": "Evidence arrives differently." },
     "year_end_forms": { "kind": "by design", "home_assistant_only": ["return_content", "templates", "use_signature"], "why": "Cloudflare gives download links and a page that fills the forms in the user's browser, where they choose their own blanks. A signature image is only ever kept on the user's own Home Assistant." }
   },
-  "choices": {}
+  "choices": {},
+  "connections": {
+    "joey": { "kind": "by design", "cloudflare_only": ["finish_approved", "approval pages"], "why": "Joey (and MCP Agent, until its own confirmation has been seen working) signs in to the Cloudflare helper directly and runs tools without asking first, so those connections alone get approval pages (src/approve.ts). Home Assistant has no sign-in of its own and can't tell which app is calling, so its guide says not to use it from an app that doesn't ask." }
+  }
 }

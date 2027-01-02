@@ -39,7 +39,7 @@ export async function fillRoutes(request: Request, kv: KVNamespace, page: (body:
   const id = /^\/fill\/([\w-]+)$/.exec(pathname)?.[1];
   if (!id) return null;
   const f = await getFillPage(kv, id);
-  if (!f) return page("<h1>Link expired</h1><p>This page has expired. Ask Claude for a new link.</p>", 404);
+  if (!f) return page("<h1>Link expired</h1><p>This page has expired. Ask in the chat for a new link.</p>", 404);
   const nonce = crypto.randomUUID();
   return page(body(f, nonce, JSON.stringify({ ...f, lib: LIBRARY }).replace(/</g, "\\u003c")), 200, new Headers({
     "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}' 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
@@ -81,7 +81,7 @@ const start = () => python ??= (async () => {
 })();
 const get = async (link) => {
   const r = await fetch(new URL(link).pathname);
-  if (!r.ok) throw new Error("This page has expired. Ask Claude for a new link.");
+  if (!r.ok) throw new Error("This page has expired. Ask in the chat for a new link.");
   return new Uint8Array(await r.arrayBuffer());
 };
 function show(name, data) {
@@ -127,7 +127,7 @@ _o.getvalue()` + "`" + String.raw`);
     if (!made.length) $("own").open = true;
   } catch (e) {
     console.error(e);
-    say("That didn't work: " + (String(e.message || e).trim().split("\n").pop()) + " Reload the page to try again, or tell Claude what it says here.");
+    say("That didn't work: " + (String(e.message || e).trim().split("\n").pop()) + " Reload the page to try again, or say in the chat what it says here.");
   }
   lock(false);
 }

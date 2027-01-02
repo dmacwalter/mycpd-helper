@@ -33,6 +33,7 @@ export interface Ctx {
   ua: string;
   memberId: string;
   session: () => Promise<Session>; // signs in (or reuses) only when called
+  approvals?: boolean; // connected from a phone app whose changes go through approval pages (see approve.ts)
 }
 
 type Json = Record<string, unknown>;
@@ -61,7 +62,7 @@ const formProps = {
       pool: { type: "string", enum: ["iam", "serco_ahs"], description: "generic only: whose entries to use" },
 };
 
-interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; acasm?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
+export interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; acasm?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
 
 async function api(c: Ctx) {
   const s = await c.session();
@@ -322,7 +323,7 @@ export const TOOLS: Tool[] = [
     inputSchema: obj({}), annotations: { ...WRITE, openWorldHint: false },
     run: async (_a, c) => {
       const id = await newUploadSlot(c.kv, c.memberId);
-      return { upload_id: id, link: `${c.origin}/upload/${id}`, note: `If the file is in this chat and your code sandbox can reach this address, upload it yourself: POST multipart/form-data with field "files" to the link. Otherwise ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), and tell you when done. If your sandbox is blocked, the user can allow this address once: claude.ai > Settings > Capabilities > Allowed websites, add ${new URL(c.origin).host}.` };
+      return { upload_id: id, link: `${c.origin}/upload/${id}`, note: c.approvals ? `Ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), then come back and say done.` : `If the file is in this chat and your code sandbox can reach this address, upload it yourself: POST multipart/form-data with field "files" to the link. Otherwise ask the user to open the link, add up to ${LIMITS.attachments} files (15 MB each), and tell you when done. If your sandbox is blocked, the user can allow this address once: claude.ai > Settings > Capabilities > Allowed websites, add ${new URL(c.origin).host}.` };
     },
   },
   {
@@ -848,7 +849,7 @@ Always: show a draft and wait for a clear yes before saving, changing or deletin
 const SETUP = "No profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile, which returns any rules to add. Don't ask for their name or employer now.";
 
 export function friendlyError(e: unknown): string {
-  if (e instanceof SignInError) return e.rejected ? `${e.message} If your RACGP password changed, tap Reconnect on this connector in Claude's settings.` : e.message;
+  if (e instanceof SignInError) return e.rejected ? `${e.message} If your RACGP password changed, connect the helper again in your app's settings (in Claude, tap Reconnect on this connector).` : e.message;
   if (e instanceof StoreError) return e.message;
   return (e as Error)?.message || String(e);
 }

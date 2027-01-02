@@ -9,7 +9,7 @@ export async function fileRoute(request: Request, kv: KVNamespace, page: (body: 
   if (!id || (request.method !== "GET" && !head)) return null;
   const f = await getDownload(kv, id);
   if (!f) {
-    const gone = page("<h1>Link expired</h1><p>This download link has expired. Ask Claude for a new one.</p>", 404);
+    const gone = page("<h1>Link expired</h1><p>This download link has expired. Ask in the chat for a new one.</p>", 404);
     return head ? new Response(null, gone) : gone;
   }
   return new Response(head ? null : f.data, { headers: {
