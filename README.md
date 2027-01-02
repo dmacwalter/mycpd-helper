@@ -105,7 +105,8 @@ instead of a Claude plan. You pay for what you use, and you pick the model. Two
 apps can do it, and both are someone else's:
 
 - **[MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652)**
-  is free, for iPhone and iPad (iOS 26 or later). Duncan has it working. There's
+  is free, for iPhone and iPad (iOS 26 or later). Duncan has it connected and
+  looking things up, but hasn't tried saving with it yet. There's
   a paid Pro version, but you only need that for voice chats or lots of servers.
 - **Joey** is for iPhone and Android and costs about $8 ($7.99 on iPhone, $6.99
   on Android in January 2027). Nobody has tried it with the helper on a real phone yet.
@@ -122,7 +123,8 @@ apps can do it, and both are someone else's:
 1. Get [MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652) and open it.
 2. Tap **☰**, then **Engine**, and pick who does the thinking. **Cloud** uses your
    own Anthropic or OpenAI key. **On-device** is free and stays on your phone, but
-   it's a much smaller model, so it may miss things or get them muddled.
+   it's a much smaller model, so it may miss things or get them muddled. So far it's
+   only been seen to look up a saved role, when asked for `get_profile` by name.
 3. Back on the front screen, tap **+**, name it **myCPD** and paste your helper's
    address.
 4. When your helper's sign-in page opens, use your RACGP details. If it doesn't
@@ -131,7 +133,8 @@ apps can do it, and both are someone else's:
    or RAVMO). Then try "show my CPD progress".
 
 If it says it can't see your CPD, check there's no red error under myCPD on the
-front screen, then ask again with "use the myCPD progress tool".
+front screen, then ask for the tool by name, such as `get_profile` (your role) or
+`progress` (your hours).
 
 **Joey**
 
@@ -348,7 +351,7 @@ has been tested. Checked 19 December 2026 (Joey and MCP Agent: 2 January 2027); 
 | --- | --- | --- | --- |
 | **Claude** | Yes, tested | Free (one) or paid | Yes |
 | [Joey](#another-option-bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
-| [MCP Agent](#another-option-bring-your-own-ai-key) (iPhone, iPad) | Yes, working on an iPhone | Free app, your own AI key or on-device | Yes |
+| [MCP Agent](#another-option-bring-your-own-ai-key) (iPhone, iPad) | Yes, connects and looks things up on an iPhone; saving not tried yet | Free app, your own AI key or on-device | Yes |
 | ChatGPT | Yes, on the web | Paid | Yes |
 | Grok | Yes | Any | No limit stated |
 | Mistral Vibe | Yes | Free or Pro | No limit stated |
