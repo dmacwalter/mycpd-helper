@@ -638,7 +638,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default last year in January to April, otherwise this year."
         },
         "layout": {
           "name": "Set",
@@ -660,7 +660,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default last year in January to April, otherwise this year."
         },
         "pool": {
           "name": "Pool (generic)",
@@ -734,7 +734,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default last year in January to April, otherwise this year."
         },
         "pool": {
           "name": "Pool (generic)",

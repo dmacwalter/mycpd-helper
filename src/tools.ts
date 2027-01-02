@@ -23,7 +23,7 @@ import { blankAcasmForm, blankLog } from "./forms";
 import { zip } from "./zip";
 import { BODIES, BODY_FIELDS, type Layer } from "./bodies";
 import { casaReport, margins, poolOf, requirementsFor, review, shortOf, sumHours } from "./avmo";
-import { LAYOUTS, blankFormLinks, layoutName, makeSet, setsFor, submitsToIam } from "./year-end";
+import { LAYOUTS, blankFormLinks, formsYear, layoutName, makeSet, setsFor, submitsToIam } from "./year-end";
 import { VERSION, UPSTREAM } from "./version";
 import { releaseCheck } from "./release";
 
@@ -42,6 +42,7 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: fal
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 const obj = (properties: Json, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
 const year = { type: "integer", description: "CPD year, default this year" };
+const formYear = { type: "integer", description: "CPD year. Always pass the year the user names; default last year in January to April, otherwise this year" };
 const draftProps = {
   title: { type: "string" },
   date: { type: "string", description: "YYYY-MM-DD (Australia/Brisbane)" },
@@ -520,25 +521,25 @@ export const TOOLS: Tool[] = [
   {
     name: "blank_forms", avmo: true,
     description: "Links (1 h) to the official blank year-end coversheet and log: iam or serco_ahs.",
-    inputSchema: obj({ year, layout: { type: "string", enum: ["iam", "serco_ahs"] } }, ["layout"]),
+    inputSchema: obj({ year: formYear, layout: { type: "string", enum: ["iam", "serco_ahs"] } }, ["layout"]),
     annotations: RO,
-    run: async (a, c) => { const y = Number(a.year) || thisYear(), set = layoutName(a.layout) === "iam" ? "iam" : "serco_ahs"; return { year: y, layout: set, ...(await blankFormLinks(c, set, y)) }; },
+    run: async (a, c) => { const y = formsYear(a.year), set = layoutName(a.layout) === "iam" ? "iam" : "serco_ahs"; return { year: y, layout: set, ...(await blankFormLinks(c, set, y)) }; },
   },
   {
     name: "avmo_logbook", avmo: true,
     description: "One year-end coversheet and log: iam or serco_ahs (official forms, filled by you or by a page the user opens) or generic (the helper's own layout; only if asked). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
-    inputSchema: obj({ year, layout: { type: "string", enum: [...LAYOUTS] }, ...formProps }, ["layout"]), annotations: RO,
+    inputSchema: obj({ year: formYear, layout: { type: "string", enum: [...LAYOUTS] }, ...formProps }, ["layout"]), annotations: RO,
     run: async (a, c) => {
-      const y = Number(a.year) || thisYear(), layout = layoutName(a.layout);
+      const y = formsYear(a.year), layout = layoutName(a.layout);
       return { ...(await makeSet(c, await api(c), a, y, layout, a.pool ?? setsFor(await getProfile(c.kv, c.memberId))[0])), guide: YEAR_END_GUIDE };
     },
   },
   {
     name: "year_end_forms", avmo: true,
-    description: "Every official year-end set the profile needs, each as avmo_logbook makes it. sets overrides the profile.",
-    inputSchema: obj({ year, sets: { type: "array", items: { type: "string", enum: [...LAYOUTS] } }, ...formProps }), annotations: RO,
+    description: "Every official year-end set the profile needs, each as avmo_logbook makes it. sets overrides the profile: pass it if the user asked for only one, such as serco_ahs.",
+    inputSchema: obj({ year: formYear, sets: { type: "array", items: { type: "string", enum: [...LAYOUTS] } }, ...formProps }), annotations: RO,
     run: async (a, c) => {
-      const y = Number(a.year) || thisYear(), profile = await getProfile(c.kv, c.memberId);
+      const y = formsYear(a.year), profile = await getProfile(c.kv, c.memberId);
       const sets = [...new Set<(typeof LAYOUTS)[number]>(a.sets?.length ? a.sets.map(layoutName) : setsFor(profile))];
       if (!sets.length) return { year: y, sets: [], note: "This profile has no IAM or employer submission. The college's certificate of completion is all that's needed: use statement for the RACGP CPD statement." };
       const m = await api(c), out = [];

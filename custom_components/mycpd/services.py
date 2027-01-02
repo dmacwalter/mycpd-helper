@@ -67,6 +67,12 @@ def _year(call: ServiceCall) -> int:
     return int(call.data.get("year") or today()[:4])
 
 
+def _forms_year(call: ServiceCall) -> int:
+    """The year to make forms for when it's left out: last year's until the end of April."""
+    now = today()
+    return int(call.data.get("year") or int(now[:4]) - (int(now[5:7]) <= 4))
+
+
 def _draft(d: dict) -> dict:
     return {"title": str(d.get("title", "")).strip(), "date": str(d.get("date") or today()),
             "ea_hours": float(d.get("ea_hours") or 0), "rp_hours": float(d.get("rp_hours") or 0), "mo_hours": float(d.get("mo_hours") or 0),
@@ -873,7 +879,7 @@ async def _template(c: Ctx, form_id: str, year: int, path: str | None) -> tuple[
 
 async def blank_forms(c: Ctx, call: ServiceCall) -> dict:
     """The official blank coversheet and log themselves: the user's own copies, or the maintainer's."""
-    y = _year(call)
+    y = _forms_year(call)
     which = {"ahs": "serco_ahs"}.get(call.data["layout"], call.data["layout"])
     out, missing = [], []
     for form_id in forms.SETS[which]:
@@ -999,7 +1005,7 @@ def _last_year_note(y: int) -> str:
 
 async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
     """One set: iam, serco_ahs (ahs is the old name) or generic (the helper's own layout, only when asked)."""
-    y = _year(call)
+    y = _forms_year(call)
     layout = {"ahs": "serco_ahs"}.get(call.data["layout"], call.data["layout"])
     pool = call.data.get("pool") or (_sets_for(c) or ["serco_ahs"])[0]
     res = await _make_set(c, call, y, layout, pool if layout == "generic" else None)
@@ -1011,7 +1017,7 @@ async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
 
 async def year_end_forms(c: Ctx, call: ServiceCall) -> dict:
     """The official sets the profile points to, each made separately. Generic only when asked."""
-    y = _year(call)
+    y = _forms_year(call)
     sets = call.data.get("sets") or _sets_for(c)
     if not sets:
         return {"year": y, "sets": [], "note": "This profile has no IAM or employer submission. The college's certificate of completion is all that's needed: "

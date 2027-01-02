@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixArgs } from "../src/args";
-import { lastYearNote } from "../src/year-end";
+import { formsYear, lastYearNote } from "../src/year-end";
 import { TOOLS } from "../src/tools";
 
 const fix = (tool: string, a: unknown) => fixArgs(a, TOOLS.find((t) => t.name === tool)!.inputSchema);
@@ -31,4 +31,8 @@ test("every tool takes its numbers, lists and yes or no answers as text", () => 
   for (const t of TOOLS) for (const [k, p] of Object.entries<any>(t.inputSchema.properties)) {
     if (as[p.type]) assert.ok(as[p.type][1](fixArgs({ [k]: as[p.type][0] }, t.inputSchema)[k]), `${t.name} ${k}`);
   }
+});
+
+test("forms left without a year are for last year until the end of April", () => {
+  assert.deepEqual([formsYear(undefined, "2027-01-02"), formsYear(undefined, "2027-04-30"), formsYear(undefined, "2027-05-01"), formsYear(2027, "2027-01-02")], [2026, 2026, 2027, 2027]);
 });

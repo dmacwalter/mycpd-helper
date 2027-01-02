@@ -569,7 +569,7 @@ blank_forms:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default last year in January to April, otherwise this year.
       required: false
       selector: *id004
     layout:
@@ -598,7 +598,7 @@ avmo_logbook:
           - generic
     year: &id020
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default last year in January to April, otherwise this year.
       required: false
       selector: *id004
     pool: &id021

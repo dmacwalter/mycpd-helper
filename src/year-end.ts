@@ -20,6 +20,8 @@ export function layoutName(v: unknown): (typeof LAYOUTS)[number] {
   if (!found) throw new Error(`Not a set this helper makes. Use ${LAYOUTS.join(", ")}.`);
   return found;
 }
+/** The year to make forms for when the AI leaves it out: last year's until the end of April. */
+export const formsYear = (given: unknown, today = todayBrisbane()) => Number(given) || Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) <= 4 ? 1 : 0);
 /** Year-end forms are mostly made early the next year, when the default year is still empty. */
 export const lastYearNote = (year: number, today = todayBrisbane()) => (Number(today.slice(0, 4)) === year && Number(today.slice(5, 7)) <= 4 ? ` Early in the year these forms are usually for last year: try year ${year - 1}.` : "");
 export const submitsToIam = (p: Profile | null) => p?.iam ?? isAviation(p);
@@ -82,7 +84,7 @@ export async function makeSet(c: Ctx, m: MyCpd, a: any, year: number, which: (ty
   const page = await putFillPage(c.kv, { title: `${which === "iam" ? "IAM" : "Serco"} forms ${year}`, script: script.link, blanks: (found ?? []).map((f) => ({ name: f.name, link: f.link })) });
   if (c.approvals) return { // a phone app: no code sandbox, and little room, so only the page
     ...out, page: `${c.origin}/fill/${page}`, page_expires: "in 1 hour",
-    ...((which === "iam" ? a.family_name : name) ? {} : { name_blank: "No name was given, so the forms leave it blank. Ask for it and make them again, or the user writes it in." }),
+    ...((which === "iam" ? a.family_name : name) ? {} : { name_blank: "No name was given, so the forms leave it blank. The page can't add it: ask for it and make them again, or the user writes it on the saved forms." }),
     how: "Give the user the page link now. They open it, it fills the official forms on their own device, and they save, sign and date them." + (found?.length ? "" : " The blank forms couldn't be fetched, so they choose their own blanks on the page.") + " Tell them the totals, and short_of if anything is listed. Never attach evidence to the submission.",
   };
   const gets = [script, ...(found ?? [])].map((f) => `curl -fsSO '${f.link.replaceAll("'", "%27")}'`);
