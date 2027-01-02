@@ -15,7 +15,7 @@ from urllib.parse import quote, unquote
 import aiohttp
 
 from .auth import SignInError, find_client_id, sign_in
-from .const import BLOCKED, MAX_BYTES, NOTES_MAX, STORE_URL, UA
+from .const import BLOCKED, MAX_BYTES, NEW_FORM, NOTES_MAX, STORE_URL, UA, is_new_form
 from .pack import pack_problem
 
 BNE = dt.timezone(dt.timedelta(hours=10))
@@ -309,6 +309,8 @@ class MyCpd:
         return out
 
     async def save(self, f: dict, key: str | None, attachments: list, raw_date: str | None = None) -> dict:
+        if is_new_form(f["date"]):  # every save goes through here
+            raise RuntimeError(NEW_FORM)
         cpd_types = [{"type": t, "hours": f[h]} for t, h in (("MO", "mo_hours"), ("RP", "rp_hours"), ("EA", "ea_hours")) if f[h] > 0]
         res = (await self._gql("saveQuickLog", {
             "activitykey": key, "hours": f["ea_hours"] + f["rp_hours"] + f["mo_hours"],

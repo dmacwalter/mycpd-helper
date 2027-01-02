@@ -7,7 +7,7 @@ import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, todayInWords, LIMITS, PLRS, RULES_VERSION, isRealDate,
+  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, isNewForm, NEW_FORM, NEW_FORM_NEXT, todayBrisbane, todayInWords, LIMITS, PLRS, RULES_VERSION, isRealDate,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
@@ -247,7 +247,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
+    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
     inputSchema: obj(draftProps, ["title", "date"]), annotations: { ...RO, openWorldHint: false },
     run: async (a) => ({ link: quickLogLink(draftFrom(a)) }),
   },
@@ -261,6 +261,7 @@ export const TOOLS: Tool[] = [
       d.title = normaliseTitle(d.title);
       const profile = await getProfile(c.kv, c.memberId), first = checkDraft(d, { profile });
       if (!first.ok) return { saved: false, errors: first.errors }; // before asking myCPD for a year that may not exist
+      if (isNewForm(d.date)) return { saved: false, reason: NEW_FORM, link: quickLogLink(d), next: NEW_FORM_NEXT };
       const m = await api(c);
       const existing = await m.list(Number(d.date.slice(0, 4)));
       const check = checkDraft(d, { profile, existing });
@@ -287,6 +288,7 @@ export const TOOLS: Tool[] = [
       const m = await api(c);
       const cur = await m.get(String(a.key));
       if (!cur) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be changed.");
+      if (isNewForm(cur.date) || isNewForm(a.date)) return { saved: false, errors: [NEW_FORM], next: "The user can change it in myCPD." };
       const before = { title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes };
       const after = { ...before };
       for (const k of ["title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes"] as const) if (a[k] !== undefined) (after as any)[k] = a[k];
@@ -776,6 +778,7 @@ async function attachFiles(c: Ctx, key: string, f: { files: { name: string; type
   const cur = await m.get(key);
   if (!cur) throw new Error("No Quick Log entry with that key.");
   if (cur.attachments.length + f.files.length > LIMITS.attachments) return { attached: false, error: `That would make ${cur.attachments.length + f.files.length} files; myCPD allows ${LIMITS.attachments}.` };
+  if (isNewForm(cur.date)) return { attached: false, error: NEW_FORM, next: "The user can attach it in myCPD." };
   const added = await m.upload(f.files);
   await m.save({ title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, cur.key, [...cur.attachments, ...added], cur.raw_date);
   await f.clear();

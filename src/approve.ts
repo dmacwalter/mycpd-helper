@@ -6,7 +6,7 @@
 // button. What then runs is what the page showed, not what the AI sends next.
 // Claude asks by itself and never comes through here.
 
-import { isAviation, todayBrisbane } from "./rules";
+import { isAviation, isNewForm, NEW_FORM, todayBrisbane } from "./rules";
 import { getProfile, getUploadSlot, newApproval, getApproval, decide, decision, dropApproval, type Approval } from "./store";
 import { INSTRUCTIONS, type Ctx, type Tool } from "./tools";
 
@@ -26,9 +26,12 @@ async function uploads(c: Ctx, id: unknown): Promise<string> {
   return list(slot.files.map((f) => f.name));
 }
 
+const changeable = (x: any) => { if (isNewForm(x.date)) throw new Error(NEW_FORM); return x; };
+
 /** What each tool that changes myCPD would do, in words for the page. answer: nothing to approve, so say this instead. */
 const SHOW: Record<string, (a: any, c: Ctx, run: Run) => Promise<Shown>> = {
   quick_log: async (a, c, run) => {
+    if (isNewForm(a.date)) return { answer: await run("quick_log", a) }; // saves nothing, gives the myCPD link
     const check = await run("check_draft", { ...a, key: undefined });
     if (!check.ok) return { answer: { saved: false, errors: check.errors } };
     return { heading: "Save this to myCPD?", button: "Save it", rows: [
@@ -38,6 +41,7 @@ const SHOW: Record<string, (a: any, c: Ctx, run: Run) => Promise<Shown>> = {
   },
   update_activity: async (a, c, run) => {
     const x = await run("get_activity", { key: a.key }), rows: Row[] = [entry(x)];
+    if (isNewForm(x.date) || isNewForm(a.date)) return { answer: { saved: false, errors: [NEW_FORM] } };
     const change = (label: string, was: unknown, now: unknown) => { if (String(was) !== String(now)) rows.push([label, `${now}\n(was: ${was})`]); };
     if (a.title !== undefined) change("Title", x.title, a.title);
     if (a.date !== undefined) change("Date", x.date, a.date);
@@ -54,9 +58,9 @@ const SHOW: Record<string, (a: any, c: Ctx, run: Run) => Promise<Shown>> = {
     if (x.title.trim() !== String(a.title).trim()) return { answer: { deleted: false, error: `The title doesn't match the entry ("${x.title}"). Nothing deleted.` } };
     return { heading: "Delete this entry?", button: "Delete it", rows: [entry(x), ["Hours", hours(x)], ["Notes", x.notes || "none"], ["Attachments", list(x.attachments)], ["Careful", "This can't be undone."]] };
   },
-  attach_uploads: async (a, c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(await run("get_activity", { key: a.key })), ["Files", await uploads(c, a.upload_id)]] }),
-  attach_file: async (a, _c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(await run("get_activity", { key: a.key })), ["File", `${a.name} (about ${Math.max(1, Math.round(String(a.base64).length * 0.75 / 1024))} KB)`]] }),
-  attach_text_document: async (a, _c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(await run("get_activity", { key: a.key })), ["Heading", String(a.title)], ["Text", String(a.text)]] }),
+  attach_uploads: async (a, c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(changeable(await run("get_activity", { key: a.key }))), ["Files", await uploads(c, a.upload_id)]] }),
+  attach_file: async (a, _c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(changeable(await run("get_activity", { key: a.key }))), ["File", `${a.name} (about ${Math.max(1, Math.round(String(a.base64).length * 0.75 / 1024))} KB)`]] }),
+  attach_text_document: async (a, _c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(changeable(await run("get_activity", { key: a.key }))), ["Heading", String(a.title)], ["Text", String(a.text)]] }),
   append_pdp: async (a) => ({ heading: "Add this to your PDP?", button: "Add it", rows: [["Year", String(a.year ?? "this year")], ["Added to the annual review and reflection", String(a.text)]] }),
   tag_avmo: (a, c, run) => tagging(a, c, run, true),
   untag_avmo: (a, c, run) => tagging(a, c, run, false),

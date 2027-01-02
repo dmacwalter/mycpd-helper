@@ -7,7 +7,8 @@ import { checkDraft, plrMentioned, aiTells, todayBrisbane, toMyCpdDate } from ".
 import { findNewKey, isProvisionalKey } from "../src/keys";
 import { PACK } from "./racgp-calls";
 
-const D = todayBrisbane();
+// The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+const D = "2026-12-31";
 const TEMP = "23-50#completed#00000000-0000-4000-8000-000000000001#self_recorded";
 const REAL = "23-50#completed#10000001";
 setKeyWaitMs(0);

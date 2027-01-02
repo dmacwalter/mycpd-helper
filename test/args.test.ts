@@ -2,9 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixArgs } from "../src/args";
-import { checkDraft } from "../src/rules";
+import { checkDraft, quickLogLink } from "../src/rules";
 import { formsYear, lastYearNote } from "../src/year-end";
 import { TOOLS } from "../src/tools";
+import { MyCpd } from "../src/mycpd";
 
 const fix = (tool: string, a: unknown) => fixArgs(a, TOOLS.find((t) => t.name === tool)!.inputSchema);
 
@@ -42,4 +43,15 @@ test("a draft dated in the future is told today's date, so the AI can put it rig
   const draft = { title: "Made-up course", ea_hours: 1, notes: "" };
   assert.match(checkDraft({ ...draft, date: "2027-01-03" } as any, { today: "2027-01-02" }).errors.join(), /today is 2027-01-02 in Brisbane/);
   assert.deepEqual(checkDraft({ ...draft, date: "2027-01-02" } as any, { today: "2027-01-02" }).errors, []);
+});
+
+test("2027 entries go to myCPD's own form, with the title in its title box", async () => {
+  const link = (date: string) => new URL(quickLogLink({ title: "Made-up course", date, ea_hours: 1, notes: "" } as any)).searchParams;
+  assert.deepEqual([link("2027-01-02").get("activity_details"), link("2027-01-02").has("logName"), link("2027-01-02").has("agreedToDeclaration")], ["Made-up course", false, false]);
+  assert.deepEqual([link("2026-12-31").get("logName"), link("2026-12-31").has("activity_details")], ["Made-up course", false]);
+  const check = (date: string) => checkDraft({ title: "Made-up course", date, ea_hours: 1, notes: "" } as any, { today: "2027-01-02" }) as any;
+  assert.match(check("2027-01-02").how_to_log, /quick_log_link/);
+  assert.equal(check("2026-12-31").how_to_log, undefined);
+  const m = new MyCpd({} as any, {} as any, "UA"); // would fail on the empty pack if it got as far as sending
+  await assert.rejects(m.save({ title: "Made-up course", date: "2027-01-02", ea_hours: 1, rp_hours: 0, mo_hours: 0, program_levels: [], notes: "" }, null, []), /declaration/);
 });

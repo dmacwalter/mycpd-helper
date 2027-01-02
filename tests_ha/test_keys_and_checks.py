@@ -13,7 +13,8 @@ from custom_components.mycpd.client import MyCpd, to_mycpd, today
 from custom_components.mycpd.rules import ai_tells, check_draft, plr_mentioned
 
 DOMAIN = "mycpd"
-D = today()
+# The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+D = "2026-12-31"
 RAW = to_mycpd(D)
 TEMP = "23-50#completed#00000000-0000-4000-8000-000000000001#self_recorded"
 REAL = "23-50#completed#10000001"
@@ -179,3 +180,15 @@ async def test_a_wrong_key_gets_a_plain_answer_without_the_member_number(hass, e
         with pytest.raises(HomeAssistantError, match="^No Quick Log entry with that key") as e:
             await call(hass, svc, key="wrong", **extra)
         assert "12345" not in str(e.value)
+
+
+async def test_2027_entries_go_to_mycpds_own_form():
+    from custom_components.mycpd.client import MyCpd
+    from custom_components.mycpd.rules import check_draft, quick_log_link
+    d = {"title": "Made-up course", "date": "2027-01-02", "ea_hours": 1, "rp_hours": 0, "mo_hours": 0, "program_levels": [], "notes": ""}
+    link = quick_log_link(d)
+    assert "activity_details=Made-up%20course" in link and "logName" not in link and "agreedToDeclaration" not in link
+    assert "logName=Made-up%20course" in quick_log_link({**d, "date": "2026-12-31"})
+    assert "quick_log_link" in check_draft(d, today_="2027-01-02")["how_to_log"]
+    with pytest.raises(RuntimeError, match="declaration"):
+        await MyCpd.save(None, d, None, [])

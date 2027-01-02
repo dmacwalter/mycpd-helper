@@ -249,8 +249,8 @@ email_search_hints:
     config_entry_id: *id001
 quick_log_link:
   name: Quick Log link
-  description: 'Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and
-    has no expiry.'
+  description: 'Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft
+    instead. Saves nothing by itself and has no expiry.'
   fields:
     title: *id007
     date: *id008

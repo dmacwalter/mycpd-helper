@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .client import today
-from .const import NOTES_MAX, PLRS
+from .const import NEW_FORM, NEW_FORM_NEXT, NOTES_MAX, PLRS, is_new_form
 
 _R = json.loads((Path(__file__).parent / "rules.json").read_text())
 RULES_VERSION = _R["version"]
@@ -224,6 +224,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
             warnings.append(f'Possible duplicate: "{e["title"]}" on {e["date"]}' + (f' ({e["kind"]})' if e.get("kind") else "") + ".")
     ago = 0 if keep_date or not is_real_date(date) else (dt.date.fromisoformat(now) - dt.date.fromisoformat(date)).days
     out = {"ok": not errors, "errors": errors, "warnings": warnings, "today": now,
+           **({"how_to_log": f"{NEW_FORM} Use quick_log_link instead. {NEW_FORM_NEXT}"} if not errors and is_new_form(date) else {}),
            **({"date_note": f"The draft is dated {ago} day{'' if ago == 1 else 's'} before today. If the user said today, or gave no date, use {now}."} if ago > 0 else {}), "total_hours": total, "notes_length": len(notes), "notes_limit": NOTES_MAX}
     if len(notes) > NOTES_MAX:
         out["notes_over_by"] = len(notes) - NOTES_MAX
@@ -231,7 +232,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
 
 
 def quick_log_link(d: dict) -> str:
-    p = [("logName", d.get("title") or "")]
+    p = [("activity_details" if is_new_form(d.get("date")) else "logName", d.get("title") or "")]
     for k in ("ea_hours", "rp_hours", "mo_hours"):
         if d.get(k):
             p.append((k, str(d[k])))

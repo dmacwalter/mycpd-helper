@@ -65,7 +65,7 @@ S = {
  "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. key rechecks an edit.",
     {**DRAFT, "key": f("key", False, description="Only to recheck an edit.")}),
  "email_search_hints": ("Email search hints", "Senders and search terms for finding unlogged CPD in email, and what to skip.", {}),
- "quick_log_link": ("Quick Log link", "Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.", DRAFT),
+ "quick_log_link": ("Quick Log link", "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.", DRAFT),
  "quick_log": ("Log CPD (Quick Log)", "Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.", {**DRAFT, "paths": f("paths")}),
  "update_activity": ("Update activity", "Changes a Quick Log entry after the user said yes. Fields left out keep their values.", {
     "key": f("key"), **{k: f(k, False) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")},
