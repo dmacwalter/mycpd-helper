@@ -56,7 +56,7 @@ S = {
     "include_pdp": x("Include PDP", "Whether this body counts the PDP.", "bool"), "due": x("Due", "MM-DD of the following year.", "text"),
     "submit_to": x("Submit to", "Address or portal.", "text"), "submit_note": x("Submit note", "How to submit.", "text"), "clear": x("Clear", "Remove this kind for that body and year.", "bool")}),
  "version": ("Version", "Helper version, latest release, and whether RACGP sign-in works.", {}),
- "progress": ("Progress", "myCPD progress for a year against the minimums, PDP status and what's outstanding.", {"year": f("year")}),
+ "progress": ("Progress", "How many CPD hours you have for a year against the minimums, PDP status and what's outstanding.", {"year": f("year")}),
  "list_activities": ("List activities", "A year's activities, newest first, with keys, hours and types.", {"year": f("year"), "title_contains": x("Title contains", "Optional filter.", "text"),
     "since": x("Since", "Optional: only activities on or after this date (YYYY-MM-DD).", "date"),
     "limit": x("Limit", "Optional: only the newest N. The count still covers every match.", "count")}),
@@ -83,7 +83,7 @@ S = {
  "statement": ("CPD statement", "The year's RACGP CPD statement PDF, with a 1 h download link.", {"year": f("year"), "return_content": RC}),
  "backup_all": ("Back up everything", "One ZIP of all activities, PDPs and statements from from_year. Read-only.", {
     "from_year": x("From year", "Default 2023.", "year"), "statements": x("Statements", "Include statement PDFs (default yes).", "bool"), "return_content": RC}),
- "iam_progress": ("IAM AVMO progress", "AVMO totals against IAM minimums, IAM flags and RP entries with no confirmed reflection. Aviation roles only.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
+ "iam_progress": ("IAM AVMO progress", "AVMO totals against IAM minimums, IAM flags and RP entries with no confirmed reflection. Aviation roles only. Not for RACGP hours: use progress.", {"year": f("year"), "include_pdp": x("Include PDP", "Count the PDP entry (IAM default: no).", "bool")}),
  "iam_flag": ("Confirm or restore an IAM flag", "After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.", {
     "key": f("key"), "flag": x("Flag", "The flag code from iam_progress.", "flag", True), "action": x("Action", "dismiss (default) or restore.", "flag_action")}),
  "blank_forms": ("Blank year-end forms", "The official blank coversheet and log themselves, with 1 h download links. Aviation roles only.", {
@@ -93,10 +93,10 @@ S = {
  "year_end_forms": ("Year-end forms", "All official year-end sets the profile needs, as separate files. Aviation roles only.", {
     "sets": x("Sets", "Default: from the profile.", "sets"), **FORM_FIELDS}),
  "acasm_reference": ("ACAsM reference", "ACAsM caps, portal Activity Codes, or training (registrars).", {"section": x("Section", "caps, codes or training.", "acasm_section", True)}),
- "casa_progress": ("CASA DAME progress", "DAMEs: entries since the last renewal that count for CASA re-appointment, and the likely period.", {
+ "casa_progress": ("CASA DAME progress", "DAMEs: entries since the last renewal that count for CASA re-appointment, and the likely period. Not for RACGP hours: use progress.", {
     "renewed": x("Last renewed", "Date the designation was last renewed (YYYY-MM-DD). Saved.", "date"),
     "period_years": x("Period (years)", "Length of the current designation, 1 to 3. Saved.", "period")}),
- "acasm_progress": ("ACAsM progress", "ACAsM totals, the 50% aerospace test, PDP and lodging deadline. ACAsM members and registrars only.", {"year": f("year")}),
+ "acasm_progress": ("ACAsM progress", "ACAsM totals, the 50% aerospace test, PDP and lodging deadline. ACAsM members and registrars only. Not for RACGP hours: use progress.", {"year": f("year")}),
  "acasm_summary": ("ACAsM CPD summary", "PDF and CSV in ACAsM portal order (annual, or 3 years for an application). Agree Activity Codes first.", {
     "year": f("year"), "layout": x("Layout", "annual: one year to key into the portal; application: last 3 years.", "acasm_layout", True),
     "name": x("Name", "For this document only; not saved.", "text"), "aerospace_only": x("Aerospace only", "List only aerospace-specific entries.", "bool"),

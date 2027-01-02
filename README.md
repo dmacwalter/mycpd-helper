@@ -125,8 +125,9 @@ apps can do it, and both are someone else's:
 2. Tap **☰**, then **Engine**, and pick who does the thinking. **Cloud** uses your
    own Anthropic or OpenAI key, and is the one to go for. **On-device** is free and
    stays on your phone, but it's a much smaller model. When Duncan asked it "How many
-   CPD hours do I have for 2026?", it said it couldn't see them and never checked the
-   helper. It did look up a saved role when asked for `get_profile` by name.
+   CPD hours do I have for 2026?", it didn't check the helper at all the first time,
+   and looked in the wrong place the second. It did look up a saved role when asked
+   for `get_profile` by name.
 3. Back on the front screen, tap **+**, name it **myCPD** and paste your helper's
    address.
 4. When your helper's sign-in page opens, use your RACGP details. If it doesn't

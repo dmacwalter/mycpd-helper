@@ -182,7 +182,7 @@ export const TOOLS: Tool[] = [
 
   // ---------- reading ----------
   {
-    name: "progress", description: "RACGP progress for a year: hours against minimums, PLRs, CPR, PDP and what's outstanding.",
+    name: "progress", description: "How many CPD hours the user has for a year, and what's left to do. RACGP progress: hours against minimums, PLRs, CPR, PDP and what's outstanding.",
     inputSchema: obj({ year }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -465,7 +465,7 @@ export const TOOLS: Tool[] = [
   // ---------- AVMO add-on ----------
   {
     name: "iam_progress", avmo: true,
-    description: "IAM AVMO totals for a year against the role's minimums, IAM flags to go through with the user, RP entries with no confirmed written reflection, and unprefixed maybe-aviation entries.",
+    description: "IAM AVMO totals for a year against the role's minimums, IAM flags to go through with the user, RP entries with no confirmed written reflection, and unprefixed maybe-aviation entries. Not for RACGP hours: use progress.",
     inputSchema: obj({ year, include_pdp: { type: "boolean", description: "Count the PDP (IAM default: no)" } }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -501,7 +501,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "casa_progress", avmo: true,
-    description: "DAMEs: entries since the last CASA designation renewal that would count at re-appointment, and the likely next period. renewed and period_years are saved.",
+    description: "DAMEs: entries since the last CASA designation renewal that would count at re-appointment, and the likely next period. renewed and period_years are saved. Not for RACGP hours: use progress.",
     inputSchema: obj({ renewed: { type: "string", description: "Date last renewed, YYYY-MM-DD" }, period_years: { type: "integer", minimum: 1, maximum: 3 } }), annotations: { ...WRITE, idempotentHint: true },
     run: async (a, c) => {
       if (a.renewed !== undefined && !isRealDate(String(a.renewed))) throw new Error("renewed must be a real date, YYYY-MM-DD.");
@@ -554,7 +554,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "acasm_progress", acasm: true,
-    description: "ACAsM CPD for a year: EA/RP/MO from all entries against the user's ACAsM minimums, aerospace-specific share (50% needed), PDP, unprefixed maybe-aviation entries, lodging deadline.",
+    description: "ACAsM CPD for a year: EA/RP/MO from all entries against the user's ACAsM minimums, aerospace-specific share (50% needed), PDP, unprefixed maybe-aviation entries, lodging deadline. Not for RACGP hours: use progress.",
     inputSchema: obj({ year }), annotations: RO,
     run: async (a, c) => {
       const y = Number(a.year) || thisYear();
@@ -830,10 +830,10 @@ async function tagRun(a: any, c: Ctx, adding: boolean) {
 // AVMO tools explain themselves if the profile has no aviation role.
 export async function toolsFor(_c: Ctx) {
   return TOOLS.map((t) => t.acasm ? { ...t, description: `${t.description} For ACAsM members and registrars only.`, run: async (a: any, c: Ctx) => {
-    if (!inAcasm(await getProfile(c.kv, c.memberId))) return { note: "This is for ACAsM (Australasian College of Aerospace Medicine) members and registrars. Ask the user their ACAsM standing (registrar, associate or fellow) and call set_profile with acasm first." };
+    if (!inAcasm(await getProfile(c.kv, c.memberId))) return { note: "This is for ACAsM (Australasian College of Aerospace Medicine) members and registrars, and the profile has no ACAsM standing. For CPD hours or what's left to do, call progress now instead; don't ask about ACAsM. Only if the user asked about ACAsM, ask their ACAsM standing (registrar, associate or fellow) and call set_profile with acasm first." };
     return t.run(a, c);
   } } : (t.avmo ? { ...t, description: `${t.description} For aviation medical officers only.`, run: async (a: any, c: Ctx) => {
-    if (!isAviation(await getProfile(c.kv, c.memberId))) return { note: "This is for aviation medical officers. The user's profile has no AVMO role; if they hold one, call set_profile first." };
+    if (!isAviation(await getProfile(c.kv, c.memberId))) return { note: "This is for aviation medical officers. The user's profile has no AVMO role. For CPD hours or what's left to do, call progress instead. If they hold an AVMO role, call set_profile first." };
     return t.run(a, c);
   } } : t));
 }

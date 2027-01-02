@@ -106,6 +106,15 @@ test("MCP Agent signs in, and its changes wait for the page too", async () => {
   assert.equal(rows.size, 2);
 });
 
+test("asking an ACAsM tool for hours points back to progress, not to a question", async () => {
+  const { connect } = setup();
+  const { rpc, call } = await connect(MCP_AGENT_REDIRECT, "MCP Agent");
+  assert.match((await call("acasm_progress", { year: 2026 })).note, /call progress now instead/);
+  const says = Object.fromEntries((await rpc("tools/list")).tools.map((t: any) => [t.name, t.description]));
+  assert.match(says.progress, /^How many CPD hours/);
+  for (const t of ["acasm_progress", "iam_progress", "casa_progress"]) assert.match(says[t], /Not for RACGP hours: use progress/);
+});
+
 test("no on the page, a bad draft or a wrong title changes nothing", async () => {
   const { rows, ops, connect, tap } = setup();
   const { call } = await connect(JOEY_REDIRECT, "Joey");

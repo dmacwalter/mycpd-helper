@@ -203,7 +203,7 @@ ${copyBox(url.host)}
 <p>Last, start a new chat, turn on the CPD connector and tell Claude your role: MO, AVMO, SAVMO or RAVMO.</p>
 <h2 id="mcp-agent">Using MCP Agent, with your own AI key</h2>
 <ol><li>Get <a href="${MCP_AGENT_IOS}">MCP Agent</a> for iPhone or iPad (a free app, not ours) and open it.</li>
-<li>Tap <strong>☰</strong>, then <strong>Engine</strong>. Pick <strong>Cloud</strong> and add your own Anthropic or OpenAI key. <strong>On-device</strong> is free, but in our tries it often didn't use the helper at all.</li>
+<li>Tap <strong>☰</strong>, then <strong>Engine</strong>. Pick <strong>Cloud</strong> and add your own Anthropic or OpenAI key. <strong>On-device</strong> is free, but it got simple questions wrong when we tried it.</li>
 <li>Back on the front screen, tap <strong>+</strong>, name it <strong>myCPD</strong> and paste the address above.</li>
 <li>When the sign-in page opens, use your RACGP details. If it doesn't open, tap the refresh arrow at the top.</li>
 <li>Open <strong>Chat with the agent</strong> and say "I'm an MO, save my role" (or AVMO, SAVMO or RAVMO).</li></ol>
