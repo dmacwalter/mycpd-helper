@@ -106,6 +106,28 @@ test("MCP Agent signs in, and its changes wait for the page too", async () => {
   assert.equal(rows.size, 2);
 });
 
+test("Fred and YamabikoChat come back to the phone itself, and their changes wait for the page too", async () => {
+  for (const [name, redirect, ai] of [["Free MCP Client", "http://127.0.0.1:54321/callback", /Apple's|Apple&#39;s/], ["YamabikoChat", "http://127.0.0.1:50000/callback", /the AI you chose in YamabikoChat/]] as const) {
+    const { rows, connect, tap } = setup();
+    const { html, call } = await connect(redirect, name);
+    assert.match(html, /the app on this phone or tablet/);
+    assert.match(html, ai);
+    assert.doesNotMatch(html, /app on your computer/);
+    const held = await call("quick_log", DRAFT);
+    assert.deepEqual([held.saved, held.needs_approval, rows.size], [false, true, 1], name);
+    await tap(held.link, "yes");
+    assert.equal((await call("finish_approved", { approval_id: held.approval_id })).saved, true);
+  }
+});
+
+test("Claude Code and other apps on a computer work as before", async () => {
+  const { rows, connect } = setup();
+  const { html, call } = await connect("http://127.0.0.1:54321/callback", "Claude Code");
+  assert.match(html, /app on your computer/);
+  assert.equal((await call("quick_log", DRAFT)).saved, true);
+  assert.equal(rows.size, 2);
+});
+
 test("asking an ACAsM tool for hours points back to progress, not to a question", async () => {
   const { connect } = setup();
   const { rpc, call } = await connect(MCP_AGENT_REDIRECT, "MCP Agent");

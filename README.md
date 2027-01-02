@@ -95,6 +95,26 @@ ALWAYS
 
 </details>
 
+## Another option: no Claude account
+
+Claude's still the one to go for, but there's a free iPhone app that needs no AI
+account and no key. **[Fred MCP Client](https://apps.apple.com/au/app/fred-mcp-client/id6813252497)**
+(someone else's app) runs on Apple's own AI. You need iOS 27 and an iPhone or iPad with Apple Intelligence.
+
+Duncan asked it for the year's CPD hours and it got them right. Nobody has tried
+logging with it yet, so for now it's a handy wee way to look things up.
+
+1. Make your helper with the **Deploy to Cloudflare** button, as in step 1 of
+   [the next section](#another-option-bring-your-own-ai-key).
+2. Open Fred's settings and tap **Cloud**. It's Apple's bigger AI. **Device** is a much smaller one.
+3. Next to **MCP Servers**, tap **+**, name it **CPD Helper** and add your helper's address.
+4. If it says **Not Connected**, tap the blue arrow and sign in with your RACGP details.
+5. Start a chat and say "I'm an MO, save my role" (or AVMO, SAVMO or RAVMO), then
+   ask "How many CPD hours do I have this year?"
+
+If you ask it to change anything, your helper sends you a link first. Nothing in
+myCPD changes until you've checked that page and tapped yes.
+
 ## Another option: bring your own AI key
 
 Claude's still the easiest way in, and the free plan's enough, so skip this
@@ -262,7 +282,7 @@ Keep patients out of it: no names, numbers or anything that gives them away.
 
 ## Is it safe?
 
-- Nothing gets saved without your yes. You always see the draft first. (In Joey or MCP Agent, you tap yes on a page of your own helper.)
+- Nothing gets saved without your yes. You always see the draft first. (In Fred, Joey or MCP Agent, you tap yes on a page of your own helper.)
 - It runs in your own free Cloudflare account, not on anyone else's server.
   Your password and your CPD only ever go between Claude, your helper and
   RACGP. More under [Privacy](#privacy).
@@ -347,12 +367,13 @@ with mycpd.get_rules, and follow those rules."
 <summary><b>Other AI apps (untested)</b></summary>
 
 The helper is a standard MCP connector, so other AI apps that let you add a
-custom connector by web address should work. Apart from Joey and MCP Agent, none
-has been tested. Checked 19 December 2026 (Joey and MCP Agent: 2 January 2027); plans change often.
+custom connector by web address should work. Apart from Fred, Joey and MCP Agent, none
+has been tested. Checked 19 December 2026 (those three: 2 January 2027); plans change often.
 
 | App | Custom connectors | Plan | In Australia? |
 | --- | --- | --- | --- |
 | **Claude** | Yes, tested | Free (one) or paid | Yes |
+| [Fred](#another-option-no-claude-account) (iPhone, iPad) | Looks up hours on an iPhone with Apple's cloud AI; logging not tried yet | Free app, no AI account or key | Yes |
 | [Joey](#another-option-bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
 | [MCP Agent](#another-option-bring-your-own-ai-key) (iPhone, iPad) | Looks up hours on an iPhone with your own key (Claude Haiku 5.5); free On-device AI doesn't manage it; logging stops with an error in the app | Free app, your own AI key or on-device | Yes |
 | ChatGPT | Yes, on the web | Paid | Yes |
@@ -386,7 +407,7 @@ Kept in your Cloudflare account:
 - files for up to an hour: evidence on its way to myCPD, and statements waiting
   to be downloaded.
 
-If you use Joey or MCP Agent, a change waiting for your yes is kept there too, for up to an hour.
+If you use Fred, Joey, MCP Agent or YamabikoChat, a change waiting for your yes is kept there too, for up to an hour.
 
 Two things leave that path:
 
@@ -394,7 +415,8 @@ Two things leave that path:
   Joey, it and the CPD it looks up go to the AI service you chose instead:
   OpenRouter and the company behind the model, unless you set up another (or
   your own computer, if you run a model at home). In MCP Agent, that's Anthropic
-  or OpenAI, or nobody if you pick On-device. Each
+  or OpenAI, or nobody if you pick On-device. In Fred, it's Apple's Private Cloud
+  Compute, or nobody if you pick Device. Each
   has its own privacy rules, so have a look before you start, and keep patients
   out of it.
 - Once a week your helper fetches the wording of its myCPD requests from the

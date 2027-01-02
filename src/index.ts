@@ -113,6 +113,7 @@ input{font:inherit;width:100%;padding:.6rem;margin:.25rem 0 1rem;box-sizing:bord
 .note{color:#555;font-size:15px}.err{background:#fde8e8;padding:.75rem;border-radius:6px}</style><body>${body}</body></html>`, { status, headers: h });
 }
 
+const FRED_IOS = "https://apps.apple.com/au/app/fred-mcp-client/id6813252497";
 const MCP_AGENT_IOS = "https://apps.apple.com/au/app/mcp-agent/id6784016652";
 const JOEY_IOS = "https://apps.apple.com/au/app/joey-mcp-client/id6759186174", JOEY_ANDROID = "https://play.google.com/store/apps/details?id=com.kaiserapps.joey";
 
@@ -120,12 +121,12 @@ const copyBox = (text: string) => `<p><input readonly value="${esc(text)}" oncli
 <button type="button" onclick="const b=this,i=b.previousElementSibling;i.select();navigator.clipboard.writeText(i.value).then(()=>{b.textContent='Copied'},()=>{b.textContent='Press and hold the address to copy'})">Copy</button></p>`;
 
 function signInPage(d: ConsentDescription, handle: string, error?: string) {
-  const phone = phoneApp(d.redirectUri);
+  const phone = phoneApp(d.redirectUri, d.clientName);
   return `<h1>Connect your CPD helper</h1>
 ${error ? `<p class="err">${esc(error)}</p>` : ""}
 ${phone ? `<p><strong>${phone.name}</strong>, the app on this phone or tablet, wants to use your RACGP myCPD. <strong>Continue only if you just started signing in from ${phone.name}.</strong></p>`
     : `<p><strong>${esc(d.clientName)}</strong> wants to use your RACGP myCPD. Access goes to <strong>${esc(d.redirectHost)}</strong>.</p>`}
-${d.redirectIsLoopback ? "<p><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>" : ""}
+${d.redirectIsLoopback && !phone ? "<p><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>" : ""}
 <form method="post">
 <input type="hidden" name="handle" value="${esc(handle)}">
 <label>RACGP username<input name="username" autocomplete="username" required></label>
@@ -175,12 +176,13 @@ const pages = {
       }
       sessions.set(username, s);
       const approved = await oauth.approveConsent(request, handle, { scope: ["mcp"] });
+      const { clientName } = await oauth.describeConsent(approved.request);
       const { redirectTo } = await oauth.completeAuthorization({
         request: approved.request,
         userId: s.memberId,
         metadata: { label: "CPD helper" },
         scope: approved.request.scope,
-        props: { username, password, memberId: s.memberId, signInId: crypto.randomUUID(), ...(phoneApp(approved.request.redirectUri) ? { approvals: true } : {}) } satisfies Props,
+        props: { username, password, memberId: s.memberId, signInId: crypto.randomUUID(), ...(phoneApp(approved.request.redirectUri, clientName) ? { approvals: true } : {}) } satisfies Props,
       });
       approved.headers.set("Location", redirectTo);
       return new Response(null, { status: 302, headers: approved.headers });
@@ -201,6 +203,13 @@ ${copyBox(url.origin + MCP_PATH)}
 ${copyBox(url.host)}
 <p class="note">That lets Claude send certificates from the chat straight to your helper, and fetch year-end forms from it. If your plan has nowhere to add a website, skip this: Claude gives you a link instead.</p>
 <p>Last, start a new chat, turn on the CPD connector and tell Claude your role: MO, AVMO, SAVMO or RAVMO.</p>
+<h2 id="fred">Using Fred, with no AI account or key</h2>
+<ol><li>Get <a href="${FRED_IOS}">Fred MCP Client</a> for iPhone or iPad (a free app, not ours). It needs iOS 27 and Apple Intelligence.</li>
+<li>In its settings, tap <strong>Cloud</strong>. <strong>Device</strong> is a much smaller AI.</li>
+<li>Next to <strong>MCP Servers</strong>, tap <strong>+</strong>, name it <strong>CPD Helper</strong> and add the address above.</li>
+<li>If it says <strong>Not Connected</strong>, tap the blue arrow, then use your RACGP details on the sign-in page.</li>
+<li>Start a chat and say "I'm an MO, save my role" (or AVMO, SAVMO or RAVMO).</li></ol>
+<p class="note">Before anything in myCPD changes, your helper gives you a link to check it and tap yes. Looking up hours works in Fred. Logging hasn't been tried yet.</p>
 <h2 id="mcp-agent">Using MCP Agent, with your own AI key</h2>
 <ol><li>Get <a href="${MCP_AGENT_IOS}">MCP Agent</a> for iPhone or iPad (a free app, not ours) and open it.</li>
 <li>Tap <strong>☰</strong>, then <strong>Engine</strong>. Pick <strong>Cloud</strong> and add your own Anthropic or OpenAI key. <strong>On-device</strong> is free, but it got simple questions wrong when we tried it.</li>

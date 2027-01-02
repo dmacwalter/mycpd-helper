@@ -19,8 +19,26 @@ const PHONE_APPS = new Map<string, PhoneApp>([
   }],
 ]);
 
-/** The phone app that signs in from this address, if it's one named here. Its changes go through approval pages. */
-export const phoneApp = (uri: string): PhoneApp | undefined => PHONE_APPS.get(uri);
+// Phone apps that come back to an address on the phone itself, as apps on a
+// computer do. Any loopback address was always let in, so these are known by the
+// name they register with, and the port may change. That only ever adds approval pages.
+const LOOPBACK_APPS = new Map<string, PhoneApp>([
+  // Seen on an iPhone, 2 January 2027: http://127.0.0.1:54321/callback. Called Fred MCP Client in the App Store.
+  ["Free MCP Client", {
+    name: "Fred (Free MCP Client)", ai: "Apple's Private Cloud Compute, or nowhere if you picked Device in the app",
+    why: "Fred hasn't been seen to ask before it changes things, so this helper does",
+  }],
+  // Seen on an iPhone, 2 January 2027: http://127.0.0.1:49201/callback
+  ["YamabikoChat", {
+    name: "YamabikoChat", ai: "the AI you chose in YamabikoChat",
+    why: "YamabikoChat hasn't been seen to ask before it changes things, so this helper does",
+  }],
+]);
+const LOOPBACK = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\//i;
+
+/** The phone app that's signing in, if it's one named here. Its changes go through approval pages. */
+export const phoneApp = (uri: string, clientName?: string): PhoneApp | undefined =>
+  PHONE_APPS.get(uri) ?? (LOOPBACK.test(uri) ? LOOPBACK_APPS.get(clientName?.trim() ?? "") : undefined);
 
 export function redirectAllowed(uri: string): boolean {
   return /^https?:/i.test(uri) || PHONE_APPS.has(uri); // the library still refuses http outside this computer

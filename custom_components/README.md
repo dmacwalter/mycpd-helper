@@ -4,7 +4,7 @@ An alternative to the Cloudflare install: the same CPD helper, running inside yo
 
 Any AI app or agent that can run Home Assistant actions and read their answer can use it: Claude, ChatGPT, Gemini, a local model and others. Only Claude has been tested. Home Assistant's built-in MCP Server integration only offers Assist controls, so it can't run these actions by itself; ha-mcp can.
 
-Use an app that asks you before it runs an action. Home Assistant can't tell which app is calling, so the approval pages the Cloudflare version gives Joey and MCP Agent users aren't available here.
+Use an app that asks you before it runs an action. Home Assistant can't tell which app is calling, so the approval pages the Cloudflare version gives Fred, Joey, MCP Agent and YamabikoChat users aren't available here.
 
 Not made or endorsed by RACGP. Tested on one Home Assistant so far; please report problems as an issue.
 
