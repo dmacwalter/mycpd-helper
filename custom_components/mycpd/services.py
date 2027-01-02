@@ -163,9 +163,9 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | s
     async def handler(call: ServiceCall) -> ServiceResponse:
         c = Ctx(call.hass, call)
         if aviation == "acasm" and not in_acasm(c.acasm):
-            res: dict = {"note": "This is for ACAsM (Australasian College of Aerospace Medicine) members and registrars. Ask the user their ACAsM standing (registrar, associate or fellow) and call mycpd.set_role with acasm first."}
+            res: dict = {"note": "This is for ACAsM (Australasian College of Aerospace Medicine) members and registrars, and no ACAsM standing is saved. For CPD hours or what's left to do, call mycpd.progress now instead; don't ask about ACAsM. Only if the user asked about ACAsM, ask their ACAsM standing (registrar, associate or fellow) and call mycpd.set_role with acasm first."}
         elif aviation is True and not is_aviation(c.role):
-            res = {"note": "This is for aviation medical officers. The role is MO; if they hold an aviation credential, call mycpd.set_role first."}
+            res = {"note": "This is for aviation medical officers. The role is MO. For CPD hours or what's left to do, call mycpd.progress instead. If they hold an aviation credential, call mycpd.set_role first."}
         else:
             if c.data.cache.get(BLOCKED) and fn is not version:  # version reports it instead
                 c.entry.async_start_reauth(call.hass)  # does nothing if already asked

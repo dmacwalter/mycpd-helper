@@ -100,28 +100,58 @@ ALWAYS
 Claude's still the easiest way in, and the free plan's enough, so skip this
 unless you're curious.
 
-You can also use the helper from **Joey**, a phone app that runs on your own AI
-account instead of a Claude plan. You pay for what you use, and you pick the
-model. It's someone else's app and costs about $8 ($7.99 on iPhone, $6.99 on
-Android in January 2027).
+You can also use the helper from a phone app that runs on your own AI account
+instead of a Claude plan. You pay for what you use, and you pick the model. Two
+apps can do it, and both are someone else's:
+
+- **[MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652)**
+  is free, for iPhone and iPad (iOS 26 or later). Duncan has it connected, but
+  its free On-device AI isn't up to everyday CPD yet (more below), and nobody has
+  tried it with a paid key or saved anything with it. There's
+  a paid Pro version, but you only need that for voice chats or lots of servers.
+- **Joey** is for iPhone and Android and costs about $8 ($7.99 on iPhone, $6.99
+  on Android in January 2027). Nobody has tried it with the helper on a real phone yet.
 
 1. **Make your helper.** Tap the button, sign in to Cloudflare (free), say yes
    to connecting GitHub, tap **Deploy** and wait.
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)
 2. **Open your helper's address on your phone.** The "Nearly done" page has a
-   **Copy** button, links to get Joey ([iPhone](https://apps.apple.com/au/app/joey-mcp-client/id6759186174),
-   [Android](https://play.google.com/store/apps/details?id=com.kaiserapps.joey)),
-   and the last few taps.
+   **Copy** button for the address, and these steps for both apps.
 
-In Joey you connect an [OpenRouter](https://openrouter.ai) account, or your own
-key for a service that works the same way as OpenAI's. Set a spending limit
-there while you're at it.
+**MCP Agent**
+
+1. Get [MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652) and open it.
+2. Tap **☰**, then **Engine**, and pick who does the thinking. **Cloud** uses your
+   own Anthropic or OpenAI key, and is the one to go for. **On-device** is free and
+   stays on your phone, but it's a much smaller model. When Duncan asked it "How many
+   CPD hours do I have for 2026?", it didn't check the helper at all the first time,
+   and looked in the wrong place the second. It did look up a saved role when asked
+   for `get_profile` by name.
+3. Back on the front screen, tap **+**, name it **myCPD** and paste your helper's
+   address.
+4. When your helper's sign-in page opens, use your RACGP details. If it doesn't
+   open, tap the refresh arrow at the top.
+5. Open **Chat with the agent** and say "I'm an MO, save my role" (or AVMO, SAVMO
+   or RAVMO). Then try "show my CPD progress".
+
+If it says it can't see your CPD, check there's no red error under myCPD on the
+front screen, then ask for the tool by name, such as `get_profile` (your role) or
+`progress` (your hours).
+
+**Joey**
+
+Get it for [iPhone](https://apps.apple.com/au/app/joey-mcp-client/id6759186174)
+or [Android](https://play.google.com/store/apps/details?id=com.kaiserapps.joey),
+then follow the Joey steps on the "Nearly done" page. In Joey you connect an [OpenRouter](https://openrouter.ai) account, or your own
+key for a service that works the same way as OpenAI's.
+
+Whichever app you pick, set a spending limit on your AI account while you're at it.
 
 **What would a year cost?** For about 40 entries plus the year-end bits, my rough
 guess is under US$5 with Claude Haiku, or US$15 to US$70 with Claude Sonnet.
 That's worked out from [January 2027 prices](https://platform.claude.com/docs/en/about-claude/pricing),
-not measured, and OpenRouter may add a fee. Long chats cost more, so start a new
+not measured, and OpenRouter (Joey only) may add a fee. Long chats cost more, so start a new
 one each time.
 
 **Got a model running at home?** Joey can also connect to one through something
@@ -131,13 +161,13 @@ reach it (don't open it up to the whole internet to do that), and smaller models
 are more likely to get things muddled, so read each change before you tap yes.
 
 **Saving works a wee bit differently.** Claude shows you a draft and waits for
-your yes. Joey doesn't make the AI ask, so your helper does it instead: you get a link,
+your yes. Joey doesn't make the AI ask. MCP Agent says it does, but that hasn't
+been checked with the helper. So with either one your helper asks: you get a link,
 check what's about to change, tap the button, then go back and say "done".
 Nothing in myCPD changes until you've tapped it.
 
-Joey can't send PDFs from the chat, so certificates go through an upload link.
-This is new, and nobody has used it on a real phone yet. If you try it, tell
-Duncan how it went.
+Certificates go through an upload link instead of the chat. This is all new, so if
+you try either app, tell Duncan how it went.
 
 ## Before you change anything, back up
 
@@ -317,14 +347,14 @@ with mycpd.get_rules, and follow those rules."
 <summary><b>Other AI apps (untested)</b></summary>
 
 The helper is a standard MCP connector, so other AI apps that let you add a
-custom connector by web address should work. Apart from Joey, none has been
-tested. Checked 19 December 2026 (Joey and MCP Agent: 2 January 2027); plans change often.
+custom connector by web address should work. Apart from Joey and MCP Agent, none
+has been tested. Checked 19 December 2026 (Joey and MCP Agent: 2 January 2027); plans change often.
 
 | App | Custom connectors | Plan | In Australia? |
 | --- | --- | --- | --- |
 | **Claude** | Yes, tested | Free (one) or paid | Yes |
 | [Joey](#another-option-bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
-| [MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652) (iPhone, iPad) | Should do: its sign-in address is allowed, not yet tried on a phone | Free app, your own AI key or on-device | Yes |
+| [MCP Agent](#another-option-bring-your-own-ai-key) (iPhone, iPad) | Connects on an iPhone; free On-device AI misses plain questions, own key and saving not tried yet | Free app, your own AI key or on-device | Yes |
 | ChatGPT | Yes, on the web | Paid | Yes |
 | Grok | Yes | Any | No limit stated |
 | Mistral Vibe | Yes | Free or Pro | No limit stated |

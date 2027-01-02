@@ -136,7 +136,7 @@ version:
     config_entry_id: *id001
 progress:
   name: Progress
-  description: myCPD progress for a year against the minimums, PDP status and what's outstanding.
+  description: How many CPD hours you have for a year against the minimums, PDP status and what's outstanding.
   fields:
     year:
       name: Year
@@ -520,7 +520,7 @@ backup_all:
     config_entry_id: *id001
 iam_progress:
   name: IAM AVMO progress
-  description: AVMO totals against IAM minimums, IAM flags and RP entries with no confirmed reflection. Aviation roles only.
+  description: 'AVMO totals against IAM minimums, IAM flags and RP entries with no confirmed reflection. Aviation roles only. Not for RACGP hours: use progress.'
   fields:
     year:
       name: Year
@@ -716,7 +716,7 @@ acasm_reference:
     config_entry_id: *id001
 casa_progress:
   name: CASA DAME progress
-  description: 'DAMEs: entries since the last renewal that count for CASA re-appointment, and the likely period.'
+  description: 'DAMEs: entries since the last renewal that count for CASA re-appointment, and the likely period. Not for RACGP hours: use progress.'
   fields:
     renewed:
       name: Last renewed
@@ -735,7 +735,7 @@ casa_progress:
     config_entry_id: *id001
 acasm_progress:
   name: ACAsM progress
-  description: ACAsM totals, the 50% aerospace test, PDP and lodging deadline. ACAsM members and registrars only.
+  description: 'ACAsM totals, the 50% aerospace test, PDP and lodging deadline. ACAsM members and registrars only. Not for RACGP hours: use progress.'
   fields:
     year:
       name: Year
