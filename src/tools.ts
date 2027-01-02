@@ -91,6 +91,8 @@ function draftFrom(a: any): Draft {
 }
 const normaliseTitle = (t: string) => (hasAvmoPrefix(t) ? withAvmoPrefix(t) : t.trim());
 
+const HOURS_NOTE = "total_hours and hours_by_type count every entry: quote these. groups is how myCPD shares those same hours out between its minimums, so no single group is the total.";
+
 export const TOOLS: Tool[] = [
   // ---------- profile and rules ----------
   {
@@ -203,8 +205,8 @@ export const TOOLS: Tool[] = [
       let pdp_status: string | null = null;
       try { pdp_status = (await m.pdp(y))?.pdp_status ?? null; } catch { /* left unknown */ }
       const r = requirementsFor("racgp", y, await getProfile(c.kv, c.memberId), await getSettings(c.kv, c.memberId));
-      const thin = margins(sumHours(await m.list(y)), r.minimums); // myCPD splits each type across groups, so sum the entries
-      return { year: y, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, ...(optional.length ? { optional, optional_note: OPTIONAL_NOTE } : {}), pdp_status,
+      const t = sumHours(await m.list(y)), thin = margins(t, r.minimums); // myCPD splits each type across groups, so sum the entries
+      return { year: y, total_hours: t.total, hours_by_type: { EA: t.EA, RP: t.RP, MO: t.MO }, hours_note: HOURS_NOTE, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, ...(optional.length ? { optional, optional_note: OPTIONAL_NOTE } : {}), pdp_status,
         minimums: r.minimums, minimums_source: r.source, standing: r.standing, ...thin, groups };
     },
   },
