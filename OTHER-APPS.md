@@ -10,9 +10,8 @@ rather use something else. They're all other people's apps.
 **[Fred MCP Client](https://apps.apple.com/au/app/fred-mcp-client/id6813252497)**
 is a free app that runs on Apple's own AI, so there's no AI account or key to sort out. You need iOS 27 and an iPhone or iPad with Apple Intelligence.
 
-Duncan asked it for the year's CPD hours and it got them right. It also made links
-to the 2026 IAM and Serco forms. It hasn't saved an entry yet, so for now it's a
-handy wee way to look things up.
+- **Works:** looking up your hours, and links to your IAM and Serco forms.
+- **Not tested yet:** saving an entry, or adding a certificate.
 
 1. Make your helper with the **Deploy to Cloudflare** button, as in step 1 of
    [the next section](#bring-your-own-ai-key).
@@ -32,14 +31,14 @@ instead of a Claude plan. You pay for what you use, and you pick the model. Two
 apps can do it:
 
 - **[MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652)**
-  is free, for iPhone and iPad (iOS 26 or later). Duncan tried it
-  with an Anthropic key and Claude Haiku 5.5, and it looked up the year's hours
-  correctly. **Logging doesn't work yet:** the app stops with an error (its own, not
+  is free, for iPhone and iPad (iOS 26 or later). Looking up your
+  hours works with an Anthropic key and Claude Haiku 5.5. **Logging doesn't work yet:** the app stops with an error (its own, not
   the helper's) before it gets to a draft, so use Claude for that. The app's free
   On-device AI isn't up to looking things up either (more below). There's
   a paid Pro version, but you only need that for voice chats or lots of servers.
 - **Joey** is for iPhone and Android and costs about $8 ($7.99 on iPhone, $6.99
-  on Android in January 2027). Nobody has tried it with the helper on a real phone yet.
+  on Android in January 2027). Its connection to the helper works, but it
+  hasn't been tested on a real phone yet.
 
 1. **Make your helper.** Tap the button, sign in to Cloudflare (free), say yes
    to connecting GitHub, tap **Deploy** and wait.
@@ -53,8 +52,8 @@ apps can do it:
 1. Get [MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652) and open it.
 2. Tap **☰**, then **Engine**, and pick who does the thinking. **Cloud** uses your
    own Anthropic or OpenAI key, and is the one to go for. **On-device** is free and
-   stays on your phone, but it's a much smaller model. Duncan asked it three
-   times for the year's CPD hours, and it never found them.
+   stays on your phone, but it's a much smaller model and can't
+   find your CPD hours.
 3. Back on the front screen, tap **+**, name it **myCPD** and paste your helper's
    address.
 4. When your helper's sign-in page opens, use your RACGP details. If it doesn't
@@ -82,8 +81,8 @@ not measured, and OpenRouter (Joey only) may add a fee. Long chats cost more, so
 one each time.
 
 **Got a model running at home?** Joey can also connect to one through something
-like Ollama or LM Studio, and then there's nothing to pay per chat. I haven't
-tried it with the helper. Your computer has to be on and your phone has to be able to
+like Ollama or LM Studio, and then there's nothing to pay per chat. It hasn't
+been tested with the helper. Your computer has to be on and your phone has to be able to
 reach it (don't open it up to the whole internet to do that), and smaller models
 are more likely to get things muddled, so read each change before you tap yes.
 
@@ -94,9 +93,10 @@ check what's about to change, tap the button, then go back and say "done".
 Nothing in myCPD changes until you've tapped it.
 
 Certificates go through an upload link instead of the chat. This is all new, so if
-you try either app, tell Duncan how it went.
+you try either app, [let me know how it went](https://github.com/dmacwalter/mycpd-helper/issues).
+It's a public page, so keep patients and your own CPD out of it.
 
-## Every app we've looked at
+## Every app I've looked at
 
 The helper is a standard MCP connector, so other AI apps that let you add a
 custom connector by web address should work. Apart from Fred, Joey and MCP Agent, none
@@ -105,9 +105,9 @@ has been tested. Checked 19 December 2026 (those three: 2 January 2027); plans c
 | App | Custom connectors | Plan | In Australia? |
 | --- | --- | --- | --- |
 | **Claude** | Yes, tested | Free (one) or paid | Yes |
-| [Fred](#fred-free-no-ai-account) (iPhone, iPad) | Looks up hours on an iPhone and makes links to the IAM and Serco forms, with Apple's cloud AI; hasn't saved an entry yet | Free app, no AI account or key | Yes |
-| [Joey](#bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
-| [MCP Agent](#bring-your-own-ai-key) (iPhone, iPad) | Looks up hours on an iPhone with your own key (Claude Haiku 5.5); free On-device AI doesn't manage it; logging stops with an error in the app | Free app, your own AI key or on-device | Yes |
+| [Fred](#fred-free-no-ai-account) (iPhone, iPad) | Looking up hours and links to the IAM and Serco forms work; saving not tested yet | Free app, no AI account or key | Yes |
+| [Joey](#bring-your-own-ai-key) | Connection works; not tested on a phone yet | Paid app, your own AI key | Yes |
+| [MCP Agent](#bring-your-own-ai-key) (iPhone, iPad) | Looking up hours works with your own key, but not with the free On-device AI; logging stops with an error in the app | Free app, your own AI key or on-device | Yes |
 | ChatGPT | Yes, on the web | Paid | Yes |
 | Grok | Yes | Any | No limit stated |
 | Mistral Vibe | Yes | Free or Pro | No limit stated |
@@ -115,4 +115,4 @@ has been tested. Checked 19 December 2026 (those three: 2 January 2027); plans c
 | Gemini, Meta Muse | Yes | Not stated | Not yet (US only) |
 | Microsoft Copilot | Work accounts only | - | - |
 
-If you try one, tell Duncan how it went.
+If you try one, [let me know how it went](https://github.com/dmacwalter/mycpd-helper/issues).

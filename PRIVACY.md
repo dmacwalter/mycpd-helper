@@ -3,7 +3,7 @@
 [Back to the README](README.md)
 
 Your helper runs in **your own** Cloudflare account, and your CPD goes straight
-between Claude, your helper and RACGP. Nobody else, including the maintainer,
+between Claude, your helper and RACGP. Nobody else, including me,
 can see it.
 
 Kept in your Cloudflare account:
@@ -33,8 +33,8 @@ Two things leave that path:
   Compute, or nobody if you pick Device. Each
   has its own privacy rules, so have a look before you start, and keep patients
   out of it.
-- Once a week your helper fetches the wording of its myCPD requests from the
-  maintainer's store. Nothing about you goes with it: no name, email, member
+- Once a week your helper fetches the wording of its myCPD requests from
+  my small server (the store). Nothing about you goes with it: no name, email, member
   number, username or sign-in. The store keeps and logs nothing.
 
 That's from version 0.6.7. Older versions show the store the pass RACGP gave
@@ -50,7 +50,7 @@ hour after sign-in) it could also open your myCPD. The store checks it's
 genuine, doesn't save or log it, and hands back a forms pass. After that only
 the forms pass is sent. It's the same for everyone, so it says nothing about
 who you are. Your sign-in pass is sent again only if you set the helper up from
-scratch, or if the maintainer withdraws the forms pass.
+scratch, or if I withdraw the forms pass.
 
 Claude then fills the forms in itself, using a small script from your helper
 that works offline. So Claude sees what goes on the form, including your PMKeyS

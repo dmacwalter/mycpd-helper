@@ -44,7 +44,7 @@ it again with the first Copy button on the "Nearly done" page. Tapping
 Reconnect isn't enough, because it keeps the old address. Then start a new chat.
 
 **No Claude account?** Do steps 1 and 2, then follow the steps for your app on the
-"Nearly done" page: [Fred](OTHER-APPS.md#fred-free-no-ai-account), which needs no AI account or key but hasn't saved an entry yet,
+"Nearly done" page: [Fred](OTHER-APPS.md#fred-free-no-ai-account), which needs no AI account or key but is only tested for looking things up so far,
 or [MCP Agent or Joey](OTHER-APPS.md#bring-your-own-ai-key) with your own AI key.
 
 Prefer to be walked through it? Paste the prompt at the [top of the README](README.md#setting-it-up-about-15-minutes)
@@ -56,13 +56,13 @@ Your helper runs in **your own** Cloudflare account. Your RACGP password is
 kept there, encrypted so that only your Claude connection can unlock it, and it
 is only ever sent to RACGP's own sign-in page. Your entries, certificates and
 statements go straight between Claude, your helper and RACGP. Nobody else,
-including Duncan, can see them. The [privacy page](PRIVACY.md) lists what your
+including me, can see them. The [privacy page](PRIVACY.md) lists what your
 helper keeps.
 
 Three things to know:
 - What you type and attach in the chat is seen by Claude, as with any chat.
 - Once a week, your helper fetches the wording of its myCPD requests from
-  Duncan's small server. Nothing about you goes with it: no name, email, member
+  my small server. Nothing about you goes with it: no name, email, member
   number, username or sign-in. (Versions before 0.6.7 did show the server your
   RACGP sign-in pass, which has your name in it.)
 - AVMOs only: the first time you ask for the blank IAM or Serco forms, or make
@@ -84,4 +84,4 @@ If you'd rather choose when to update, open your copy on GitHub, tap Actions,
 then Weekly update, then the "..." menu and **Disable workflow**. You'd then
 miss fixes until you turn it back on.
 
-Stuck? Send Duncan a photo of the screen. Never give anyone your RACGP password.
+Stuck? Send me a photo of the screen. Never give anyone your RACGP password.

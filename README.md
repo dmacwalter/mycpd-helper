@@ -11,7 +11,7 @@ anything that's missing, give you a hand with the reflection, and suggest
 whether the hours are EA, MO or RP. You check the draft, and once you say yes,
 it'll log it for you in myCPD, with the evidence uploaded.
 
-It's free, it's private, and it was built by a GP who'd rather be doing
+It's free and it's private. I'm a GP, and I built it because I'd rather be doing
 anything else than typing up CPD.
 
 ## What it'll do for you
@@ -99,7 +99,7 @@ Rather do it yourself? The same steps are in [INSTALL.md](INSTALL.md). Already r
 Home Assistant? [Install it there instead](custom_components/README.md).
 
 **No Claude account?** There's a [free iPhone app that needs no AI account](OTHER-APPS.md#fred-free-no-ai-account).
-It's good for looking up your hours, but it hasn't saved an entry yet. You can also
+Looking up your hours works. Saving an entry hasn't been tested yet. You can also
 [bring your own AI key](OTHER-APPS.md#bring-your-own-ai-key).
 
 ## Before you change anything, back up
@@ -127,12 +127,12 @@ year. After that, each draft just ends with "Declare and save?".
 ## Is it safe?
 
 - **Nothing gets saved without your yes.** You always see the draft first.
-- **It's yours.** The helper runs in your own free Cloudflare account, and the
-  maintainer can't see your CPD. Your password is encrypted and only ever goes to
-  RACGP's sign-in.
+- **It's yours.** The helper runs in your own free Cloudflare account, and I
+  can't see your CPD. Your password is encrypted and only ever goes to RACGP's
+  sign-in.
 - **Claude sees what's in the chat,** as with any chat, so keep patients out of it.
 - **AVMOs and ACAsM registrars:** to fetch the blank official forms, your helper first
-  shows the maintainer's store your RACGP sign-in pass. It has your name and member
+  shows my small server (the store) your RACGP sign-in pass. It has your name and member
   number in it, and could open your myCPD for about an hour. The store doesn't save it.
 
 All the detail, including how to remove everything, is in [PRIVACY.md](PRIVACY.md).
