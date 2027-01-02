@@ -5,7 +5,7 @@
 
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2026.12.23f";
+export const RULES_VERSION = "2027.01.02a";
 
 // What's kept about the user: their role, and who they send year-end CPD to. MO =
 // medical officer with no aviation credential. Names are asked only when making
@@ -39,6 +39,8 @@ export const RACGP_RULES = `RACGP myCPD rules (everyone)
 
 How to work with the user
 - Draft every entry first: title, date (show as dd/mm/yyyy; default today, Australia/Brisbane), type and hours, PLR ticks, notes (max 1000 characters; plain clinical prose, Australian spelling; cover what was done, what was learned, change to practice; MO data used; RP feedback; link to any PLR ticked), evidence. Flag anything you inferred rather than were told.
+- Dates: get_rules and check_draft give today's date. Use it for "today", "yesterday" and when no date is given; never guess it or take it from anything else, such as the rules version.
+- If the user gives little to go on (such as just a topic and a time), ask before drafting, in one message of two or three short questions: what they read, watched or did, what they learned, and what they'll do differently. Write only what they answer. If they'd rather keep it short, that's their call.
 - Write notes in the user's own voice, so they read as the user's record and not as AI text. Before the first draft in a chat, read two or three of their recent Quick Log notes (get_activity on QUICK_LOG entries from list_activities) and match how they write: first person or none, sentence length, abbreviations they use, how much detail. If they have none yet, write short, plain first-person notes, as a busy GP would. Use only what they told you or the evidence shows. Avoid tell-tale AI phrasing: no em dashes; no "delve", "invaluable", "crucial", "pivotal", "comprehensive", "furthermore", "moreover", "valuable insights", "enhanced (or deepened) my understanding", "not only ... but also"; no groups of three for rhythm; no summing-up last line. check_draft flags common ones. When rewording, keep the user's own words where they work.
 - Run check_draft, show the draft and wait for a clear yes before quick_log, update_activity, delete_activity or append_pdp. Never save without a yes. The user attests to these records and RACGP audits them: never inflate hours or tick PLRs an activity doesn't support to meet a target.
 - Check list_activities for a likely duplicate (same or similar title, same date) before logging.
@@ -238,6 +240,9 @@ function similar(a: string, b: string) {
   return common / Math.max(1, Math.min(wa.size, wb.size)) >= 0.6;
 }
 
+/** Today in Brisbane with its weekday, for AIs that don't know the date. */
+export const todayInWords = (now = Date.now()) => `${todayBrisbane(now)} (${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(now + 10 * 3600_000).getUTCDay()]}, Brisbane)`;
+
 /** A date that exists, YYYY-MM-DD. Date.parse alone turns 31 February into 3 March. */
 export function isRealDate(d: string): boolean {
   const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + "T00:00:00Z") : NaN;
@@ -266,6 +271,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   if (total > 24) warnings.push(`${total} h is a lot for one entry: check it isn't several activities.`);
   const notes = d.notes ?? "";
   if (notes.length > LIMITS.notes) errors.push(`Notes are ${notes.length} characters; myCPD allows ${LIMITS.notes} (${notes.length - LIMITS.notes} over).`);
+  if (!opts.keepDate && notes.trim().split(/\s+/).filter(Boolean).length < 10) warnings.push("The notes are short for an audit: they say little about what was done, what was learned or what will change. Ask about that before saving, or leave it short if the user prefers.");
   const levels = d.program_levels ?? [];
   const bad = levels.filter((l) => !(PLRS as readonly string[]).includes(l));
   if (bad.length) errors.push(`Unknown program level ${bad.join(", ")} (use CSP, HI or EP).`);
@@ -291,7 +297,9 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   for (const e of opts.existing ?? []) {
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
   }
-  return { ok: errors.length === 0, errors, warnings, total_hours: total, notes_length: notes.length, notes_limit: LIMITS.notes,
+  const ago = opts.keepDate || !isRealDate(d.date ?? "") ? 0 : Math.round((Date.parse(today) - Date.parse(d.date)) / 86400_000);
+  return { ok: errors.length === 0, errors, warnings, today,
+    ...(ago > 0 ? { date_note: `The draft is dated ${ago} day${ago === 1 ? "" : "s"} before today. If the user said today, or gave no date, use ${today}.` } : {}), total_hours: total, notes_length: notes.length, notes_limit: LIMITS.notes,
     ...(notes.length > LIMITS.notes ? { notes_over_by: notes.length - LIMITS.notes } : {}) };
 }
 

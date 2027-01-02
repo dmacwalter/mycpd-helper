@@ -24,7 +24,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .auth import SignInError
-from .client import StoreError, attachment_names, fields_of, is_provisional_key, today
+from .client import StoreError, attachment_names, fields_of, is_provisional_key, today, today_in_words
 from . import bodies, forms
 from .const import (
     ACASM, BLOCKED, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
@@ -191,7 +191,7 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | s
 # ---------- rules and profile ----------
 
 async def get_rules(c: Ctx, call: ServiceCall) -> dict:
-    return {"version": RULES_VERSION, "role": c.role, "acasm": c.acasm, "rules": rules_for(c.role, c.acasm)}
+    return {"today": today_in_words(), "version": RULES_VERSION, "role": c.role, "acasm": c.acasm, "rules": rules_for(c.role, c.acasm)}
 
 
 async def set_role(c: Ctx, call: ServiceCall) -> dict:

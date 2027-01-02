@@ -49,6 +49,11 @@ def today() -> str:
     return dt.datetime.now(BNE).date().isoformat()
 
 
+def today_in_words() -> str:
+    """Today in Brisbane with its weekday, for AIs that don't know the date."""
+    return f"{dt.datetime.now(BNE):%Y-%m-%d (%A, Brisbane)}"
+
+
 def to_mycpd(day: str) -> str:
     d = dt.date.fromisoformat(day)
     return (dt.datetime.combine(d, dt.time(), tzinfo=dt.timezone.utc) - dt.timedelta(hours=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z")

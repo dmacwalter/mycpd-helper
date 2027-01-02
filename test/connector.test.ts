@@ -22,6 +22,8 @@ test("the instructions are short enough to arrive whole, and send Claude to get_
 test("get_rules carries everything the instructions used to", async () => {
   offline();
   const avmo = await run("get_rules", ctx({ role: "AVMO" }));
+  assert.match(avmo.today, /^\d{4}-\d\d-\d\d \(\w+day, Brisbane\)$/); // some AIs don't know the date
+  assert.equal(Object.keys(avmo)[0], "today");
   assert.match(avmo.rules, /RACGP myCPD rules[\s\S]*AVMO add-on/);
   assert.equal(avmo.setup, undefined);
   const c = ctx(), fresh = await run("get_rules", c);

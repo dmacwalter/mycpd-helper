@@ -7,7 +7,7 @@ import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, LIMITS, PLRS, RULES_VERSION, isRealDate,
+  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, todayInWords, LIMITS, PLRS, RULES_VERSION, isRealDate,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
@@ -156,7 +156,7 @@ export const TOOLS: Tool[] = [
   {
     name: "get_rules", description: "The CPD rules for this user and how to work with them. Call once per chat, before any other CPD tool, and follow them.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
-    run: async (_a, c) => { const t = await liveRules(c.kv), p = await getProfile(c.kv, c.memberId); return { version: t.version, ...(p ? {} : { setup: SETUP }), rules: rulesFor(p, t) }; },
+    run: async (_a, c) => { const t = await liveRules(c.kv), p = await getProfile(c.kv, c.memberId); return { today: todayInWords(), version: t.version, ...(p ? {} : { setup: SETUP }), rules: rulesFor(p, t) }; },
   },
   {
     name: "email_search_hints", description: "Where CPD turns up in email (senders, search terms) and what to skip. Call before searching the user's mail for unlogged CPD.",

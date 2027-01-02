@@ -187,6 +187,8 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
     notes = d.get("notes") or ""
     if len(notes) > NOTES_MAX:
         errors.append(f"Notes are {len(notes)} characters; myCPD allows {NOTES_MAX} ({len(notes) - NOTES_MAX} over).")
+    if not keep_date and len(notes.split()) < 10:
+        warnings.append("The notes are short for an audit: they say little about what was done, what was learned or what will change. Ask about that before saving, or leave it short if the user prefers.")
     levels = d.get("program_levels") or []
     bad = [x for x in levels if x not in PLRS]
     if bad:
@@ -220,7 +222,9 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
     for e in existing or []:
         if e.get("date") == date and _similar(e.get("title") or "", title):
             warnings.append(f'Possible duplicate: "{e["title"]}" on {e["date"]}' + (f' ({e["kind"]})' if e.get("kind") else "") + ".")
-    out = {"ok": not errors, "errors": errors, "warnings": warnings, "total_hours": total, "notes_length": len(notes), "notes_limit": NOTES_MAX}
+    ago = 0 if keep_date or not is_real_date(date) else (dt.date.fromisoformat(now) - dt.date.fromisoformat(date)).days
+    out = {"ok": not errors, "errors": errors, "warnings": warnings, "today": now,
+           **({"date_note": f"The draft is dated {ago} day{'' if ago == 1 else 's'} before today. If the user said today, or gave no date, use {now}."} if ago > 0 else {}), "total_hours": total, "notes_length": len(notes), "notes_limit": NOTES_MAX}
     if len(notes) > NOTES_MAX:
         out["notes_over_by"] = len(notes) - NOTES_MAX
     return out

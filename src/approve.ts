@@ -6,7 +6,7 @@
 // button. What then runs is what the page showed, not what the AI sends next.
 // Claude asks by itself and never comes through here.
 
-import { isAviation } from "./rules";
+import { isAviation, todayBrisbane } from "./rules";
 import { getProfile, getUploadSlot, newApproval, getApproval, decide, decision, dropApproval, type Approval } from "./store";
 import { INSTRUCTIONS, type Ctx, type Tool } from "./tools";
 
@@ -16,6 +16,7 @@ type Run = (name: string, args: any) => Promise<any>;
 
 const hours = (x: any) => (["EA", "RP", "MO"] as const).map((k) => [k, Number(x[`${k.toLowerCase()}_hours`] ?? x.types?.[k] ?? 0)] as const).filter(([, h]) => h).map(([k, h]) => `${k} ${h} h`).join(", ") || "none";
 const list = (v: unknown) => (Array.isArray(v) && v.length ? v.join(", ") : "none");
+const daysAgo = (d: string) => { const n = Math.round((Date.parse(todayBrisbane()) - Date.parse(d)) / 86400_000); return n === 0 ? " (today)" : n === 1 ? " (yesterday)" : n > 1 ? ` (${n} days ago)` : ""; };
 const entry = (x: any): Row => ["Entry", `${x.title} (${x.date})`];
 
 async function uploads(c: Ctx, id: unknown): Promise<string> {
@@ -31,7 +32,7 @@ const SHOW: Record<string, (a: any, c: Ctx, run: Run) => Promise<Shown>> = {
     const check = await run("check_draft", { ...a, key: undefined });
     if (!check.ok) return { answer: { saved: false, errors: check.errors } };
     return { heading: "Save this to myCPD?", button: "Save it", rows: [
-      ["Title", check.title_as_saved], ["Date", String(a.date)], ["Hours", hours(a)], ["Program-level requirements", list(a.program_levels)], ["Notes", String(a.notes ?? "") || "none"],
+      ["Title", check.title_as_saved], ["Date", `${a.date}${daysAgo(String(a.date))}`], ["Hours", hours(a)], ["Program-level requirements", list(a.program_levels)], ["Notes", String(a.notes ?? "") || "none"],
       ...(a.upload_id ? [["Evidence", await uploads(c, a.upload_id)] as Row] : []), ...(check.warnings?.length ? [["Worth checking", check.warnings.join("\n")] as Row] : []),
     ] };
   },

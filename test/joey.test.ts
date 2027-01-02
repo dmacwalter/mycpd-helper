@@ -83,6 +83,8 @@ test("Joey saves only what the user approved on the page, once", async () => {
   const seen = await ask(held.link), text = await seen.text();
   assert.match(text, /Made-up &#60;b&#62;hypoxia/); // shown as typed, never run as a page
   assert.match(text, /EA 1 h[\s\S]*Made-up notes about a lecture/);
+  assert.match(text, /\(today\)/);
+  assert.match(text, /notes are short for an audit/);
   assert.match(seen.headers.get("Content-Security-Policy")!, /frame-ancestors 'none'/);
   assert.equal((await call("finish_approved", { approval_id: held.approval_id })).done, false); // looking isn't approving
 
