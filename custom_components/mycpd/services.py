@@ -278,6 +278,13 @@ async def version(c: Ctx, call: ServiceCall) -> dict:
 
 # ---------- reading ----------
 
+HOURS_NOTE = "total_hours and hours_by_type count every entry: quote these. groups is how myCPD shares those same hours out between its minimums, so no single group is the total."
+
+
+def _hours_by_type(acts: list[dict]) -> dict:
+    return {k: sum((a.get("types") or {}).get(k, 0) for a in acts) for k in ("EA", "RP", "MO")}
+
+
 async def progress(c: Ctx, call: ServiceCall) -> dict:
     y = _year(call)
     s = await c.m.requirements(y)
@@ -307,9 +314,11 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
     except Exception:  # noqa: BLE001
         pdp_status = None
     r = await c.rules_of("racgp", y)
-    thin = _thin_margins(await c.m.list(y), r["minimums"])  # myCPD splits each type across groups (minimum first, rest under "any"), so sum the entries
+    t = _hours_by_type(await c.m.list(y))
+    thin = _thin_margins(t, r["minimums"])  # myCPD splits each type across groups (minimum first, rest under "any"), so sum the entries
     extra = _margin_out(thin)
-    return {"year": y, "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
+    return {"year": y, "total_hours": _num(sum(t.values())), "hours_by_type": {k: _num(v) for k, v in t.items()}, "hours_note": HOURS_NOTE,
+            "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
             "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
             "minimums": r["minimums"], "minimums_source": r["source"], "standing": r.get("standing"), **extra, "groups": groups}
 
@@ -320,7 +329,7 @@ def _margin_out(thin: list[dict]) -> dict:
 
 def _thin_margins(acts: list[dict] | dict, mins: dict) -> list[dict]:
     """Categories that are met but with less than 1 h to spare. Takes totals, or entries to add up."""
-    t = dict(acts) if isinstance(acts, dict) else {k: sum((a.get("types") or {}).get(k, 0) for a in acts) for k in ("EA", "RP", "MO")}
+    t = dict(acts) if isinstance(acts, dict) else _hours_by_type(acts)
     t["RP_MO"], t["total"] = t["RP"] + t["MO"], t["EA"] + t["RP"] + t["MO"]
     return [{"category": k.replace("_", " + "), "hours": _num(t[k]), "minimum": _num(m), "margin": _num(round(t[k] - m, 2))}
             for k, m in mins.items() if k in t and m and m <= t[k] < m + 1]

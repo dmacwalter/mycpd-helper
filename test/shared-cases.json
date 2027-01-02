@@ -1652,6 +1652,13 @@
    },
    "expect": {
     "year": 2026,
+    "total_hours": 18,
+    "hours_by_type": {
+     "EA": 12.5,
+     "RP": 5.5,
+     "MO": 0
+    },
+    "hours_note": "total_hours and hours_by_type count every entry: quote these. groups is how myCPD shares those same hours out between its minimums, so no single group is the total.",
     "cycle": "2026-2028",
     "state": "2 outstanding",
     "outstanding": [
@@ -1847,6 +1854,13 @@
    },
    "expect": {
     "year": 2026,
+    "total_hours": 60,
+    "hours_by_type": {
+     "EA": 30,
+     "RP": 10,
+     "MO": 20
+    },
+    "hours_note": "total_hours and hours_by_type count every entry: quote these. groups is how myCPD shares those same hours out between its minimums, so no single group is the total.",
     "cycle": "2026-2028",
     "state": "complete",
     "outstanding": [],
