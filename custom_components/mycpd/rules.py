@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .client import today
-from .const import DECLARATION_LINE, DECLARATION_NEXT, DECLARE_AND_SAVE, EVIDENCE_NEEDED, NEW_FORM, NEW_FORM_NEXT, TYPE_NEEDED, NOTES_MAX, PLRS, is_new_form
+from .const import COLLEGES, DECLARATION_LINE, DECLARATION_NEXT, DECLARE_AND_SAVE, EVIDENCE_NEEDED, NEW_FORM, NEW_FORM_NEXT, TYPE_NEEDED, NOTES_MAX, PLRS, is_new_form
 
 _R = json.loads((Path(__file__).parent / "rules.json").read_text())
 RULES_VERSION = _R["version"]
@@ -79,8 +79,8 @@ def in_acasm(acasm: str | None) -> bool:
     return acasm in ("registrar", "associate", "fellow")
 
 
-def rules_for(role: str | None, acasm: str | None = None) -> str:
-    return "\n\n".join([_R["racgp"]] + ([_R["avmo"]] if is_aviation(role) else []) + ([_R["acasm"]] if in_acasm(acasm) else []) + [HA_NOTES] + ([HA_AVMO_NOTES] if is_aviation(role) else []))
+def rules_for(role: str | None, acasm: str | None = None, colleges: list[str] | None = None) -> str:
+    return "\n\n".join([_R["racgp"]] + ([_R["avmo"]] if is_aviation(role) else []) + ([_R["acasm"]] if in_acasm(acasm) else []) + ([_R["colleges"]] if colleges else []) + [HA_NOTES] + ([HA_AVMO_NOTES] if is_aviation(role) else []))
 
 
 # Shown wherever a registrar sees the figures.
@@ -121,8 +121,48 @@ def is_vague_title(t: str) -> bool:
     return bool(AVMO_PATTERNS["vague_title"].search(t)) or len(t) < 12
 
 
-def normalise_title(t: str) -> str:
-    return with_avmo(t) if has_avmo(t) else (t or "").strip()
+# ---------- other colleges (the same as src/colleges.ts) ----------
+
+COLLEGE_DATA = _R["college_data"]
+
+
+def split_flags(title: str, colleges: list[str] | None = None) -> tuple[bool, list[str], str]:
+    """The flags a title starts with (AVMO and the colleges given; default all), and what's left."""
+    use = COLLEGES if colleges is None else colleges
+    words = "|".join(["AVMO", *(COLLEGE_DATA[c]["flag"] for c in use)]).replace(" ", r"\s+")
+    pattern, found, rest = re.compile(rf"\s*({words})\s*:\s*", re.I), set(), title or ""
+    while m := pattern.match(rest):
+        found.add(re.sub(r"\s+", " ", m.group(1).upper()))
+        rest = rest[m.end():]
+    return "AVMO" in found, [c for c in COLLEGES if COLLEGE_DATA[c]["flag"] in found], rest.strip()
+
+
+def join_flags(avmo: bool, colleges: list[str], rest: str) -> str:
+    return "".join(f"{f}: " for f in (["AVMO"] if avmo else []) + [COLLEGE_DATA[c]["flag"] for c in COLLEGES if c in colleges]) + rest
+
+
+def has_college(title: str, college: str) -> bool:
+    return college in split_flags(title)[1]
+
+
+def set_college(title: str, college: str, on: bool) -> str:
+    avmo, found, rest = split_flags(title)
+    return join_flags(avmo, [*found, college] if on else [c for c in found if c != college], rest)
+
+
+def college_likelihood(title: str, college: str) -> dict:
+    """Whole words in the title only."""
+    t = (title or "").lower()
+    for level in ("likely", "possible"):
+        if hit := [w for w in COLLEGE_DATA[college][level] if _word(w).search(t)]:
+            return {"level": level, "matched": hit}
+    return {"level": "unlikely", "matched": []}
+
+
+def normalise_title(t: str, colleges: list[str] | None = None) -> str:
+    """As it's saved: flags in capitals and in order. Only the user's own colleges, so others' titles are left alone."""
+    avmo, found, rest = split_flags(t, colleges or [])
+    return join_flags(avmo, found, rest) if avmo or found else (t or "").strip()
 
 
 def _word(w: str) -> re.Pattern:
@@ -158,7 +198,7 @@ def _similar(a: str, b: str) -> bool:
     return common / max(1, min(len(wa), len(wb))) >= 0.6
 
 
-def check_draft(d: dict, role: str | None = None, existing: list | None = None, today_: str | None = None, keep_date: bool = False, can_save_new: bool = False, declared: bool = False) -> dict:
+def check_draft(d: dict, role: str | None = None, existing: list | None = None, today_: str | None = None, keep_date: bool = False, can_save_new: bool = False, declared: bool = False, colleges: list[str] | None = None) -> dict:
     errors, warnings = [], []
     now = today_ or today()
     title = (d.get("title") or "").strip()
@@ -224,6 +264,10 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
         warnings.append("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.")
     if is_aviation(role) and has_avmo(title) and is_vague_title(title):
         warnings.append("IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic.")
+    for c in colleges or []:
+        a = {"level": "unlikely"} if has_college(title, c) else college_likelihood(title, c)
+        if a["level"] != "unlikely":
+            warnings.append(f'This may be {COLLEGE_DATA[c]["covers"]} ({", ".join(a["matched"])}). If so, start the title "{COLLEGE_DATA[c]["flag"]}: ".')
     for e in existing or []:
         if e.get("date") == date and _similar(e.get("title") or "", title):
             warnings.append(f'Possible duplicate: "{e["title"]}" on {e["date"]}' + (f' ({e["kind"]})' if e.get("kind") else "") + ".")

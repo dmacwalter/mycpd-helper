@@ -17,7 +17,8 @@
           "acasm": "ACAsM standing",
           "iam": "Submit to the RAAF Institute of Aviation Medicine (IAM)",
           "employer_submission": "Employer submission",
-          "submission_email": "Employer's submission address (optional)"
+          "submission_email": "Employer's submission address (optional)",
+          "colleges": "Other colleges you're a member of"
         }
       },
       "reauth_confirm": {
@@ -46,7 +47,8 @@
           "acasm": "ACAsM standing",
           "iam": "Submit to the RAAF Institute of Aviation Medicine (IAM)",
           "employer_submission": "Employer submission",
-          "submission_email": "Employer's submission address (optional)"
+          "submission_email": "Employer's submission address (optional)",
+          "colleges": "Other colleges you're a member of"
         }
       }
     }
@@ -85,6 +87,10 @@
         "submission_email": {
           "name": "Employer submission address",
           "description": "Where the employer set goes, if known."
+        },
+        "colleges": {
+          "name": "Other colleges",
+          "description": "Only those the user says they're a member of; the whole list each time."
         },
         "config_entry_id": {
           "name": "Account",
@@ -1027,6 +1033,62 @@
         "keys": {
           "name": "Keys",
           "description": "Activity keys."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only with several accounts."
+        }
+      }
+    },
+    "tag_college": {
+      "name": "Flag for another college",
+      "description": "Preview, then apply: starts Quick Log titles with LEGAL, AESTHETIC or SKIN CANCER, or tags other entries locally. Only for members of those colleges.",
+      "fields": {
+        "college": {
+          "name": "College",
+          "description": "Which one."
+        },
+        "year": {
+          "name": "Year",
+          "description": "CPD year. Always give the year the user names; default this year."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "preview changes nothing; apply needs keys the user confirmed."
+        },
+        "keys": {
+          "name": "Keys",
+          "description": "Activity keys."
+        },
+        "remove": {
+          "name": "Remove",
+          "description": "Take the flag off instead."
+        },
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only with several accounts."
+        }
+      }
+    },
+    "college_cpd": {
+      "name": "CPD for another college",
+      "description": "A year's flagged entries and hours for one college, and entries that may be missing the flag. make also gives a PDF and a spreadsheet. Only for members of those colleges.",
+      "fields": {
+        "college": {
+          "name": "College",
+          "description": "Which one."
+        },
+        "year": {
+          "name": "Year",
+          "description": "CPD year. Always give the year the user names; default last year in January to April, otherwise this year."
+        },
+        "make": {
+          "name": "Make files",
+          "description": "Also make the PDF and spreadsheet."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Printed on the PDF only; not saved."
         },
         "config_entry_id": {
           "name": "Account",

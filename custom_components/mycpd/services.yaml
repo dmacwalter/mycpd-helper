@@ -58,6 +58,17 @@ set_role:
       required: false
       selector: &id002
         text: null
+    colleges:
+      name: Other colleges
+      description: Only those the user says they're a member of; the whole list each time.
+      required: false
+      selector:
+        select:
+          options:
+          - legal
+          - aesthetic
+          - skin_cancer
+          multiple: true
     config_entry_id: *id001
 set_requirements:
   name: Set requirements
@@ -962,4 +973,64 @@ untag_avmo:
       description: Activity keys.
       required: false
       selector: *id037
+    config_entry_id: *id001
+tag_college:
+  name: Flag for another college
+  description: 'Preview, then apply: starts Quick Log titles with LEGAL, AESTHETIC or SKIN CANCER, or tags other entries locally. Only for members of those colleges.'
+  fields:
+    college:
+      name: College
+      description: Which one.
+      required: true
+      selector: &id038
+        select:
+          options:
+          - legal
+          - aesthetic
+          - skin_cancer
+    year:
+      name: Year
+      description: CPD year. Always give the year the user names; default this year.
+      required: false
+      selector: *id004
+    mode:
+      name: Mode
+      description: preview changes nothing; apply needs keys the user confirmed.
+      required: false
+      selector: *id036
+    keys:
+      name: Keys
+      description: Activity keys.
+      required: false
+      selector: *id037
+    remove:
+      name: Remove
+      description: Take the flag off instead.
+      required: false
+      selector: *id003
+    config_entry_id: *id001
+college_cpd:
+  name: CPD for another college
+  description: A year's flagged entries and hours for one college, and entries that may be missing the flag. make also gives a PDF and a spreadsheet. Only for members of those colleges.
+  fields:
+    college:
+      name: College
+      description: Which one.
+      required: true
+      selector: *id038
+    year:
+      name: Year
+      description: CPD year. Always give the year the user names; default last year in January to April, otherwise this year.
+      required: false
+      selector: *id004
+    make:
+      name: Make files
+      description: Also make the PDF and spreadsheet.
+      required: false
+      selector: *id003
+    name:
+      name: Name
+      description: Printed on the PDF only; not saved.
+      required: false
+      selector: *id002
     config_entry_id: *id001

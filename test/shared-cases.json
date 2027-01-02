@@ -4681,6 +4681,1886 @@
    "expect": {
     "error": "No Quick Log entry with that key. Only Quick Log entries can be opened this way."
    }
+  },
+  {
+   "name": "legal: flags, a local tag, the minimum and maybes",
+   "tool": "college_cpd",
+   "args": {
+    "college": "legal",
+    "year": 2026
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "settings": {
+    "college_tags": {
+     "legal": [
+      "p1"
+     ]
+    }
+   },
+   "expect": {
+    "year": 2026,
+    "college": "legal",
+    "name": "Australasian College of Legal Medicine (ACLM)",
+    "totals": {
+     "EA": 5.5,
+     "RP": 0.5,
+     "MO": 0,
+     "total": 6
+    },
+    "minimum": 5,
+    "hours_met": true,
+    "rule": "ACLM asks Fellows and Members for at least 5 h a year of legal or forensic medicine CPD, plus their CPD home's certificate of completion. 2026 is due by 14 April 2027, emailed to members@legalmedicine.com.au on ACLM's own CPD form, which this list doesn't replace. 5% are audited. Associates don't have to send it in. Source: legalmedicine.com.au/cpd-requirements.html, read 3 January 2027; check it for later years.",
+    "entries": [
+     {
+      "date": "2026-03-02",
+      "title": "LEGAL: Coronial inquests evening",
+      "key": "l1",
+      "types": {
+       "EA": 2
+      }
+     },
+     {
+      "date": "2026-04-03",
+      "title": "AVMO: LEGAL: Flying and the law seminar",
+      "key": "l2",
+      "types": {
+       "EA": 1.5,
+       "RP": 0.5
+      }
+     },
+     {
+      "date": "2026-05-04",
+      "title": "Report writing workshop",
+      "key": "p1",
+      "types": {
+       "EA": 2
+      }
+     }
+    ],
+    "maybe_unflagged": [
+     {
+      "date": "2026-06-06",
+      "title": "Consent in practice",
+      "key": "m2",
+      "level": "possible",
+      "matched": [
+       "consent"
+      ]
+     },
+     {
+      "date": "2026-06-05",
+      "title": "Medicolegal update from an insurer",
+      "key": "m1",
+      "level": "likely",
+      "matched": [
+       "medicolegal"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "legal: under the minimum",
+   "tool": "college_cpd",
+   "args": {
+    "college": "legal",
+    "year": 2026
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "year": 2026,
+    "college": "legal",
+    "name": "Australasian College of Legal Medicine (ACLM)",
+    "totals": {
+     "EA": 3.5,
+     "RP": 0.5,
+     "MO": 0,
+     "total": 4
+    },
+    "minimum": 5,
+    "hours_met": false,
+    "rule": "ACLM asks Fellows and Members for at least 5 h a year of legal or forensic medicine CPD, plus their CPD home's certificate of completion. 2026 is due by 14 April 2027, emailed to members@legalmedicine.com.au on ACLM's own CPD form, which this list doesn't replace. 5% are audited. Associates don't have to send it in. Source: legalmedicine.com.au/cpd-requirements.html, read 3 January 2027; check it for later years.",
+    "entries": [
+     {
+      "date": "2026-03-02",
+      "title": "LEGAL: Coronial inquests evening",
+      "key": "l1",
+      "types": {
+       "EA": 2
+      }
+     },
+     {
+      "date": "2026-04-03",
+      "title": "AVMO: LEGAL: Flying and the law seminar",
+      "key": "l2",
+      "types": {
+       "EA": 1.5,
+       "RP": 0.5
+      }
+     }
+    ],
+    "maybe_unflagged": [
+     {
+      "date": "2026-06-06",
+      "title": "Consent in practice",
+      "key": "m2",
+      "level": "possible",
+      "matched": [
+       "consent"
+      ]
+     },
+     {
+      "date": "2026-06-05",
+      "title": "Medicolegal update from an insurer",
+      "key": "m1",
+      "level": "likely",
+      "matched": [
+       "medicolegal"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "skin cancer: no minimum to quote",
+   "tool": "college_cpd",
+   "args": {
+    "college": "skin_cancer",
+    "year": 2026
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "year": 2026,
+    "college": "skin_cancer",
+    "name": "Skin Cancer College Australasia (SCCA)",
+    "totals": {
+     "EA": 6,
+     "RP": 0,
+     "MO": 0,
+     "total": 6
+    },
+    "rule": "SCCA's published 50 h a year is for people who use its SkinPro program as their CPD home. No separate hours were found for members whose CPD home is RACGP (read 3 January 2027). Give the list and the total, not a target, and suggest the user checks with the College.",
+    "entries": [
+     {
+      "date": "2026-07-02",
+      "title": "SKIN CANCER: Dermoscopy course",
+      "key": "s1",
+      "types": {
+       "EA": 6
+      }
+     }
+    ],
+    "maybe_unflagged": []
+   }
+  },
+  {
+   "name": "nothing flagged, so nothing made",
+   "tool": "college_cpd",
+   "args": {
+    "college": "aesthetic",
+    "year": 2026,
+    "make": true
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "year": 2026,
+    "college": "aesthetic",
+    "name": "Australasian College of Cosmetic Surgery and Medicine (ACCSM) or Australasian College of Aesthetic Medicine (ACAM)",
+    "totals": {
+     "EA": 0,
+     "RP": 0,
+     "MO": 0,
+     "total": 0
+    },
+    "rule": "No separate yearly hours were found on these colleges' public pages (read 3 January 2027). ACCSM's page gives the usual 50 h a year under a CPD home and says Fellows may have extra requirements. Give the list and the total, not a target, and suggest the user checks with their college.",
+    "entries": [],
+    "maybe_unflagged": [
+     {
+      "date": "2026-08-03",
+      "title": "Botox and dermal fillers evening",
+      "key": "e1",
+      "level": "likely",
+      "matched": [
+       "botox",
+       "dermal fillers"
+      ]
+     }
+    ],
+    "made": false,
+    "note": "Nothing is flagged AESTHETIC in 2026. Use tag_college first."
+   }
+  },
+  {
+   "name": "year left out in January means last year",
+   "tool": "college_cpd",
+   "args": {
+    "college": "legal"
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "today": "2027-01-03",
+   "expect": {
+    "year": 2026,
+    "college": "legal",
+    "name": "Australasian College of Legal Medicine (ACLM)",
+    "totals": {
+     "EA": 3.5,
+     "RP": 0.5,
+     "MO": 0,
+     "total": 4
+    },
+    "minimum": 5,
+    "hours_met": false,
+    "rule": "ACLM asks Fellows and Members for at least 5 h a year of legal or forensic medicine CPD, plus their CPD home's certificate of completion. 2026 is due by 14 April 2027, emailed to members@legalmedicine.com.au on ACLM's own CPD form, which this list doesn't replace. 5% are audited. Associates don't have to send it in. Source: legalmedicine.com.au/cpd-requirements.html, read 3 January 2027; check it for later years.",
+    "entries": [
+     {
+      "date": "2026-03-02",
+      "title": "LEGAL: Coronial inquests evening",
+      "key": "l1",
+      "types": {
+       "EA": 2
+      }
+     },
+     {
+      "date": "2026-04-03",
+      "title": "AVMO: LEGAL: Flying and the law seminar",
+      "key": "l2",
+      "types": {
+       "EA": 1.5,
+       "RP": 0.5
+      }
+     }
+    ],
+    "maybe_unflagged": [
+     {
+      "date": "2026-06-06",
+      "title": "Consent in practice",
+      "key": "m2",
+      "level": "possible",
+      "matched": [
+       "consent"
+      ]
+     },
+     {
+      "date": "2026-06-05",
+      "title": "Medicolegal update from an insurer",
+      "key": "m1",
+      "level": "likely",
+      "matched": [
+       "medicolegal"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "preview for a college",
+   "tool": "tag_college",
+   "args": {
+    "college": "aesthetic",
+    "year": 2026,
+    "mode": "preview"
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "year": 2026,
+    "changes_nothing": true,
+    "already_flagged": 0,
+    "candidates": [
+     {
+      "date": "2026-08-03",
+      "title": "Botox and dermal fillers evening",
+      "key": "e1",
+      "kind": "QUICK_LOG",
+      "level": "likely",
+      "matched": [
+       "botox",
+       "dermal fillers"
+      ],
+      "how": "rename"
+     },
+     {
+      "date": "2026-08-02",
+      "title": "Lawn bowls injuries",
+      "key": "b1",
+      "kind": "QUICK_LOG",
+      "level": "unlikely",
+      "matched": [],
+      "how": "rename"
+     },
+     {
+      "date": "2026-07-02",
+      "title": "SKIN CANCER: Dermoscopy course",
+      "key": "s1",
+      "kind": "QUICK_LOG",
+      "level": "unlikely",
+      "matched": [],
+      "how": "rename"
+     },
+     {
+      "date": "2026-06-06",
+      "title": "Consent in practice",
+      "key": "m2",
+      "kind": "QUICK_LOG",
+      "level": "unlikely",
+      "matched": [],
+      "how": "rename"
+     },
+     {
+      "date": "2026-06-05",
+      "title": "Medicolegal update from an insurer",
+      "key": "m1",
+      "kind": "QUICK_LOG",
+      "level": "unlikely",
+      "matched": [],
+      "how": "rename"
+     },
+     {
+      "date": "2026-05-04",
+      "title": "Report writing workshop",
+      "key": "p1",
+      "kind": "PROV_ACT",
+      "level": "unlikely",
+      "matched": [],
+      "how": "local tag"
+     },
+     {
+      "date": "2026-04-03",
+      "title": "AVMO: LEGAL: Flying and the law seminar",
+      "key": "l2",
+      "kind": "QUICK_LOG",
+      "level": "unlikely",
+      "matched": [],
+      "how": "rename"
+     },
+     {
+      "date": "2026-03-02",
+      "title": "LEGAL: Coronial inquests evening",
+      "key": "l1",
+      "kind": "QUICK_LOG",
+      "level": "unlikely",
+      "matched": [],
+      "how": "rename"
+     }
+    ]
+   }
+  },
+  {
+   "name": "preview of taking flags off",
+   "tool": "tag_college",
+   "args": {
+    "college": "legal",
+    "year": 2026,
+    "mode": "preview",
+    "remove": true
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "settings": {
+    "college_tags": {
+     "legal": [
+      "p1"
+     ]
+    }
+   },
+   "expect": {
+    "year": 2026,
+    "changes_nothing": true,
+    "flagged_entries": [
+     {
+      "date": "2026-05-04",
+      "title": "Report writing workshop",
+      "key": "p1",
+      "kind": "PROV_ACT",
+      "how": "local tag"
+     },
+     {
+      "date": "2026-04-03",
+      "title": "AVMO: LEGAL: Flying and the law seminar",
+      "key": "l2",
+      "kind": "QUICK_LOG",
+      "how": "rename"
+     },
+     {
+      "date": "2026-03-02",
+      "title": "LEGAL: Coronial inquests evening",
+      "key": "l1",
+      "kind": "QUICK_LOG",
+      "how": "rename"
+     }
+    ]
+   }
+  },
+  {
+   "name": "entry from a provider is tagged, not renamed",
+   "tool": "tag_college",
+   "args": {
+    "college": "legal",
+    "year": 2026,
+    "mode": "apply",
+    "keys": [
+     "p1",
+     "l1",
+     "nope"
+    ]
+   },
+   "profile": {
+    "role": "AVMO",
+    "colleges": [
+     "legal",
+     "aesthetic",
+     "skin_cancer"
+    ]
+   },
+   "activities": [
+    {
+     "activitykey": "l1",
+     "date": "2026-03-01T14:00:00.000Z",
+     "title": "LEGAL: Coronial inquests evening",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "l2",
+     "date": "2026-04-02T14:00:00.000Z",
+     "title": "AVMO: LEGAL: Flying and the law seminar",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1.5
+      },
+      {
+       "type": "RP",
+       "hours": 0.5
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "p1",
+     "date": "2026-05-03T14:00:00.000Z",
+     "title": "Report writing workshop",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PROV_ACT",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m1",
+     "date": "2026-06-04T14:00:00.000Z",
+     "title": "Medicolegal update from an insurer",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "m2",
+     "date": "2026-06-05T14:00:00.000Z",
+     "title": "Consent in practice",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "s1",
+     "date": "2026-07-01T14:00:00.000Z",
+     "title": "SKIN CANCER: Dermoscopy course",
+     "hours": 6,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 6
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "b1",
+     "date": "2026-08-01T14:00:00.000Z",
+     "title": "Lawn bowls injuries",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "e1",
+     "date": "2026-08-02T14:00:00.000Z",
+     "title": "Botox and dermal fillers evening",
+     "hours": 1,
+     "cpd_types": [
+      {
+       "type": "EA",
+       "hours": 1
+      }
+     ],
+     "history_record_type": "QUICK_LOG",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    },
+    {
+     "activitykey": "pdp",
+     "date": "2026-01-10T14:00:00.000Z",
+     "title": "Legal PDP",
+     "hours": 2,
+     "cpd_types": [
+      {
+       "type": "RP",
+       "hours": 2
+      }
+     ],
+     "history_record_type": "PDP",
+     "provider_name": null,
+     "description": "Made-up entry.",
+     "program_levels": [],
+     "attachments": []
+    }
+   ],
+   "expect": {
+    "year": 2026,
+    "results": [
+     {
+      "key": "p1",
+      "title": "Report writing workshop",
+      "result": "done",
+      "how": "tagged locally"
+     },
+     {
+      "key": "l1",
+      "title": "LEGAL: Coronial inquests evening",
+      "result": "skipped",
+      "reason": "already LEGAL"
+     },
+     {
+      "key": "nope",
+      "result": "skipped",
+      "reason": "not found in 2026"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a legal draft without its flag",
+   "tool": "check_draft",
+   "role": "MO",
+   "colleges": [
+    "legal"
+   ],
+   "today": "2026-10-20",
+   "args": {
+    "date": "2026-10-19",
+    "ea_hours": 1,
+    "notes": "Went through how reports are written and what I should change in mine.",
+    "title": "Medicolegal report writing"
+   },
+   "existing": [],
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "This may be legal and forensic medicine (medicolegal). If so, start the title \"LEGAL: \"."
+    ],
+    "today": "2026-10-20",
+    "date_note": "The draft is dated 1 day before today. If the user said today, or gave no date, use 2026-10-20.",
+    "total_hours": 1,
+    "notes_length": 70,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "a flagged draft isn't queried",
+   "tool": "check_draft",
+   "role": "MO",
+   "colleges": [
+    "legal"
+   ],
+   "today": "2026-10-20",
+   "args": {
+    "date": "2026-10-19",
+    "ea_hours": 1,
+    "notes": "Went through how reports are written and what I should change in mine.",
+    "title": "legal: Medicolegal report writing"
+   },
+   "existing": [],
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "today": "2026-10-20",
+    "date_note": "The draft is dated 1 day before today. If the user said today, or gave no date, use 2026-10-20.",
+    "total_hours": 1,
+    "notes_length": 70,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "not a member, so no college warning",
+   "tool": "check_draft",
+   "role": "MO",
+   "colleges": [],
+   "today": "2026-10-20",
+   "args": {
+    "date": "2026-10-19",
+    "ea_hours": 1,
+    "notes": "Went through how reports are written and what I should change in mine.",
+    "title": "Medicolegal report writing and melanoma"
+   },
+   "existing": [],
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [],
+    "today": "2026-10-20",
+    "date_note": "The draft is dated 1 day before today. If the user said today, or gave no date, use 2026-10-20.",
+    "total_hours": 1,
+    "notes_length": 70,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "fits two colleges",
+   "tool": "check_draft",
+   "role": "MO",
+   "colleges": [
+    "legal",
+    "aesthetic"
+   ],
+   "today": "2026-10-20",
+   "args": {
+    "date": "2026-10-19",
+    "ea_hours": 1,
+    "notes": "Went through how reports are written and what I should change in mine.",
+    "title": "Consent for cosmetic procedures"
+   },
+   "existing": [],
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "This may be legal and forensic medicine (consent). If so, start the title \"LEGAL: \".",
+     "This may be cosmetic and aesthetic medicine (cosmetic). If so, start the title \"AESTHETIC: \"."
+    ],
+    "today": "2026-10-20",
+    "date_note": "The draft is dated 1 day before today. If the user said today, or gave no date, use 2026-10-20.",
+    "total_hours": 1,
+    "notes_length": 70,
+    "notes_limit": 1000
+   }
   }
  ]
 }

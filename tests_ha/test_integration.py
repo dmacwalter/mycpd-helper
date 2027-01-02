@@ -181,6 +181,26 @@ async def test_tags_and_role(hass, entry):
     assert "note" in await call(hass, "iam_progress")
 
 
+async def test_college_flags(hass, entry):
+    acts = entry.runtime_data.client.acts
+    assert "colleges" not in (await call(hass, "set_role", role="AVMO"))["saved"]
+    assert "set_role with colleges" in (await call(hass, "college_cpd", college="legal"))["note"]
+    r = await call(hass, "set_role", colleges="legal, skin_cancer")
+    assert r["saved"]["colleges"] == ["legal", "skin_cancer"] and "College flags" in r["rules_added"]
+    assert "College flags" in (await call(hass, "get_rules"))["rules"]
+    year = int(acts["k2"]["date"][:4])
+    done = await call(hass, "tag_college", college="legal", mode="apply", year=year, keys=["k2"])
+    assert done["results"][0]["result"] == "done" and acts["k2"]["title"] == "LEGAL: Hypoxia lecture"
+    out = await call(hass, "college_cpd", college="legal", year=year, make=True)
+    assert out["made"] and [e["key"] for e in out["entries"]] == ["k2"]
+    from pathlib import Path
+    assert Path(out["pdf"]["file"]).read_bytes()[:5] == b"%PDF-" and '"Hypoxia lecture"' in Path(out["csv"]["file"]).read_text()
+    await call(hass, "tag_college", college="legal", mode="apply", year=year, keys=["k2"], remove=True)
+    assert acts["k2"]["title"] == "Hypoxia lecture"
+    await call(hass, "set_role", colleges=[])
+    assert "College flags" not in (await call(hass, "get_rules"))["rules"]
+
+
 async def test_bad_password_pauses_sign_in(hass, entry):
     fake = entry.runtime_data.client
     fake.cache["fail"] = True
@@ -198,7 +218,7 @@ async def test_descriptions_and_translations(hass, entry):
     from homeassistant.helpers.service import async_get_all_descriptions
     from homeassistant.helpers.translation import async_get_translations
     desc = (await async_get_all_descriptions(hass))[DOMAIN]
-    assert len(desc) == 35 and desc["quick_log"]["fields"]["title"]["required"]
+    assert len(desc) == 37 and desc["quick_log"]["fields"]["title"]["required"]
     tr = await async_get_translations(hass, "en", "config", [DOMAIN])
     assert any("Sign in to RACGP" in v for v in tr.values())
 

@@ -32,6 +32,25 @@ anything else than typing up CPD.
   already logged in myCPD, so you only write things up once. It'll help with
   your parts of the assessment forms too.
 
+### Log it once, use it for your other college
+
+myCPD is the one place you log and store everything, so you only write things up
+once. Tell the helper you're also in one of these colleges and it starts the
+titles of that CPD with a flag. When the college wants to see it, ask for the
+year and you get the entries and hours as a PDF and a spreadsheet.
+
+| Flag | For | College |
+|---|---|---|
+| `LEGAL:` | anything legal or forensic | ACLM |
+| `AESTHETIC:` | anything cosmetic or aesthetic | ACCSM, ACAM |
+| `SKIN CANCER:` | anything to do with skin cancer | SCCA |
+| `AVMO:` | anything to do with aviation | IAM, Serco, ACAsM, CASA |
+
+For ACLM it also counts up to their 5 hours a year. I couldn't find a separate
+number for the cosmetic, aesthetic or skin cancer colleges, so check with yours.
+You still send it in yourself, on the college's own form if it has one. The
+first three flags are new, and I've only tested them on made-up entries.
+
 ## Setting it up (about 15 minutes)
 
 Tap the button below on your phone or computer. Claude opens with a setup

@@ -3,6 +3,7 @@
 // downloads, evidence waiting to be attached). Files expire within an hour.
 
 import type { Profile } from "./rules";
+import type { College } from "./colleges";
 import type { Requirements } from "./bodies";
 import type { PendingKey } from "./keys";
 
@@ -12,7 +13,7 @@ export async function getProfile(kv: KVNamespace, member: string): Promise<Profi
   const raw = (await kv.get(`profile:${member}`, "json")) as any;
   if (!raw) return null;
   const p: Profile = { role: raw.role === "none" ? "MO" : raw.role };
-  for (const k of ["acasm", "iam", "employer_submission", "submission_email"] as const) if (raw[k] !== undefined) (p as any)[k] = raw[k];
+  for (const k of ["acasm", "iam", "employer_submission", "submission_email", "colleges"] as const) if (raw[k] !== undefined) (p as any)[k] = raw[k];
   // Older builds also kept name and employers: drop them.
   if (Object.keys(raw).some((k) => !(k in p)) || raw.role === "none") await setProfile(kv, member, p);
   return p;
@@ -35,6 +36,7 @@ export interface Settings {
   iam_flags_dismissed?: Record<string, string[]>; // activity key to flag codes they said are fine
   reflections?: Record<string, { file: string; words: number }>; // activity key to the reflection attached
   declaration_years?: string[]; // years they've agreed to myCPD's declaration in, so later drafts only ask "Declare and save?"
+  college_tags?: Partial<Record<College, string[]>>; // activities flagged for a college whose titles can't be changed
   casa?: { renewed?: string; period_years?: number }; // DAME designation
 }
 export async function getSettings(kv: KVNamespace, member: string): Promise<Settings> {

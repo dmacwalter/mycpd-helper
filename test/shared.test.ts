@@ -15,7 +15,7 @@ const shared = JSON.parse(readFileSync(FILE, "utf8"));
 const UPDATE = !!process.env.UPDATE_SHARED;
 
 async function reply(k: any): Promise<unknown> {
-  if (k.tool === "check_draft") return checkDraft(k.args, { profile: { role: k.role }, existing: k.existing, today: k.today, keepDate: k.keep_date });
+  if (k.tool === "check_draft") return checkDraft(k.args, { profile: { role: k.role, colleges: k.colleges }, existing: k.existing, today: k.today, keepDate: k.keep_date });
   const kv = memoryKv({ "racgp:query_pack:v3": PACK, "profile:M1": k.profile, "avmo_tags:M1": k.tags ?? [], "settings:M1": k.settings ?? {} });
   globalThis.fetch = (async (_u: any, init: any) => {
     const { operationName: op, variables: v } = JSON.parse(init.body);

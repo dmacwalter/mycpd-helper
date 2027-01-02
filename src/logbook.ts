@@ -133,3 +133,21 @@ export function acasmPdf(years: number[], status: string, name: string, rows: Ac
   }
   return d.bytes();
 }
+
+// ---------- other colleges (colleges.ts) ----------
+
+export const collegeCsv = (rows: LogRow[]) => {
+  const q = (s: string) => `"${s.replace(/"/g, '""')}"`, t = totalsOf(rows), line = (date: string, title: string, r: { EA: number; RP: number; MO: number }) => [date, title, h(r.EA), h(r.RP), h(r.MO), h(r.EA + r.RP + r.MO)].map(q).join(",");
+  return [["Date", "Activity", "EA", "RP", "MO", "Total hours"].map(q).join(","), ...rows.map((r) => line(dmy(r.date), r.title, r)), line("", "Total", t)].join("\r\n") + "\r\n";
+};
+
+export function collegePdf(year: number, covers: string, name: string, rows: LogRow[]): ArrayBuffer {
+  const t = totalsOf(rows), d = new Doc(`CPD in ${covers} ${year}${name ? `, ${name}` : ""}. From RACGP myCPD via CPD helper.`);
+  d.heading(`CPD in ${covers}, ${year}`);
+  d.para("Taken from RACGP myCPD. EA is educational activities, RP is reviewing performance and MO is measuring outcomes.", 9);
+  d.fields([["Name", name], ["Period", `01/01/${year} to 31/12/${year}`]], 2);
+  d.table(["Date", "Activity", "EA", "RP", "MO", "Total"], [1.3, 6, 0.7, 0.7, 0.7, 0.8],
+    [...rows.map((r) => [dmy(r.date), r.title, h(r.EA), h(r.RP), h(r.MO), h(r.EA + r.RP + r.MO)]), ["Total", "", h(t.EA), h(t.RP), h(t.MO), h(t.total)]],
+    { align: ["l", "l", "r", "r", "r", "r"] });
+  return d.bytes();
+}
