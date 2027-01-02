@@ -37,8 +37,9 @@ and GitHub links in your web browser (Safari or Chrome).
 it again with the first Copy button on the "Nearly done" page. Tapping
 Reconnect isn't enough, because it keeps the old address. Then start a new chat.
 
-**Using MCP Agent or Joey with your own AI key instead of Claude?** Do steps 1 and
-2, then follow the steps for your app on the "Nearly done" page. [More about it](README.md#another-option-bring-your-own-ai-key).
+**No Claude account?** Do steps 1 and 2, then follow the steps for your app on the
+"Nearly done" page: [Fred](README.md#another-option-no-claude-account), which needs no AI account or key but hasn't been tried for logging,
+or [MCP Agent or Joey](README.md#another-option-bring-your-own-ai-key) with your own AI key.
 
 Prefer to be walked through it? Paste the prompt at the [top of the README](README.md#quickest-start-let-claude-walk-you-through-it)
 into a new Claude chat instead.

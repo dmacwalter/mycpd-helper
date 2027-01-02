@@ -21,6 +21,6 @@
   },
   "choices": {},
   "connections": {
-    "joey": { "kind": "by design", "cloudflare_only": ["finish_approved", "approval pages"], "why": "Joey (and MCP Agent, until its own confirmation has been seen working) signs in to the Cloudflare helper directly and runs tools without asking first, so those connections alone get approval pages (src/approve.ts). Home Assistant has no sign-in of its own and can't tell which app is calling, so its guide says not to use it from an app that doesn't ask." }
+    "joey": { "kind": "by design", "cloudflare_only": ["finish_approved", "approval pages"], "why": "Joey (and Fred, MCP Agent and YamabikoChat, until each has been seen to ask first) signs in to the Cloudflare helper directly and runs tools without asking first, so those connections alone get approval pages (src/approve.ts). Home Assistant has no sign-in of its own and can't tell which app is calling, so its guide says not to use it from an app that doesn't ask." }
   }
 }
