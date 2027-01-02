@@ -93,21 +93,54 @@ async function changesMyCpd(name: string, a: any, c: Ctx): Promise<boolean> {
 export const NEEDS_APPROVAL = Object.keys(SHOW);
 
 const HELD = " In this app the user approves it on a web page: calling this saves nothing and returns a link to that page, so call it once the draft is ready instead of waiting for a yes in the chat.";
+const HELD_LOG = " In this app, call it once they say yes to check_draft's reply. It saves nothing: it returns a link to the page where they save it.";
 const FINISH = "finish_approved";
-const HOW = `Nothing has changed yet. Give the user the link, tell them to check the page and tap the button, then come back here and say done. Stop and wait for that. Only then call ${FINISH} with this approval_id.`;
+
+// The AIs in these apps are smaller and stiffer than Claude, so the helper words the replies people
+// see most: the draft, the link and "saved". The declaration is only on the page, where it's exact.
+const SEND = "Send the user the text in reply exactly as it is, with nothing before or after it.";
+const MANNER = `How to talk in this app: like a friendly colleague, in a few short plain sentences. No headings, bullet points or bold labels. Don't explain how you worked something out, mention hours that are zero, or ask more than one question. When a tool's answer has a reply in it: ${SEND[0].toLowerCase()}${SEND.slice(1)}`;
+const TYPE_NAMES = { EA: "educational activities (EA)", RP: "reviewing performance (RP)", MO: "measuring outcomes (MO)" } as const;
+const PLR_NAMES: Record<string, string> = { CSP: "Culturally Safe Practice", HI: "Health Inequities", EP: "Professionalism and Ethical Practice" };
+const both = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0] ?? "");
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const spoken = (day: string) => { const d = new Date(`${day}T00:00:00Z`); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const spokenHours = (a: any) => both((["EA", "RP", "MO"] as const).map((k) => [k, Number(a[`${k.toLowerCase()}_hours`] ?? 0)] as const).filter(([, h]) => h > 0)
+  .map(([k, h]) => `${h} ${h === 1 ? "hour" : "hours"} of ${TYPE_NAMES[k]}`));
+
+/** A new entry's draft as the user reads it. */
+function draftReply(a: any, check: any): string {
+  const plrs = (a.program_levels ?? []).map((p: string) => PLR_NAMES[p] ?? p), twice = (check.warnings as string[]).find((w) => w.startsWith("Possible duplicate"));
+  return [
+    `Here's your entry for ${spoken(String(a.date))}:`,
+    `**${check.title_as_saved}**\n${spokenHours(a)}${a.activity_type ? `, logged as "${String(a.activity_type).trim()}"` : ""}.${plrs.length ? ` It counts towards ${both(plrs)}.` : ""}`,
+    String(a.notes ?? "").trim() || "There are no notes yet.",
+    ...(twice ? [`One thing: you already have ${/"(.*)" on /.exec(twice)?.[0].slice(0, -4) ?? "something similar"} on that day, so check it isn't the same one.`] : []),
+    "Does that sound right? Say yes and I'll give you the link to save it, or tell me what to change.",
+  ].join("\n\n");
+}
+const HOW = `Nothing has changed yet. ${SEND} Stop and wait until they say done. Only then call ${FINISH} with this approval_id.`;
 
 /** The tools as an app that doesn't ask first sees them. */
 export function withApproval(tools: Tool[]): Tool[] {
   const run: (c: Ctx) => Run = (c) => (name, args) => tools.find((t) => t.name === name)!.run(args, c);
   return [...tools.map((t): Tool => {
-    if (t.name === "get_rules") return { ...t, description: `${t.description}\n\n${INSTRUCTIONS}` }; // this app doesn't pass them on
+    if (t.name === "get_rules") return { ...t, description: `${t.description}\n\n${INSTRUCTIONS}`, run: async (a, c) => ({ in_this_app: MANNER, ...((await t.run(a, c)) as object) }) }; // this app doesn't pass them on
+    if (t.name === "check_draft") return { ...t, run: async (a, c) => {
+      const r: any = await t.run(a, c);
+      if (!r.ok || r.how_to_log || a.key) return r;
+      const { declaration: _d, declaration_next: _n, ...rest } = r; // the page asks for it
+      return { reply: draftReply(a, r), next: `If a warning is about the notes, improve them and run this once more first. Then: ${SEND} If they want changes, make them and run this again. Once they say yes, call quick_log with the same details.`, ...rest };
+    } };
     if (!Object.hasOwn(SHOW, t.name)) return t;
-    return { ...t, description: t.description + HELD, run: async (a, c) => {
+    return { ...t, description: t.description + (t.name === "quick_log" ? HELD_LOG : HELD), run: async (a, c) => {
       if (!(await changesMyCpd(t.name, a, c))) return t.run(a, c);
       const shown = await SHOW[t.name](a, c, run(c));
       if ("answer" in shown) return shown.answer;
       const id = await newApproval(c.kv, { member: c.memberId, tool: t.name, args: a, ...shown });
-      return { saved: false, needs_approval: true, approval_id: id, link: `${c.origin}/approve/${id}`, expires: "in 1 hour", next: HOW };
+      const link = `${c.origin}/approve/${id}`;
+      return { reply: `Here's the page to check it over:\n${link}\n\nIf you're happy with it, tap "${shown.button}", then come back here and say done.`, saved: false, needs_approval: true, approval_id: id, link, expires: "in 1 hour", next: HOW };
     } };
   }), {
     name: FINISH,
@@ -123,7 +156,9 @@ export function withApproval(tools: Tool[]): Tool[] {
       used.add(id); // before the change, so it can't be made twice
       await dropApproval(c.kv, id);
       if (said === "no") return { done: false, declined: true, note: "The user said no on the page. Nothing has changed. Ask what they'd like different." };
-      return tools.find((t) => t.name === p.tool)!.run(p.args, c);
+      const res: any = await tools.find((t) => t.name === p.tool)!.run(p.args, c);
+      if (p.tool !== "quick_log" || !res.saved) return res;
+      return { reply: `That's saved in myCPD: ${res.title}, ${spoken(String(res.date))}.${(p.args as any).upload_id ? "" : " If you've got a certificate for it, tell me and I'll give you a link to add it."}`, next: SEND, ...res };
     },
   }];
 }
