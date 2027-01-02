@@ -45,11 +45,20 @@ TYPES = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "p
 
 ENTRY = vol.Optional("config_entry_id")
 YEAR = vol.Optional("year")
+def _as_list(v: Any) -> list:
+    """A list, or one written as text such as iam, serco_ahs or ['iam']."""
+    return [x for x in (w.strip().strip("'\"") for w in v.strip().strip("[]").split(",")) if x] if isinstance(v, str) else cv.ensure_list(v)
+
+
+def _plr(v: Any) -> Any:
+    return v.strip().upper() if isinstance(v, str) else v
+
+
 HOURS = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
 DRAFT = {
     vol.Required("title"): cv.string, vol.Required("date"): cv.string,
     vol.Optional("ea_hours", default=0): HOURS, vol.Optional("rp_hours", default=0): HOURS, vol.Optional("mo_hours", default=0): HOURS,
-    vol.Optional("program_levels", default=[]): vol.All(cv.ensure_list, [vol.In(PLRS)]),
+    vol.Optional("program_levels", default=[]): vol.All(_as_list, [vol.All(_plr, vol.In(PLRS))]),
     vol.Optional("notes", default=""): cv.string,
 }
 
@@ -908,7 +917,7 @@ async def _make_set(c: Ctx, call: ServiceCall, y: int, which: str, pool_set: str
     rows = [{"key": x["key"], "kind": x["kind"], "date": x["date"], "title": (x["title"] or "") if official else without_avmo(x["title"] or ""),
              "description": desc.get(x["key"]), "EA": x["types"].get("EA", 0), "RP": x["types"].get("RP", 0), "MO": x["types"].get("MO", 0)} for x in pick]
     if not rows:
-        return {"set": which, "made": False, "note": f"No AVMO entries in {y}. Use mycpd.iam_progress or mycpd.tag_avmo first."}
+        return {"set": which, "made": False, "note": f"No AVMO entries in {y}. Use mycpd.iam_progress or mycpd.tag_avmo first.{_last_year_note(y)}"}
     t = totals_of(rows)
     mn = r["minimums"]
     short = _short(t, mn)
@@ -980,6 +989,12 @@ async def _make_set(c: Ctx, call: ServiceCall, y: int, which: str, pool_set: str
                rows=[{"date": forms.dmy(x["date"]), "title": x["title"], "EA": x["EA"], "RP": x["RP"], "MO": x["MO"]} for x in rows],
                note="Only the details listed under printed went on the forms; nothing personal is saved. Show the user the files and the checks before they sign.")
     return out
+
+
+def _last_year_note(y: int) -> str:
+    """Year-end forms are mostly made early the next year, when the default year is still empty."""
+    now = today()
+    return f" Early in the year these forms are usually for last year: try year {y - 1}." if now[:4] == str(y) and int(now[5:7]) <= 4 else ""
 
 
 async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
@@ -1339,6 +1354,16 @@ async def untag_avmo(c: Ctx, call: ServiceCall) -> dict:
 # ---------- registration ----------
 
 KEY = {vol.Required("key"): cv.string}
+
+
+def _layout_word(v: Any) -> Any:
+    """The everyday names of the year-end sets, such as Serco or IAM."""
+    words = re.split(r"[^a-z]+", str(v).lower())
+    if v in ("iam", "serco_ahs", "generic", "ahs"):
+        return v
+    return "serco_ahs" if {"serco", "ahs", "bupa"} & set(words) else "iam" if "iam" in words else v
+
+
 PATHS = {vol.Optional("paths", default=[]): vol.All(cv.ensure_list, [cv.string])}
 
 RETURN = vol.Optional("return_content", default=False)
@@ -1369,8 +1394,8 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "update_activity": (update_activity, {
         **KEY, vol.Optional("title"): cv.string, vol.Optional("date"): cv.string,
         vol.Optional("ea_hours"): HOURS, vol.Optional("rp_hours"): HOURS, vol.Optional("mo_hours"): HOURS,
-        vol.Optional("program_levels"): vol.All(cv.ensure_list, [vol.In(PLRS)]), vol.Optional("notes"): cv.string,
-        vol.Optional("add_program_levels"): vol.All(cv.ensure_list, [vol.In(PLRS)]), vol.Optional("append_notes"): cv.string, **PATHS}, False),
+        vol.Optional("program_levels"): vol.All(_as_list, [vol.All(_plr, vol.In(PLRS))]), vol.Optional("notes"): cv.string,
+        vol.Optional("add_program_levels"): vol.All(_as_list, [vol.All(_plr, vol.In(PLRS))]), vol.Optional("append_notes"): cv.string, **PATHS}, False),
     "delete_activity": (delete_activity, {**KEY, vol.Required("title"): cv.string}, False),
     "attach_files": (attach_files, {**KEY, vol.Required("paths"): vol.All(cv.ensure_list, [cv.string])}, False),
     "attach_file": (attach_file, {**KEY, vol.Required("name"): cv.string, vol.Required("base64"): cv.string}, False),
@@ -1385,9 +1410,9 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "iam_progress": (iam_progress, {YEAR: vol.Coerce(int), vol.Optional("include_pdp"): cv.boolean}, True),
     "iam_flag": (iam_flag, {**KEY, vol.Required("flag"): vol.In(["mo_no_audit", "rp_no_reflection", "vague_title", "notes_may_be_cut"]),
                             vol.Optional("action", default="dismiss"): vol.In(["dismiss", "restore"])}, True),
-    "blank_forms": (blank_forms, {YEAR: vol.Coerce(int), vol.Required("layout"): vol.In(["iam", "serco_ahs", "ahs"])}, True),
-    "avmo_logbook": (avmo_logbook, {**FORMS_ARGS, vol.Required("layout"): vol.In(["iam", "serco_ahs", "generic", "ahs"])}, True),
-    "year_end_forms": (year_end_forms, {**FORMS_ARGS, vol.Optional("sets"): vol.All(cv.ensure_list, [vol.In(["iam", "serco_ahs", "generic"])])}, True),
+    "blank_forms": (blank_forms, {YEAR: vol.Coerce(int), vol.Required("layout"): vol.All(_layout_word, vol.In(["iam", "serco_ahs", "ahs"]))}, True),
+    "avmo_logbook": (avmo_logbook, {**FORMS_ARGS, vol.Required("layout"): vol.All(_layout_word, vol.In(["iam", "serco_ahs", "generic", "ahs"]))}, True),
+    "year_end_forms": (year_end_forms, {**FORMS_ARGS, vol.Optional("sets"): vol.All(_as_list, [vol.All(_layout_word, vol.In(["iam", "serco_ahs", "generic"]))])}, True),
     "casa_progress": (casa_progress, {vol.Optional("renewed"): cv.date, vol.Optional("period_years"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3))}, True),
     "acasm_reference": (acasm_reference, {vol.Required("section"): vol.In(["caps", "codes", "training"])}, "acasm"),
     "acasm_logbook": (acasm_logbook, {
@@ -1403,9 +1428,9 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
         vol.Optional("name"): cv.string, vol.Optional("signed_on"): cv.string, vol.Optional("aerospace_only", default=False): cv.boolean,
         vol.Optional("codes"): {cv.string: cv.string}, vol.Optional("notes"): {cv.string: cv.string}, vol.Optional("descriptions"): {cv.string: cv.string}}, "acasm"),
     "tag_avmo": (tag_avmo, {YEAR: vol.Coerce(int), vol.Optional("mode", default="preview"): vol.In(["preview", "apply"]),
-                            vol.Optional("keys"): vol.All(cv.ensure_list, [cv.string])}, True),
+                            vol.Optional("keys"): vol.All(_as_list, [cv.string])}, True),
     "untag_avmo": (untag_avmo, {YEAR: vol.Coerce(int), vol.Optional("mode", default="preview"): vol.In(["preview", "apply"]),
-                                vol.Optional("keys"): vol.All(cv.ensure_list, [cv.string])}, True),
+                                vol.Optional("keys"): vol.All(_as_list, [cv.string])}, True),
 }
 
 

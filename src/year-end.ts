@@ -10,11 +10,18 @@ import { formFillerScript } from "./form-filler";
 import { iamPdf, ahsPdf, totalsOf, type LogRow } from "./logbook";
 import { margins, poolOf, requirementsFor, review, shortOf } from "./avmo";
 import { getProfile, getSettings, getTags, putDownload, putFillPage } from "./store";
-import { isAviation, withoutAvmoPrefix, type Profile, type Role } from "./rules";
+import { isAviation, todayBrisbane, withoutAvmoPrefix, type Profile, type Role } from "./rules";
 
 export const LAYOUTS = ["iam", "serco_ahs", "generic"] as const;
-/** ahs is the old name for the Serco set. */
-export const layoutName = (v: unknown) => (v === "ahs" ? "serco_ahs" : String(v)) as (typeof LAYOUTS)[number];
+/** ahs is the old name for the Serco set. Takes the everyday names too, such as Serco or IAM. */
+export function layoutName(v: unknown): (typeof LAYOUTS)[number] {
+  const s = String(v ?? "").toLowerCase(), words = s.split(/[^a-z]+/);
+  const found = LAYOUTS.find((l) => l === s) ?? (words.some((w) => ["serco", "ahs", "bupa"].includes(w)) ? "serco_ahs" : words.includes("iam") ? "iam" : null);
+  if (!found) throw new Error(`Not a set this helper makes. Use ${LAYOUTS.join(", ")}.`);
+  return found;
+}
+/** Year-end forms are mostly made early the next year, when the default year is still empty. */
+export const lastYearNote = (year: number, today = todayBrisbane()) => (Number(today.slice(0, 4)) === year && Number(today.slice(5, 7)) <= 4 ? ` Early in the year these forms are usually for last year: try year ${year - 1}.` : "");
 export const submitsToIam = (p: Profile | null) => p?.iam ?? isAviation(p);
 /** The official sets this profile makes. Generic only when asked. */
 export const setsFor = (p: Profile | null): FormSet[] => [...(submitsToIam(p) ? ["iam" as const] : []), ...(p?.employer_submission === "serco_ahs" ? ["serco_ahs" as const] : [])];
@@ -46,7 +53,7 @@ export async function makeSet(c: Ctx, m: MyCpd, a: any, year: number, which: (ty
   const profile = await getProfile(c.kv, c.memberId), settings = await getSettings(c.kv, c.memberId);
   const rules = requirementsFor(body, year, profile, settings), min = rules.minimums;
   const { pick } = poolOf(await m.list(year), new Set(await getTags(c.kv, c.memberId)), rules, a.include_pdp);
-  if (!pick.length) return { set: which, made: false, note: `No AVMO entries in ${year}. Use iam_progress or tag_avmo first.` };
+  if (!pick.length) return { set: which, made: false, note: `No AVMO entries in ${year}. Use iam_progress or tag_avmo first.${lastYearNote(year)}` };
   const rows: LogRow[] = pick.map((x) => ({
     date: x.date, title: which === "generic" ? withoutAvmoPrefix(x.title ?? "") : x.title ?? "", // the official forms keep the AVMO prefix
     description: a.descriptions?.[x.key], EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0,
@@ -73,6 +80,11 @@ export async function makeSet(c: Ctx, m: MyCpd, a: any, year: number, which: (ty
     person: which === "iam" ? { family_name: a.family_name, given_names: a.given_names, title, unit: a.unit, pmkeys: a.pmkeys } : { name, family_name: a.family_name },
   })).buffer as ArrayBuffer);
   const page = await putFillPage(c.kv, { title: `${which === "iam" ? "IAM" : "Serco"} forms ${year}`, script: script.link, blanks: (found ?? []).map((f) => ({ name: f.name, link: f.link })) });
+  if (c.approvals) return { // a phone app: no code sandbox, and little room, so only the page
+    ...out, page: `${c.origin}/fill/${page}`, page_expires: "in 1 hour",
+    ...((which === "iam" ? a.family_name : name) ? {} : { name_blank: "No name was given, so the forms leave it blank. Ask for it and make them again, or the user writes it in." }),
+    how: "Give the user the page link now. They open it, it fills the official forms on their own device, and they save, sign and date them." + (found?.length ? "" : " The blank forms couldn't be fetched, so they choose their own blanks on the page.") + " Tell them the totals, and short_of if anything is listed. Never attach evidence to the submission.",
+  };
   const gets = [script, ...(found ?? [])].map((f) => `curl -fsSO '${f.link.replaceAll("'", "%27")}'`);
   return {
     ...out,
