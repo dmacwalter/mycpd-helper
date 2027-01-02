@@ -83,7 +83,7 @@ test("an entry nobody agreed to the declaration for isn't marked as agreed by at
 test("on a phone app the helper words the draft, the link and the saved message itself", async () => {
   const { kv, run, phone } = setup();
   const d = { ...DRAFT, rp_hours: 1.5, program_levels: ["EP"] }, r = await phone("check_draft", d);
-  assert.equal(r.reply, `Here's your entry for Saturday 2 January 2027:\n\n**Made-up hypoxia lecture**\n1 hour of educational activities (EA) and 1.5 hours of reviewing performance (RP), logged as "Course". It counts towards Professionalism and Ethical Practice.\n\nMade-up notes.\n\nDoes that sound right? Say yes and I'll give you the link to save it, or tell me what to change.`);
+  assert.equal(r.reply, `Here's your entry for Saturday 2 January 2027:\n\n**Made-up hypoxia lecture**\n1 hour of educational activities (EA) and 1.5 hours of reviewing performance (RP), logged as "Course". It counts towards Professionalism and Ethical Practice.\n\nMade-up notes.\n\nI've written the notes up from what you told me. Anything you didn't say is only a suggestion, so change or cut whatever isn't right.\n\nHappy with it? Say yes and I'll give you the link to save it, or tell me what to change.`);
   assert.deepEqual([r.declaration, r.declaration_next], [undefined, undefined]); // it's on the page, word for word
   const held = await phone("quick_log", d);
   assert.ok(held.reply.includes(held.link) && held.reply.includes('tap "Declare and save"'));

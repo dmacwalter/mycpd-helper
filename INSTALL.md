@@ -44,7 +44,7 @@ it again with the first Copy button on the "Nearly done" page. Tapping
 Reconnect isn't enough, because it keeps the old address. Then start a new chat.
 
 **No Claude account?** Do steps 1 and 2, then follow the steps for your app on the
-"Nearly done" page: [Fred](OTHER-APPS.md#fred-free-no-ai-account), which needs no AI account or key but is only tested for looking things up so far,
+"Nearly done" page: [Fred](OTHER-APPS.md#fred-free-no-ai-account), which needs no AI account or key,
 or [MCP Agent or Joey](OTHER-APPS.md#bring-your-own-ai-key) with your own AI key.
 
 Prefer to be walked through it? Paste the prompt at the [top of the README](README.md#setting-it-up-about-15-minutes)

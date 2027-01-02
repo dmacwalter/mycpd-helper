@@ -99,7 +99,7 @@ Rather do it yourself? The same steps are in [INSTALL.md](INSTALL.md). Already r
 Home Assistant? [Install it there instead](custom_components/README.md).
 
 **No Claude account?** There's a [free iPhone app that needs no AI account](OTHER-APPS.md#fred-free-no-ai-account).
-Looking up your hours works. Saving an entry hasn't been tested yet. You can also
+It can look up your hours and save entries. You can also
 [bring your own AI key](OTHER-APPS.md#bring-your-own-ai-key).
 
 ## Before you change anything, back up

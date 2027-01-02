@@ -10,8 +10,8 @@ rather use something else. They're all other people's apps.
 **[Fred MCP Client](https://apps.apple.com/au/app/fred-mcp-client/id6813252497)**
 is a free app that runs on Apple's own AI, so there's no AI account or key to sort out. You need iOS 27 and an iPhone or iPad with Apple Intelligence.
 
-- **Works:** looking up your hours, and links to your IAM and Serco forms.
-- **Not tested yet:** saving an entry, or adding a certificate.
+- **Works:** looking up your hours, saving an entry, and links to your IAM and Serco forms.
+- **Not tested yet:** adding a certificate.
 
 1. Make your helper with the **Deploy to Cloudflare** button, as in step 1 of
    [the next section](#bring-your-own-ai-key).
@@ -105,7 +105,7 @@ has been tested. Checked 19 December 2026 (those three: 2 January 2027); plans c
 | App | Custom connectors | Plan | In Australia? |
 | --- | --- | --- | --- |
 | **Claude** | Yes, tested | Free (one) or paid | Yes |
-| [Fred](#fred-free-no-ai-account) (iPhone, iPad) | Looking up hours and links to the IAM and Serco forms work; saving not tested yet | Free app, no AI account or key | Yes |
+| [Fred](#fred-free-no-ai-account) (iPhone, iPad) | Looking up hours, saving an entry and links to the IAM and Serco forms work; adding a certificate not tested yet | Free app, no AI account or key | Yes |
 | [Joey](#bring-your-own-ai-key) | Connection works; not tested on a phone yet | Paid app, your own AI key | Yes |
 | [MCP Agent](#bring-your-own-ai-key) (iPhone, iPad) | Looking up hours works with your own key, but not with the free On-device AI; logging stops with an error in the app | Free app, your own AI key or on-device | Yes |
 | ChatGPT | Yes, on the web | Paid | Yes |

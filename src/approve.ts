@@ -117,7 +117,8 @@ function draftReply(a: any, check: any): string {
     `**${check.title_as_saved}**\n${spokenHours(a)}${a.activity_type ? `, logged as "${String(a.activity_type).trim()}"` : ""}.${plrs.length ? ` It counts towards ${both(plrs)}.` : ""}`,
     String(a.notes ?? "").trim() || "There are no notes yet.",
     ...(twice ? [`One thing: you already have ${/"(.*)" on /.exec(twice)?.[0].slice(0, -4) ?? "something similar"} on that day, so check it isn't the same one.`] : []),
-    "Does that sound right? Say yes and I'll give you the link to save it, or tell me what to change.",
+    ...(String(a.notes ?? "").trim() ? ["I've written the notes up from what you told me. Anything you didn't say is only a suggestion, so change or cut whatever isn't right."] : []),
+    "Happy with it? Say yes and I'll give you the link to save it, or tell me what to change.",
   ].join("\n\n");
 }
 const HOW = `Nothing has changed yet. ${SEND} Stop and wait until they say done. Only then call ${FINISH} with this approval_id.`;

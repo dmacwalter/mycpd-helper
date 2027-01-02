@@ -210,7 +210,7 @@ ${copyBox(url.host)}
 <li>Next to <strong>MCP Servers</strong>, tap <strong>+</strong>, name it <strong>CPD Helper</strong> and add the address above.</li>
 <li>If it says <strong>Not Connected</strong>, tap the blue arrow, then use your RACGP details on the sign-in page.</li>
 <li>Start a chat and say "I'm an MO, save my role" (or AVMO, SAVMO or RAVMO).</li></ol>
-<p class="note">Before anything in myCPD changes, your helper gives you a link to check it and tap yes. Looking up hours works in Fred. Logging hasn't been tried yet.</p>
+<p class="note">Before anything in myCPD changes, your helper gives you a link to check it and tap yes. Looking up hours and saving an entry both work in Fred. Adding a certificate hasn't been tested yet.</p>
 <h2 id="mcp-agent">Using MCP Agent, with your own AI key</h2>
 <ol><li>Get <a href="${MCP_AGENT_IOS}">MCP Agent</a> for iPhone or iPad (a free app, not ours) and open it.</li>
 <li>Tap <strong>☰</strong>, then <strong>Engine</strong>. Pick <strong>Cloud</strong> and add your own Anthropic or OpenAI key. <strong>On-device</strong> is free, but it got simple questions wrong when we tried it.</li>
