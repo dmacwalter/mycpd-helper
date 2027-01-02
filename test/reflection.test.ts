@@ -8,7 +8,7 @@ import { PACK } from "./racgp-calls";
 import { memoryKv } from "./memory-kv";
 
 function setup() {
-  const kv = memoryKv({ "racgp:query_pack:v2": PACK, "profile:M1": { role: "AVMO" } });
+  const kv = memoryKv({ "racgp:query_pack:v3": PACK, "profile:M1": { role: "AVMO" } });
   const entry: any = { activitykey: "k1", date: "2026-03-31T14:00:00.000Z", title: "AVMO: Hypoxia discussion", hours: 1, cpd_types: [{ type: "RP", hours: 1 }],
     history_record_type: "QUICK_LOG", description: "Discussed a made-up case with a peer.", program_levels: [], attachments: [] };
   globalThis.fetch = (async (_u: any, init: any = {}) => {

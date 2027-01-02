@@ -4,7 +4,7 @@ import { PACK } from "./racgp-calls";
 
 const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const LOGIN = { username: "made.up", password: "made-up-password" };
-export const START_KV = { "racgp:query_pack:v2": PACK, "profile:12345": { role: "AVMO" }, "rules:live": { failed: true } };
+export const START_KV = { "racgp:query_pack:v3": PACK, "profile:12345": { role: "AVMO" }, "rules:live": { failed: true } };
 
 export function fakeRacgp() {
   const rows = new Map<string, any>([["old", { activitykey: "old", date: toMyCpdDate("2026-12-31"), title: "Made-up asthma talk", hours: 1, cpd_types: [{ type: "EA", hours: 1 }], history_record_type: "QUICK_LOG", description: "Made-up notes.", program_levels: [], attachments: [] }]]);

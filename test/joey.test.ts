@@ -1,7 +1,7 @@
 // Joey (and MCP Agent), start to finish through the whole Worker: it registers, signs in, and
 // can change nothing in myCPD until the user taps yes on a page. Claude's side
 // of the same Worker is checked to be as it was. Nothing real is contacted.
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { TOOLS, setKeyWaitMs } from "../src/tools";
@@ -17,7 +17,8 @@ registerHooks({
 const worker = (await import("../src/index")).default as any;
 setKeyWaitMs(0); setApprovalWaitMs(0);
 
-const HOST = "https://cpd.test", CLAUDE = "https://claude.ai/api/mcp/auth_callback", D = "2026-12-31"; // see write-tools.test.ts
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T02:00:00Z") }); // a day on myCPD's old form
+const HOST = "https://cpd.test", CLAUDE = "https://claude.ai/api/mcp/auth_callback", D = "2026-12-31";
 const s256 = async (v: string) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))).toString("base64url");
 
 function setup() {
@@ -199,7 +200,8 @@ test("every tool that isn't read-only is either held for approval or known to le
   assert.deepEqual(TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort(), [...NEEDS_APPROVAL, ...keepsToItself].sort());
 });
 
-test("a 2027 entry from a phone app gets the myCPD link, not an approval page that can't save it", async () => {
+test("until the store knows the 2027 form, a phone app gets the myCPD link, not an approval page that can't save it", async () => {
+  mock.timers.setTime(Date.parse("2027-01-02T02:00:00Z"));
   const { rows, connect } = setup();
   const { call } = await connect(JOEY_REDIRECT, "Joey");
   const r = await call("quick_log", { ...DRAFT, date: "2027-01-01" });

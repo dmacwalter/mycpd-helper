@@ -220,3 +220,35 @@ async def test_sign_in_pauses_only_for_a_refusal(aiohttp_server, socket_enabled,
     with pytest.raises(SignInError, match=message) as e:
         await auth.sign_in("u", "p", "c")
     assert e.value.rejected is rejected
+
+
+@pytest.mark.parametrize(("authn", "message", "rejected"), [
+    ((200, {"status": "LOCKED_OUT"}), "locked", True), ((200, {"status": "PASSWORD_EXPIRED"}), "expired", True),
+    ((200, {"status": "MFA_REQUIRED"}), "MFA", False),
+    ((502, {}), r"isn't working right now \(502\)", False),  # not sent a second way: /v1/interact isn't there to ask
+])
+async def test_a_stopped_account_is_named(aiohttp_server, socket_enabled, monkeypatch, authn, message, rejected):
+    async def h(_request):
+        return web.json_response(authn[1], status=authn[0])
+    app = web.Application()
+    app.router.add_post("/api/v1/authn", h)
+    server = await aiohttp_server(app)
+    monkeypatch.setattr(auth, "OKTA", str(server.make_url("")).rstrip("/"))
+    monkeypatch.setattr(auth, "ISSUER", auth.OKTA)
+    with pytest.raises(SignInError, match=message) as e:
+        await auth.sign_in("u", "p", "c")
+    assert e.value.rejected is rejected
+
+
+def test_signs_and_accents_survive_the_pdf():
+    from custom_components.mycpd.pdf import text_pdf
+    pdf = text_pdf("Caf\u00e9", "SpO\u2082 \u2265 94% at 37\u00b0C\n\u2022\tGiven 5 \u03bcg, then \u2264 2 \u6f22").decode("latin-1")
+    for t in ("Caf\u00e9", "SpO2 >= 94% at 37\u00b0C", "- Given 5 \u00b5g, then <= 2 ?"):
+        assert f"({t}) Tj" in pdf, t
+
+
+async def test_progress_says_when_the_year_was_a_guess_in_january(hass, entry, monkeypatch):
+    for day, noted in (("2027-01-02", True), ("2027-06-02", False)):
+        monkeypatch.setattr("custom_components.mycpd.services.today", lambda d=day: d)
+        assert ("year_note" in await call(hass, "progress")) is noted
+        assert "year_note" not in await call(hass, "progress", year=2027)

@@ -102,7 +102,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "kind": {
           "name": "Kind",
@@ -158,7 +158,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "config_entry_id": {
           "name": "Account",
@@ -172,7 +172,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "title_contains": {
           "name": "Title contains",
@@ -218,6 +218,10 @@
           "name": "Date",
           "description": "YYYY-MM-DD (Brisbane time)."
         },
+        "activity_type": {
+          "name": "Activity type",
+          "description": "Needed from 2027: kind of activity in a few words, such as Course or Practice meeting."
+        },
         "ea_hours": {
           "name": "EA hours",
           "description": "Educational activity hours, 0.5 h steps."
@@ -260,7 +264,7 @@
     },
     "quick_log_link": {
       "name": "Quick Log link",
-      "description": "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
+      "description": "Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails, or quick_log or check_draft says to use it: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
       "fields": {
         "title": {
           "name": "Title",
@@ -269,6 +273,10 @@
         "date": {
           "name": "Date",
           "description": "YYYY-MM-DD (Brisbane time)."
+        },
+        "activity_type": {
+          "name": "Activity type",
+          "description": "Needed from 2027: kind of activity in a few words, such as Course or Practice meeting."
         },
         "ea_hours": {
           "name": "EA hours",
@@ -308,6 +316,10 @@
           "name": "Date",
           "description": "YYYY-MM-DD (Brisbane time)."
         },
+        "activity_type": {
+          "name": "Activity type",
+          "description": "Needed from 2027: kind of activity in a few words, such as Course or Practice meeting."
+        },
         "ea_hours": {
           "name": "EA hours",
           "description": "Educational activity hours, 0.5 h steps."
@@ -327,6 +339,10 @@
         "notes": {
           "name": "Notes",
           "description": "At most 1000 characters."
+        },
+        "declaration_agreed": {
+          "name": "Declaration agreed",
+          "description": "From 2027: true only after the user said yes to 'Declare and save?'."
         },
         "paths": {
           "name": "Evidence files",
@@ -353,6 +369,14 @@
         "date": {
           "name": "Date",
           "description": "YYYY-MM-DD (Brisbane time)."
+        },
+        "activity_type": {
+          "name": "Activity type",
+          "description": "Needed from 2027: kind of activity in a few words, such as Course or Practice meeting."
+        },
+        "declaration_agreed": {
+          "name": "Declaration agreed",
+          "description": "From 2027: true only after the user said yes to 'Declare and save?'."
         },
         "ea_hours": {
           "name": "EA hours",
@@ -526,7 +550,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "config_entry_id": {
           "name": "Account",
@@ -544,7 +568,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "config_entry_id": {
           "name": "Account",
@@ -558,7 +582,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "return_content": {
           "name": "Return content",
@@ -598,7 +622,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "include_pdp": {
           "name": "Include PDP",
@@ -836,7 +860,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "config_entry_id": {
           "name": "Account",
@@ -850,7 +874,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "layout": {
           "name": "Layout",
@@ -896,7 +920,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "from": {
           "name": "From",
@@ -958,7 +982,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "config_entry_id": {
           "name": "Account",
@@ -972,7 +996,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "mode": {
           "name": "Mode",
@@ -994,7 +1018,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default this year."
         },
         "mode": {
           "name": "Mode",

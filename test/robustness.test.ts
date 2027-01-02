@@ -1,6 +1,8 @@
 // What happens when RACGP or the storage fails part-way, or is given something
 // odd. Everything is made up; nothing real is contacted.
-import { test } from "node:test";
+import { textPdf } from "../src/pdf";
+import { fileName } from "../src/mycpd";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, setKeyWaitMs, type Ctx } from "../src/tools";
 import { signIn, SignInError } from "../src/racgp-auth";
@@ -12,7 +14,8 @@ import { addUploadFiles, clearUploadSlot, getDownload, getUploadSlot, newUploadS
 import { PACK } from "./racgp-calls";
 import { memoryKv } from "./memory-kv";
 
-// The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+// A fixed day on myCPD's old form; new-form.test.ts covers 2027.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T02:00:00Z") });
 const D = "2026-12-31", Y = Number(D.slice(0, 4));
 setKeyWaitMs(0);
 const row = (key: string, title: string, description = "") => ({ activitykey: key, date: toMyCpdDate(D), title, hours: 1, cpd_types: [{ type: "EA", hours: 1 }], history_record_type: "QUICK_LOG", description, program_levels: [], attachments: [] as any[] });
@@ -34,7 +37,7 @@ function setup(entries: any[], down: (op: string, saves: number) => boolean = ()
       : op === "pdp" ? { getPdpDetails: null } : assert.fail(op);
     return Response.json({ data });
   }) as typeof fetch;
-  const kv = memoryKv({ "racgp:query_pack:v2": PACK, "profile:M1": profile, "rules:live": { failed: true } });
+  const kv = memoryKv({ "racgp:query_pack:v3": PACK, "profile:M1": profile, "rules:live": { failed: true } });
   const c: Ctx = { kv, origin: "https://x.test", ua: "UA", memberId: "M1", session: async () => ({ accessToken: "AT", memberId: "M1", expiresAt: 9e12 }) };
   return { kv, rows, asked, run: (name: string, a: any = {}) => TOOLS.find((t) => t.name === name)!.run(a, c) as Promise<any> };
 }
@@ -156,6 +159,29 @@ test("a busy or broken RACGP sign-in gets a plain answer and no pause", async ()
     assert.match(e.message, want);
     assert.equal(e.rejected, false);
   }
+});
+
+test("a locked account or expired password is named, and isn't tried again", async () => {
+  for (const [status, want] of [["LOCKED_OUT", /locked/], ["PASSWORD_EXPIRED", /expired/]] as const) {
+    okta({ "/authn": () => J({ status }) });
+    const e = await failure();
+    assert.match(e.message, want);
+    assert.equal(e.rejected, true);
+  }
+  okta({ "/authn": () => J({ status: "MFA_REQUIRED" }) });
+  assert.match((await failure()).message, /MFA/);
+  okta({ "/authn": () => J({}, 502), "/interact": () => assert.fail("the password would go a second way") });
+  assert.match((await failure()).message, /isn't working right now \(502\)/);
+});
+
+test("signs and accents in a reflection survive the PDF", () => {
+  const pdf = Buffer.from(textPdf("Caf\u00e9", "SpO\u2082 \u2265 94% at 37\u00b0C\n\u2022\tGiven 5 \u03bcg, then \u2264 2 \u6f22")).toString("latin1");
+  for (const t of ["Caf\u00e9", "SpO2 >= 94% at 37\u00b0C", "- Given 5 \u00b5g, then <= 2 ?"]) assert.ok(pdf.includes(`(${t}) Tj`), t);
+  assert.equal(pdf.indexOf("xref\n"), Number(/startxref\n(\d+)/.exec(pdf)![1])); // offsets count bytes
+});
+
+test("a file name with a stray % doesn't stop an entry opening", () => {
+  assert.deepEqual([fileName("50% done.pdf"), fileName("a%20b.pdf"), fileName(null)], ["50% done.pdf", "a b.pdf", ""]);
 });
 
 test("a myCPD website that's down isn't reported as changed", async () => {

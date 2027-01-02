@@ -22,7 +22,7 @@ const blank = (id: string) => blanks.find((f) => ({ iam_coversheet: /Coversheet.
 const ODD = `AVMO: O'Brien "G-LOC" \\n – case 😀 review`;
 
 function setup(entries: number, profile = {}) {
-  const kv = memoryKv({ "racgp:query_pack:v2": PACK, "profile:M1": { role: "AVMO", ...profile } });
+  const kv = memoryKv({ "racgp:query_pack:v3": PACK, "profile:M1": { role: "AVMO", ...profile } });
   const items = Array.from({ length: entries }, (_, i) => ({ activitykey: `k${i}`, date: toMyCpdDate(`2026-03-${String(i + 1).padStart(2, "0")}`), title: i ? `AVMO: Entry ${i + 1}` : ODD,
     hours: 2, cpd_types: [{ type: "EA", hours: 1.5 }, { type: "MO", hours: 0.5 }], history_record_type: "QUICK_LOG", description: "", program_levels: [], attachments: [] }));
   globalThis.fetch = (async (u: any, init: any = {}) => {

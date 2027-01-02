@@ -27,6 +27,7 @@ from .auth import SignInError
 from .client import StoreError, attachment_names, fields_of, is_provisional_key, today, today_in_words
 from . import bodies, forms
 from .const import (
+    DECLARATION, DECLARATION_LINE, DECLARATION_NEEDED, EVIDENCE_NEEDED, TYPE_NEEDED,
     ACASM, BLOCKED, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
     RETURN_CONTENT_MAX, ROLES, VERSION,
 )
@@ -56,11 +57,13 @@ def _plr(v: Any) -> Any:
 
 HOURS = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
 DRAFT = {
-    vol.Required("title"): cv.string, vol.Required("date"): cv.string,
+    vol.Required("title"): cv.string, vol.Required("date"): cv.string, vol.Optional("activity_type"): cv.string,
     vol.Optional("ea_hours", default=0): HOURS, vol.Optional("rp_hours", default=0): HOURS, vol.Optional("mo_hours", default=0): HOURS,
     vol.Optional("program_levels", default=[]): vol.All(_as_list, [vol.All(_plr, vol.In(PLRS))]),
     vol.Optional("notes", default=""): cv.string,
 }
+
+DECLARED = {vol.Optional("declaration_agreed"): cv.boolean}
 
 
 def _year(call: ServiceCall) -> int:
@@ -76,7 +79,8 @@ def _forms_year(call: ServiceCall) -> int:
 def _draft(d: dict) -> dict:
     return {"title": str(d.get("title", "")).strip(), "date": str(d.get("date") or today()),
             "ea_hours": float(d.get("ea_hours") or 0), "rp_hours": float(d.get("rp_hours") or 0), "mo_hours": float(d.get("mo_hours") or 0),
-            "program_levels": list(d.get("program_levels") or []), "notes": str(d.get("notes") or "")}
+            "program_levels": list(d.get("program_levels") or []), "notes": str(d.get("notes") or ""),
+            **({"activity_type": str(d["activity_type"]).strip()} if d.get("activity_type") else {})}
 
 
 def _num(v: float) -> float | int:
@@ -129,6 +133,20 @@ class Ctx:
 
     async def rules_of(self, body: str, year: int) -> dict:
         return bodies.resolve(body, year, self.role, self.acasm, (await self.settings()).get("requirements"))
+
+    async def declared(self, date: str) -> bool:
+        """Whether they've already agreed to myCPD's declaration, shown as a line, for an entry from that year."""
+        return date[:4] in ((await self.settings()).get("declaration_years") or [])
+
+    async def remember_declared(self, date: str) -> None:
+        """Runs after a save, so it must never raise."""
+        try:
+            st = await self.settings()
+            years = st.get("declaration_years") or []
+            if date[:4] not in years:
+                await self.save_settings({**st, "declaration_years": [*years, date[:4]]})
+        except Exception:  # noqa: BLE001
+            pass
 
     async def tags(self) -> set[str]:
         return set((await self.data.tags.async_load()) or [])
@@ -333,6 +351,7 @@ async def progress(c: Ctx, call: ServiceCall) -> dict:
     thin = _thin_margins(t, r["minimums"])  # myCPD splits each type across groups (minimum first, rest under "any"), so sum the entries
     extra = _margin_out(thin)
     return {"year": y, "total_hours": _num(sum(t.values())), "hours_by_type": {k: _num(v) for k, v in t.items()}, "hours_note": HOURS_NOTE,
+            **({"year_note": f"No year was given, so this is {y}, which has only just started. If they meant last year, call again with year {y - 1}."} if not call.data.get("year") and today()[5:] < "03-01" else {}),
             "cycle": s.get("cycle"), "state": f"{len(outstanding)} outstanding" if outstanding else "complete",
             "outstanding": outstanding, **({"optional": optional, "optional_note": OPTIONAL_NOTE} if optional else {}), "pdp_status": pdp_status,
             "minimums": r["minimums"], "minimums_source": r["source"], "standing": r.get("standing"), **extra, "groups": groups}
@@ -390,7 +409,13 @@ async def check_draft_svc(c: Ctx, call: ServiceCall) -> dict:
         existing = []
     if cur:
         existing = [x for x in existing if x["key"] not in (cur["key"], call.data["key"])]
-    out = {**check_draft(d, c.role, existing, keep_date=bool(cur) and d["date"] == cur["date"]), "title_as_saved": normalise_title(d["title"])}
+    if cur and cur.get("activity_type"):
+        d.setdefault("activity_type", cur["activity_type"])
+    try:
+        can_save_new = is_new_form(d["date"]) and await c.m.saves_new_form()
+    except Exception:  # noqa: BLE001
+        can_save_new = False
+    out = {**check_draft(d, c.role, existing, can_save_new=can_save_new, declared=can_save_new and await c.declared(d["date"]), keep_date=bool(cur) and d["date"] == cur["date"]), "title_as_saved": normalise_title(d["title"])}
     if cur:
         out.update(checked_as="edit", key=cur["key"])
     return out
@@ -471,7 +496,7 @@ async def _attach(c: Ctx, key: str, files: list[tuple[str, str, bytes]]) -> dict
         raise HomeAssistantError("No Quick Log entry with that key.")
     if len(cur["attachments"]) + len(files) > MAX_ATTACHMENTS:
         return {"attached": False, "error": f"That would make {len(cur['attachments']) + len(files)} files; myCPD allows {MAX_ATTACHMENTS}."}
-    if is_new_form(cur["date"]):
+    if is_new_form(cur["date"]) and not await c.m.saves_new_form():
         return {"attached": False, "error": NEW_FORM, "next": "The user can attach it in myCPD."}
     added = await c.m.upload(files)
     await c.m.save(fields_of(cur), cur["key"], cur["attachments"] + added, cur["raw_date"])
@@ -528,15 +553,26 @@ async def quick_log(c: Ctx, call: ServiceCall) -> dict:
     first = check_draft(d, c.role)
     if not first["ok"]:  # before asking myCPD for a year that may not exist
         return {"saved": False, "errors": first["errors"]}
-    if is_new_form(d["date"]):
+    is_new = is_new_form(d["date"])
+    if is_new and not await c.m.saves_new_form():
         return {"saved": False, "reason": NEW_FORM, "link": quick_log_link(d), "next": NEW_FORM_NEXT}
+    if is_new and not d.get("activity_type"):
+        return {"saved": False, "errors": [TYPE_NEEDED]}
+    if is_new and call.data.get("declaration_agreed") is not True:
+        return {"saved": False, "errors": [DECLARATION_NEEDED], "declaration_line": DECLARATION_LINE, "declaration": DECLARATION}
+    if is_new and not call.data.get("paths") and len(d["notes"].strip()) < 3:
+        return {"saved": False, "errors": [EVIDENCE_NEEDED]}
+    if is_new:
+        d["declaration_agreed"] = True
     existing = await c.m.list(int(d["date"][:4]))
-    check = check_draft(d, c.role, existing)
+    check = check_draft(d, c.role, existing, can_save_new=is_new)
     files = await _read_evidence(c, call.data.get("paths") or [])
     if len(files) > MAX_ATTACHMENTS:
         return {"saved": False, "errors": [f"At most {MAX_ATTACHMENTS} files per entry."]}
     attachments = await c.m.upload(files)
     res = await c.m.save(d, None, attachments)
+    if is_new:
+        await c.remember_declared(d["date"])
     removed = await _remove_used(c)
     title, before = res["title"] or d["title"], {x["key"] for x in existing}
     try:  # saved by now: an error here would look like "not saved" and invite a second copy
@@ -561,11 +597,12 @@ async def update_activity(c: Ctx, call: ServiceCall) -> dict:
     cur = await c.m.get(call.data["key"])
     if not cur:
         raise HomeAssistantError("No Quick Log entry with that key. Only Quick Log entries can be changed.")
-    if is_new_form(cur["date"]) or is_new_form(call.data.get("date")):
+    is_new = is_new_form(call.data.get("date") or cur["date"])
+    if (is_new or is_new_form(cur["date"])) and not await c.m.saves_new_form():
         return {"saved": False, "errors": [NEW_FORM], "next": "The user can change it in myCPD."}
     before = fields_of(cur)
     after = dict(before)
-    for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes"):
+    for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes", "activity_type"):
         if k in call.data:
             after[k] = call.data[k]
     after["title"] = normalise_title(after["title"])
@@ -577,14 +614,21 @@ async def update_activity(c: Ctx, call: ServiceCall) -> dict:
             return {"saved": False, "errors": ["That text is already in the notes."]}
         after["notes"] = f"{after['notes'].rstrip()}\n\n{extra}" if after["notes"].strip() else extra
     same_date = after["date"] == before["date"]
-    check = check_draft(after, c.role, None, keep_date=same_date)
+    check = check_draft(after, c.role, None, keep_date=same_date, can_save_new=True)
     if not check["ok"]:
         return {"saved": False, "errors": check["errors"]}
+    if is_new and call.data.get("declaration_agreed") is not True:
+        return {"saved": False, "errors": [DECLARATION_NEEDED], "declaration_line": DECLARATION_LINE, "declaration": DECLARATION}
+    if is_new and not call.data.get("paths") and not cur["attachments"] and len(after["notes"].strip()) < 3:
+        return {"saved": False, "errors": [EVIDENCE_NEEDED]}
+    after["declaration_agreed"] = is_new
     files = await _read_evidence(c, call.data.get("paths") or [])
     if len(cur["attachments"]) + len(files) > MAX_ATTACHMENTS:
         return {"saved": False, "errors": [f"At most {MAX_ATTACHMENTS} files per entry."]}
     attachments = cur["attachments"] + await c.m.upload(files)
     await c.m.save(after, cur["key"], attachments, cur["raw_date"] if same_date else None)
+    if is_new:
+        await c.remember_declared(after["date"])
     removed = await _remove_used(c)
     back = await _read_back(c, cur["key"])
     return {"saved": True, "key": cur["key"], "before": before,
@@ -1402,9 +1446,9 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "check_draft": (check_draft_svc, {**DRAFT, vol.Optional("key"): cv.string}, False),
     "email_search_hints": (email_search_hints, {}, False),
     "quick_log_link": (quick_log_link_svc, DRAFT, False),
-    "quick_log": (quick_log, {**DRAFT, **PATHS}, False),
+    "quick_log": (quick_log, {**DRAFT, **DECLARED, **PATHS}, False),
     "update_activity": (update_activity, {
-        **KEY, vol.Optional("title"): cv.string, vol.Optional("date"): cv.string,
+        **KEY, **DECLARED, vol.Optional("title"): cv.string, vol.Optional("date"): cv.string, vol.Optional("activity_type"): cv.string,
         vol.Optional("ea_hours"): HOURS, vol.Optional("rp_hours"): HOURS, vol.Optional("mo_hours"): HOURS,
         vol.Optional("program_levels"): vol.All(_as_list, [vol.All(_plr, vol.In(PLRS))]), vol.Optional("notes"): cv.string,
         vol.Optional("add_program_levels"): vol.All(_as_list, [vol.All(_plr, vol.In(PLRS))]), vol.Optional("append_notes"): cv.string, **PATHS}, False),

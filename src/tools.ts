@@ -2,18 +2,18 @@
 // so Claude asks first, and the rules text tells Claude to show a draft and
 // wait for a clear yes.
 
-import { MyCpd, getPack, StoreError, type Activity } from "./mycpd";
+import { fileName, MyCpd, getPack, canSaveNewForm, fieldsOf, StoreError, type Activity } from "./mycpd";
 import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, isNewForm, NEW_FORM, NEW_FORM_NEXT, todayBrisbane, todayInWords, LIMITS, PLRS, RULES_VERSION, isRealDate,
+  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, isNewForm, NEW_FORM, NEW_FORM_NEXT, DECLARATION, DECLARATION_LINE, DECLARATION_NEEDED, EVIDENCE_NEEDED, TYPE_NEEDED, todayBrisbane, todayInWords, LIMITS, PLRS, RULES_VERSION, isRealDate,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
 } from "./rules";
 import { shapeActivities } from "./reply";
-import { getProfile, setProfile, getSettings, setSettings, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot, putFillPage } from "./store";
+import { getProfile, setProfile, getSettings, setSettings, declared, rememberDeclared, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot, putFillPage } from "./store";
 import { textPdf, wordCount } from "./pdf";
 import { totalsOf, acasmPdf, acasmCsv, type AcasmRow } from "./logbook";
 import { ACASM_LOG, sortLog } from "./acasm-log";
@@ -41,10 +41,11 @@ const RO = { readOnlyHint: true, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 const obj = (properties: Json, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
-const year = { type: "integer", description: "CPD year, default this year" };
+const year = { type: "integer", description: "CPD year. Always pass the year the user names; default this year" };
 const formYear = { type: "integer", description: "CPD year. Always pass the year the user names; default last year in January to April, otherwise this year" };
 const draftProps = {
   title: { type: "string" },
+  activity_type: { type: "string", description: "Needed from 2027: kind of activity in a few words, such as Course or Practice meeting" },
   date: { type: "string", description: "YYYY-MM-DD (Australia/Brisbane)" },
   ea_hours: { type: "number", description: "0.5 h steps" },
   rp_hours: { type: "number", description: "0.5 h steps" },
@@ -52,6 +53,8 @@ const draftProps = {
   program_levels: { type: "array", items: { type: "string", enum: [...PLRS] } },
   notes: { type: "string", description: `At most ${LIMITS.notes} characters` },
 };
+
+const declaredProp = { type: "boolean", description: "From 2027: true only after the user said yes to \"Declare and save?\"" };
 
 const IAM_FLAGS = ["mo_no_audit", "rp_no_reflection", "vague_title", "notes_may_be_cut"] as const;
 /** What the year-end forms print, and which entries go on them. */
@@ -87,7 +90,7 @@ function draftFrom(a: any): Draft {
   return {
     title: String(a.title ?? "").trim(), date: String(a.date ?? todayBrisbane()),
     ea_hours: Number(a.ea_hours ?? 0), rp_hours: Number(a.rp_hours ?? 0), mo_hours: Number(a.mo_hours ?? 0),
-    program_levels: a.program_levels ?? [], notes: String(a.notes ?? ""),
+    program_levels: a.program_levels ?? [], notes: String(a.notes ?? ""), ...(a.activity_type ? { activity_type: String(a.activity_type).trim() } : {}),
   };
 }
 const normaliseTitle = (t: string) => (hasAvmoPrefix(t) ? withAvmoPrefix(t) : t.trim());
@@ -207,7 +210,7 @@ export const TOOLS: Tool[] = [
       try { pdp_status = (await m.pdp(y))?.pdp_status ?? null; } catch { /* left unknown */ }
       const r = requirementsFor("racgp", y, await getProfile(c.kv, c.memberId), await getSettings(c.kv, c.memberId));
       const t = sumHours(await m.list(y)), thin = margins(t, r.minimums); // myCPD splits each type across groups, so sum the entries
-      return { year: y, total_hours: t.total, hours_by_type: { EA: t.EA, RP: t.RP, MO: t.MO }, hours_note: HOURS_NOTE, cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, ...(optional.length ? { optional, optional_note: OPTIONAL_NOTE } : {}), pdp_status,
+      return { year: y, total_hours: t.total, hours_by_type: { EA: t.EA, RP: t.RP, MO: t.MO }, hours_note: HOURS_NOTE, ...(!Number(a.year) && todayBrisbane().slice(5) < "03-01" ? { year_note: `No year was given, so this is ${y}, which has only just started. If they meant last year, call again with year ${y - 1}.` } : {}), cycle: sum.cycle, state: outstanding.length ? `${outstanding.length} outstanding` : "complete", outstanding, ...(optional.length ? { optional, optional_note: OPTIONAL_NOTE } : {}), pdp_status,
         minimums: r.minimums, minimums_source: r.source, standing: r.standing, ...thin, groups };
     },
   },
@@ -226,7 +229,7 @@ export const TOOLS: Tool[] = [
       const x = await (await api(c)).get(String(a.key));
       if (!x) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be opened this way.");
       const { raw_date: _r, ...rest } = x;
-      return { ...rest, attachments: x.attachments.map((f) => decodeURIComponent(f.attachment_name)) };
+      return { ...rest, attachments: x.attachments.map((f) => fileName(f.attachment_name)) };
     },
   },
   {
@@ -242,12 +245,14 @@ export const TOOLS: Tool[] = [
       let existing: Activity[] = [];
       try { existing = await (await api(c)).list(Number(d.date.slice(0, 4)) || thisYear()); } catch { /* checked without duplicates */ }
       if (cur) existing = existing.filter((x) => x.key !== cur!.key && x.key !== a.key);
-      const check = checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing, keepDate: !!cur && d.date === cur.date });
+      if (cur) d.activity_type ??= cur.activity_type;
+      const canSaveNew = isNewForm(d.date) && await getPack(c.kv).then(canSaveNewForm, () => false);
+      const check = checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing, canSaveNew, declared: canSaveNew && await declared(c.kv, c.memberId, d.date), keepDate: !!cur && d.date === cur.date });
       return { ...check, title_as_saved: normaliseTitle(d.title), ...(cur ? { checked_as: "edit", key: cur.key } : {}) };
     },
   },
   {
-    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
+    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails, or quick_log or check_draft says to use it: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
     inputSchema: obj(draftProps, ["title", "date"]), annotations: { ...RO, openWorldHint: false },
     run: async (a) => ({ link: quickLogLink(draftFrom(a)) }),
   },
@@ -255,21 +260,26 @@ export const TOOLS: Tool[] = [
   // ---------- writing ----------
   {
     name: "quick_log", description: "Saves a new Quick Log entry after the user's yes. Refuses on check_draft errors. Optional upload_id attaches files.",
-    inputSchema: obj({ ...draftProps, upload_id: { type: "string" } }, ["title", "date"]), annotations: WRITE,
+    inputSchema: obj({ ...draftProps, declaration_agreed: declaredProp, upload_id: { type: "string" } }, ["title", "date"]), annotations: WRITE,
     run: async (a, c) => {
       const d = draftFrom(a);
       d.title = normaliseTitle(d.title);
       const profile = await getProfile(c.kv, c.memberId), first = checkDraft(d, { profile });
       if (!first.ok) return { saved: false, errors: first.errors }; // before asking myCPD for a year that may not exist
-      if (isNewForm(d.date)) return { saved: false, reason: NEW_FORM, link: quickLogLink(d), next: NEW_FORM_NEXT };
-      const m = await api(c);
+      const m = await api(c), isNew = isNewForm(d.date);
+      if (isNew && !m.savesNewForm) return { saved: false, reason: NEW_FORM, link: quickLogLink(d), next: NEW_FORM_NEXT };
+      if (isNew && !d.activity_type) return { saved: false, errors: [TYPE_NEEDED] };
+      if (isNew && a.declaration_agreed !== true) return { saved: false, errors: [DECLARATION_NEEDED], declaration_line: DECLARATION_LINE, declaration: DECLARATION };
+      if (isNew && !a.upload_id && (d.notes ?? "").trim().length < 3) return { saved: false, errors: [EVIDENCE_NEEDED] };
       const existing = await m.list(Number(d.date.slice(0, 4)));
-      const check = checkDraft(d, { profile, existing });
+      const check = checkDraft(d, { profile, existing, canSaveNew: isNew });
+      if (!check.ok) return { saved: false, errors: check.errors };
       const files = a.upload_id ? await uploadedFiles(c, String(a.upload_id)) : null;
       if (files && files.files.length > LIMITS.attachments) return { saved: false, errors: [`At most ${LIMITS.attachments} files per entry.`] };
       const attachments = files ? await m.upload(files.files) : [];
       // Once this save works nothing below may fail the call: an error would look like "not saved" and invite a second copy.
-      const res = await m.save({ ...d, ea_hours: d.ea_hours!, rp_hours: d.rp_hours!, mo_hours: d.mo_hours!, program_levels: d.program_levels!, notes: d.notes! }, null, attachments);
+      const res = await m.save({ ...d, ea_hours: d.ea_hours!, rp_hours: d.rp_hours!, mo_hours: d.mo_hours!, program_levels: d.program_levels!, notes: d.notes!, declaration_agreed: isNew }, null, attachments);
+      if (isNew) await rememberDeclared(c.kv, c.memberId, d.date);
       if (files) await files.clear();
       const pending: PendingKey = { date: d.date, title: res.title || d.title, before: existing.map((x) => x.key) };
       const real = await waitForKey(m, pending);
@@ -282,15 +292,17 @@ export const TOOLS: Tool[] = [
   {
     name: "update_activity",
     description: "Changes a Quick Log entry after the user's yes. Omitted fields are kept; prefer add_program_levels and append_notes to replacing. Returns before and after.",
-    inputSchema: obj({ key: { type: "string" }, ...draftProps, add_program_levels: { type: "array", items: { type: "string", enum: [...PLRS] } }, append_notes: { type: "string" }, upload_id: { type: "string" } }, ["key"]),
+    inputSchema: obj({ key: { type: "string" }, ...draftProps, add_program_levels: { type: "array", items: { type: "string", enum: [...PLRS] } }, append_notes: { type: "string" }, declaration_agreed: declaredProp, upload_id: { type: "string" } }, ["key"]),
     annotations: WRITE,
     run: async (a, c) => {
       const m = await api(c);
       const cur = await m.get(String(a.key));
       if (!cur) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be changed.");
-      if (isNewForm(cur.date) || isNewForm(a.date)) return { saved: false, errors: [NEW_FORM], next: "The user can change it in myCPD." };
-      const before = { title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes };
+      const isNew = isNewForm(a.date ?? cur.date);
+      if ((isNew || isNewForm(cur.date)) && !m.savesNewForm) return { saved: false, errors: [NEW_FORM], next: "The user can change it in myCPD." };
+      const before = fieldsOf(cur);
       const after = { ...before };
+      if (a.activity_type) after.activity_type = String(a.activity_type).trim();
       for (const k of ["title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes"] as const) if (a[k] !== undefined) (after as any)[k] = a[k];
       after.title = normaliseTitle(after.title);
       if (a.add_program_levels?.length) after.program_levels = [...new Set([...after.program_levels, ...a.add_program_levels])];
@@ -299,15 +311,19 @@ export const TOOLS: Tool[] = [
         if (after.notes.includes(extra)) return { saved: false, errors: ["That text is already in the notes."] };
         after.notes = after.notes.trim() ? `${after.notes.trimEnd()}\n\n${extra}` : extra;
       }
-      const check = checkDraft(after, { profile: await getProfile(c.kv, c.memberId), keepDate: after.date === before.date });
+      const check = checkDraft(after, { profile: await getProfile(c.kv, c.memberId), keepDate: after.date === before.date, canSaveNew: true });
       if (!check.ok) return { saved: false, errors: check.errors };
+      if (isNew && a.declaration_agreed !== true) return { saved: false, errors: [DECLARATION_NEEDED], declaration_line: DECLARATION_LINE, declaration: DECLARATION };
+      if (isNew && !a.upload_id && !cur.attachments.length && after.notes.trim().length < 3) return { saved: false, errors: [EVIDENCE_NEEDED] };
+      after.declaration_agreed = isNew ? true : undefined;
       const files = a.upload_id ? await uploadedFiles(c, String(a.upload_id)) : null;
       if (cur.attachments.length + (files?.files.length ?? 0) > LIMITS.attachments) return { saved: false, errors: [`At most ${LIMITS.attachments} files per entry.`] };
       const attachments = [...cur.attachments, ...(files ? await m.upload(files.files) : [])];
       await m.save(after, cur.key, attachments, after.date === before.date ? cur.raw_date : undefined);
+      if (isNew) await rememberDeclared(c.kv, c.memberId, after.date);
       if (files) await files.clear();
       const check2 = await readBack(m, cur.key);
-      return { saved: true, key: cur.key, before, after: check2 ? { title: check2.title, date: check2.date, types: check2.types, program_levels: check2.program_levels, notes: check2.notes, attachments: check2.attachments.map((f) => decodeURIComponent(f.attachment_name)) } : after, ...(check2 ? {} : { read_back: NOT_READ_BACK }), warnings: check.warnings };
+      return { saved: true, key: cur.key, before, after: check2 ? { title: check2.title, date: check2.date, types: check2.types, program_levels: check2.program_levels, notes: check2.notes, attachments: check2.attachments.map((f) => fileName(f.attachment_name)) } : after, ...(check2 ? {} : { read_back: NOT_READ_BACK }), warnings: check.warnings };
     },
   },
   {
@@ -446,7 +462,7 @@ export const TOOLS: Tool[] = [
         const det = await m.details(acts.filter((x) => x.kind === "QUICK_LOG").map((x) => x.key));
         const rows = acts.map((x) => {
           const d = det[x.key];
-          return { ...x, notes: d?.description ?? "", program_levels: d?.program_levels ?? [], attachments: (d?.attachments ?? []).map((f: any) => decodeURIComponent(f.attachment_name ?? "")) };
+          return { ...x, notes: d?.description ?? "", program_levels: d?.program_levels ?? [], attachments: (d?.attachments ?? []).map((f: any) => fileName(f.attachment_name ?? "")) };
         });
         files.push({ name: `${y}/activities.json`, data: JSON.stringify(rows, null, 2) });
         files.push({ name: `${y}/activities.csv`, data: ["date,title,kind,provider,EA,RP,MO,total,PLRs,notes,attachments,key",
@@ -654,7 +670,7 @@ export const TOOLS: Tool[] = [
       const m = await api(c), acts: Activity[] = [];
       for (let q = Number(from.slice(0, 4)); q <= Number(to.slice(0, 4)); q++) acts.push(...(await m.list(q)).filter((x) => x.date >= from && x.date <= to));
       const ask = acts.filter((x) => x.kind === "QUICK_LOG").map((x) => x.key), det = await m.details(ask), unread = ask.filter((k) => !det[k]).length;
-      const read = Object.fromEntries(ask.filter((k) => det[k]).map((k) => [k, { notes: String(det[k].description ?? ""), files: (det[k].attachments ?? []).map((f: any) => decodeURIComponent(f.attachment_name ?? "")) }]));
+      const read = Object.fromEntries(ask.filter((k) => det[k]).map((k) => [k, { notes: String(det[k].description ?? ""), files: (det[k].attachments ?? []).map((f: any) => fileName(f.attachment_name ?? "")) }]));
       const { rows, ...sorted } = sortLog(acts, read, new Set(await getTags(c.kv, c.memberId)), a.lines ?? {});
       const out = { from, to, ...sorted, ...(unread ? { notes_missing: unread } : {}), medicals: ACASM_LOG.medicals };
       if (a.mode !== "make") return { ...out, made: false };
@@ -688,7 +704,7 @@ export const TOOLS: Tool[] = [
       if (a.key && !x) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be opened this way.");
       const kind = ACASM_FORMS.log[a.form], values = formValues(a.form, a);
       const out = {
-        form: a.form, title: f.title, ...(x ? { entry: { key: x.key, date: x.date, title: x.title, notes: x.notes, attachments: x.attachments.map((n) => decodeURIComponent(n.attachment_name)) } } : {}),
+        form: a.form, title: f.title, ...(x ? { entry: { key: x.key, date: x.date, title: x.title, notes: x.notes, attachments: x.attachments.map((n) => fileName(n.attachment_name)) } } : {}),
         left_for_others: f.left, ...(kind ? { log_line: `ACAsM log: ${kind}${values.assessor ? `; assessor: ${values.assessor}` : ""}` } : {}),
       };
       if (a.mode !== "make") return { ...out, made: false, fields: f.fields, also: [...Object.keys(ACASM_FORMS.people), "semester", "year"], how: ACASM_FORMS.draft };
@@ -778,12 +794,12 @@ async function attachFiles(c: Ctx, key: string, f: { files: { name: string; type
   const cur = await m.get(key);
   if (!cur) throw new Error("No Quick Log entry with that key.");
   if (cur.attachments.length + f.files.length > LIMITS.attachments) return { attached: false, error: `That would make ${cur.attachments.length + f.files.length} files; myCPD allows ${LIMITS.attachments}.` };
-  if (isNewForm(cur.date)) return { attached: false, error: NEW_FORM, next: "The user can attach it in myCPD." };
+  if (isNewForm(cur.date) && !m.savesNewForm) return { attached: false, error: NEW_FORM, next: "The user can attach it in myCPD." };
   const added = await m.upload(f.files);
-  await m.save({ title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, cur.key, [...cur.attachments, ...added], cur.raw_date);
+  await m.save(fieldsOf(cur), cur.key, [...cur.attachments, ...added], cur.raw_date);
   await f.clear();
   const after = await readBack(m, cur.key);
-  return { attached: true, title: cur.title, files: f.files.map((x) => x.name), attachments_now: after?.attachments.map((x) => decodeURIComponent(x.attachment_name)), ...(after ? {} : { read_back: NOT_READ_BACK }) };
+  return { attached: true, title: cur.title, files: f.files.map((x) => x.name), attachments_now: after?.attachments.map((x) => fileName(x.attachment_name)), ...(after ? {} : { read_back: NOT_READ_BACK }) };
 }
 
 async function tagRun(a: any, c: Ctx, adding: boolean) {
@@ -819,7 +835,7 @@ async function tagRun(a: any, c: Ctx, adding: boolean) {
       const cur = await m.get(key);
       if (!cur) throw new Error("couldn't read the entry");
       const title = adding ? withAvmoPrefix(cur.title) : withoutAvmoPrefix(cur.title);
-      await m.save({ title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, key, cur.attachments, cur.raw_date);
+      await m.save({ ...fieldsOf(cur), title }, key, cur.attachments, cur.raw_date);
       const back = await readBack(m, key);
       const intact = !!back && back.title === title && back.notes === cur.notes && back.hours === cur.hours && back.attachments.length === cur.attachments.length && back.program_levels.join() === cur.program_levels.join();
       results.push({ key, title_before: cur.title, title_after: back?.title, result: intact ? "done" : "check", ...(intact ? {} : { reason: back ? "read-back differs; check the entry" : NOT_READ_BACK }) });

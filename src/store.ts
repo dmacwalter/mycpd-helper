@@ -34,6 +34,7 @@ export interface Settings {
   requirements?: Requirements; // their own minimums for a body and year
   iam_flags_dismissed?: Record<string, string[]>; // activity key to flag codes they said are fine
   reflections?: Record<string, { file: string; words: number }>; // activity key to the reflection attached
+  declaration_years?: string[]; // years they've agreed to myCPD's declaration in, so later drafts only ask "Declare and save?"
   casa?: { renewed?: string; period_years?: number }; // DAME designation
 }
 export async function getSettings(kv: KVNamespace, member: string): Promise<Settings> {
@@ -41,6 +42,18 @@ export async function getSettings(kv: KVNamespace, member: string): Promise<Sett
 }
 export async function setSettings(kv: KVNamespace, member: string, s: Settings) {
   await kv.put(`settings:${member}`, JSON.stringify(s));
+}
+
+/** Whether they've already agreed to myCPD's declaration, shown as a line, for an entry from that year. */
+export async function declared(kv: KVNamespace, member: string, date: string): Promise<boolean> {
+  return !!(await getSettings(kv, member)).declaration_years?.includes(date.slice(0, 4));
+}
+/** Runs after a save, so it must never fail. */
+export async function rememberDeclared(kv: KVNamespace, member: string, date: string) {
+  try {
+    const s = await getSettings(kv, member), years = s.declaration_years ?? [], y = date.slice(0, 4);
+    if (!years.includes(y)) await setSettings(kv, member, { ...s, declaration_years: [...years, y] });
+  } catch { /* the next draft shows the line again */ }
 }
 
 // ---------- temporary keys from quick_log (kept a week) ----------
@@ -135,7 +148,7 @@ export async function clearUploadSlot(kv: KVNamespace, id: string, slot: UploadS
 // ---------- changes waiting for the user's tap (approve.ts) ----------
 
 /** tool and args: what runs once approved. The rest is what the page shows. */
-export interface Approval { member: string; tool: string; args: unknown; heading: string; button: string; rows: [string, string][] }
+export interface Approval { member: string; tool: string; args: unknown; heading: string; button: string; rows: [label: string, value: string, more?: string][] }
 export async function newApproval(kv: KVNamespace, a: Approval): Promise<string> {
   const id = rand();
   await kv.put(`approval:${id}`, JSON.stringify(a), { expirationTtl: 3600 });

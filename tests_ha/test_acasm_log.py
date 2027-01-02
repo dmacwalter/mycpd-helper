@@ -14,7 +14,7 @@ import pytest
 
 
 from .test_forms import act
-from .test_integration import Y, FakeMyCpd, call, entry  # noqa: F401  (entry is a fixture)
+from .test_integration import D, Y, FakeMyCpd, call, entry  # noqa: F401  (entry is a fixture)
 
 _spec = importlib.util.spec_from_file_location("acasm_log", Path(__file__).parent.parent / "scripts" / "acasm_log.py")
 al = importlib.util.module_from_spec(_spec)

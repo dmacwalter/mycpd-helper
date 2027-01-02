@@ -1,6 +1,7 @@
 """quick_log's temporary key and the check_draft fixes, with a fake myCPD
 server behind the real client (only _gql is faked), so the key lookup code
 that runs in Home Assistant is the code under test."""
+import json
 from unittest.mock import patch
 
 import pytest
@@ -13,8 +14,7 @@ from custom_components.mycpd.client import MyCpd, to_mycpd, today
 from custom_components.mycpd.rules import ai_tells, check_draft, plr_mentioned
 
 DOMAIN = "mycpd"
-# The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
-D = "2026-12-31"
+D = "2026-12-31"  # the fixed day in conftest.py, on myCPD's old form
 RAW = to_mycpd(D)
 TEMP = "23-50#completed#00000000-0000-4000-8000-000000000001#self_recorded"
 REAL = "23-50#completed#10000001"
@@ -190,5 +190,66 @@ async def test_2027_entries_go_to_mycpds_own_form():
     assert "activity_details=Made-up%20course" in link and "logName" not in link and "agreedToDeclaration" not in link
     assert "logName=Made-up%20course" in quick_log_link({**d, "date": "2026-12-31"})
     assert "quick_log_link" in check_draft(d, today_="2027-01-02")["how_to_log"]
-    with pytest.raises(RuntimeError, match="declaration"):
-        await MyCpd.save(None, d, None, [])
+
+
+DRAFT_2027 = {"title": "Made-up course", "date": "2027-01-02", "ea_hours": 1, "notes": "Made-up notes."}
+
+
+async def test_until_the_store_knows_the_2027_form_nothing_is_saved(hass, entry, monkeypatch):
+    monkeypatch.setattr("custom_components.mycpd.rules.today", lambda: "2027-01-02")
+    monkeypatch.setattr(FakeClient, "saves_new_form", no)
+    r = await call(hass, "quick_log", **DRAFT_2027, activity_type="Course", declaration_agreed=True)
+    assert r["saved"] is False and "activity_details=Made-up%20course" in r["link"] and "logName=Course" in r["link"]
+    assert not [n for n, _ in SERVER.calls if n == "saveQuickLog"]
+
+
+async def test_a_2027_entry_needs_a_type_and_the_declaration_then_saves_both(hass, entry, monkeypatch):
+    for m in ("rules", "services"):
+        monkeypatch.setattr(f"custom_components.mycpd.{m}.today", lambda: "2027-01-02")
+    monkeypatch.setattr(FakeClient, "saves_new_form", yes)
+    assert "activity_type" in (await call(hass, "check_draft", **DRAFT_2027))["errors"][0]
+    d = {**DRAFT_2027, "activity_type": "Course"}
+    assert (await call(hass, "check_draft", **d))["declaration"].startswith("myCPD needs a declaration")
+    assert "declaration" in (await call(hass, "quick_log", **DRAFT_2027, activity_type="Course"))
+    assert not [n for n, _ in SERVER.calls if n == "saveQuickLog"]
+    assert (await call(hass, "quick_log", **d, declaration_agreed=True))["title"] == "Made-up course"
+    v = [v for n, v in SERVER.calls if n == "saveQuickLog"][-1]
+    assert (v["title"], v["activitydetails"], v["agreedToDeclaration"]) == ("Course", "Made-up course", True)
+    again = await call(hass, "check_draft", **d)
+    assert "declaration" not in again and "Declare and save?" in again["declaration_next"]  # the line comes once a year
+    assert (await call(hass, "quick_log", **d))["declaration"].startswith("I acknowledge and agree")  # but every save needs the user's yes
+    for m in ("rules", "services"):
+        monkeypatch.setattr(f"custom_components.mycpd.{m}.today", lambda: "2028-01-05")
+    assert "declaration" in await call(hass, "check_draft", **{**d, "date": "2028-01-04"})
+
+
+async def test_2027_entries_are_read_and_edited_by_their_title(hass, entry, monkeypatch):
+    for m in ("rules", "services"):
+        monkeypatch.setattr(f"custom_components.mycpd.{m}.today", lambda: "2027-01-02")
+    monkeypatch.setattr(FakeClient, "saves_new_form", yes)
+    SERVER.rows["k1"].update(date=to_mycpd("2027-01-02"), title="Course", activity_details="Hypoxia lecture", agreedtoDeclaration=True, description="Made-up notes.")
+    x = await call(hass, "get_activity", key="k1")
+    assert (x["title"], x["activity_type"], x["declaration_agreed"]) == ("Hypoxia lecture", "Course", True)
+    assert (await call(hass, "update_activity", key="k1", notes="New."))["saved"] is False
+    await call(hass, "update_activity", key="k1", notes="New.", declaration_agreed=True)
+    await call(hass, "attach_file", key="k1", name="a.pdf", base64="eA==")
+    await call(hass, "set_role", role="AVMO")
+    await call(hass, "tag_avmo", mode="apply", year=2027, keys=["k1"])
+    sent = [(v["title"], v["activitydetails"], v["agreedToDeclaration"]) for n, v in SERVER.calls if n == "saveQuickLog"]
+    assert sent == [("Course", "Hypoxia lecture", True)] * 2 + [("Course", "AVMO: Hypoxia lecture", True)]
+
+
+async def yes(_self):
+    return True
+
+
+async def no(_self):
+    return False
+
+
+def test_the_2027_words_match_the_cloudflare_version():
+    from pathlib import Path
+    from custom_components.mycpd import const
+    ts = (Path(__file__).parent.parent / "src/rules.ts").read_text()
+    for n in ("NEW_FORM", "NEW_FORM_NEXT", "DECLARATION", "DECLARATION_NEXT", "DECLARE_AND_SAVE", "DECLARATION_LINE", "DECLARATION_NEEDED", "TYPE_NEEDED", "EVIDENCE_NEEDED"):
+        assert f"export const {n} = {json.dumps(getattr(const, n))};" in ts, n

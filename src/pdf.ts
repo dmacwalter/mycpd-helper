@@ -11,13 +11,20 @@ const WIDTHS: Record<string, number> = Object.fromEntries(
     556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584][i]]));
 const width = (s: string, size: number) => [...s].reduce((w, c) => w + (WIDTHS[c] ?? 556), 0) * size / 1000;
 
-// Map common typographic characters to WinAnsi so they print.
-const ascii = (s: string) => s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/[^\x20-\x7E\n]/g, "?");
+// What the built-in fonts can print is Latin-1, so accents, degrees and micro stay. Signs that
+// change the meaning ("SpO2 \u2265 94%") are spelled out; anything still unprintable shows as "?".
+const SPELLED: [RegExp, string][] = [[/\r\n?/g, "\n"], [/[\t\u00A0\u2000-\u200A\u202F]/g, " "], [/[\u200B-\u200D\uFEFF\u00AD]/g, ""], [/[\u2018\u2019]/g, "'"], [/[\u201C\u201D]/g, '"'],
+  [/[\u2010-\u2015\u2212\u2022\u25CF]/g, "-"], [/\u2026/g, "..."], [/\u2265/g, ">="], [/\u2264/g, "<="], [/\u2260/g, "not equal to"], [/\u2248/g, "~"], [/\u2192/g, "->"],
+  [/[\u2191]/g, "up "], [/[\u2193]/g, "down "], [/\u03BC/g, "\u00B5"], [/\u03B1/g, "alpha"], [/\u03B2/g, "beta"]];
+const printable = (s: string) => SPELLED.reduce((t, [from, to]) => t.replace(from, to), s)
+  .replace(/[^\x20-\x7E\xA1-\xFF\n]/gu, (ch) => ch.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^\x20-\x7E\xA1-\xFF]/gu, "?"));
+/** One byte a character, so the offsets above hold. */
+const latin1 = (s: string) => Uint8Array.from(s, (ch) => ch.charCodeAt(0)).buffer as ArrayBuffer;
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 
 function wrap(text: string, size: number, max: number): string[] {
   const out: string[] = [];
-  for (const para of ascii(text).split("\n")) {
+  for (const para of printable(text).split("\n")) {
     if (!para.trim()) { out.push(""); continue; }
     let line = "";
     for (const word of para.split(/\s+/)) {
@@ -60,7 +67,7 @@ export function textPdf(title: string, body: string): ArrayBuffer {
   const xref = pdf.length;
   pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
   pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return new TextEncoder().encode(pdf).buffer as ArrayBuffer;
+  return latin1(pdf);
 }
 
 export const wordCount = (s: string) => (s.trim().match(/\S+/g) ?? []).length;
@@ -81,7 +88,7 @@ export class Doc {
   }
   ensure(h: number) { if (this.y - h < 56) this.newPage(); }
   text(x: number, y: number, s: string, size = 10, bold = false) {
-    this.ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${esc(ascii(s))}) Tj ET`);
+    this.ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${esc(printable(s))}) Tj ET`);
   }
   rule(y = this.y, x1 = this.left, x2 = this.right, w = 0.6) { this.ops.push(`${w} w ${x1.toFixed(2)} ${y.toFixed(2)} m ${x2.toFixed(2)} ${y.toFixed(2)} l S`); }
   box(x: number, y: number, w: number, h: number) { this.ops.push(`0.6 w ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`); }
@@ -154,7 +161,7 @@ export class Doc {
     const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
     const kids: number[] = [];
     this.pages.forEach((ops, i) => {
-      const foot = [`BT /F1 8 Tf ${this.left} 30 Td (${esc(ascii(this.footer))}) Tj ET`, `BT /F1 8 Tf ${this.right - 50} 30 Td (Page ${i + 1} of ${n}) Tj ET`];
+      const foot = [`BT /F1 8 Tf ${this.left} 30 Td (${esc(printable(this.footer))}) Tj ET`, `BT /F1 8 Tf ${this.right - 50} 30 Td (Page ${i + 1} of ${n}) Tj ET`];
       const body = [...ops, ...foot].join("\n");
       const content = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
       kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${content} 0 R >>`));
@@ -167,6 +174,6 @@ export class Doc {
     const xref = pdf.length;
     pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
     pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-    return new TextEncoder().encode(pdf).buffer as ArrayBuffer;
+    return latin1(pdf);
   }
 }

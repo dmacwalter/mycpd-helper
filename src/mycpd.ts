@@ -9,7 +9,7 @@ import { isProvisionalKey, PROVISIONAL_KEY_ERROR } from "./keys";
 import { packProblem, type EXPECTED } from "./pack";
 
 export const STORE_URL = "https://mycpd-store.dmacwalter.workers.dev";
-const PACK_KEY = "racgp:query_pack:v2";
+const PACK_KEY = "racgp:query_pack:v3";
 
 export interface Pack {
   version: string;
@@ -17,6 +17,12 @@ export interface Pack {
   attachment_type: string;
   queries: Record<keyof typeof EXPECTED, string>;
 }
+
+/** Whether the store's requests can carry the 2027 form's title, type and declaration. */
+export const canSaveNewForm = (p: Pack) => /\$activitydetails\b/.test(p.queries.saveQuickLog) && /\$agreedToDeclaration\b/.test(p.queries.saveQuickLog) && [p.queries.activityByKey, p.queries.listActivities].every((q) => /\bactivity_details\b/.test(q));
+
+/** An entry's title. On the 2027 form it has a field of its own, and what was the title is the activity type. */
+const titles = (a: any, date: string) => (isNewForm(date) && a.activity_details?.trim() ? { title: a.activity_details, activity_type: a.title } : { title: a.title });
 
 export class StoreError extends Error { name = "StoreError"; }
 
@@ -35,15 +41,16 @@ export async function getPack(kv: KVNamespace, refresh = false): Promise<Pack> {
   const pack = (await r.json().catch(() => null)) as Pack;
   const problem = packProblem(pack);
   if (problem) throw new StoreError(`The CPD helper's query store sent something unexpected (${problem}), so nothing was sent to RACGP. Tell Duncan.`);
-  await kv.put(PACK_KEY, JSON.stringify(pack), { expirationTtl: 7 * 24 * 3600 });
+  await kv.put(PACK_KEY, JSON.stringify(pack), { expirationTtl: canSaveNewForm(pack) ? 7 * 24 * 3600 : 3600 });
   return pack;
 }
 
 export interface Activity {
   key: string; date: string; title: string; hours: number;
-  types: Record<string, number>; kind: string; provider?: string | null;
+  types: Record<string, number>; kind: string; provider?: string | null; activity_type?: string;
 }
 export interface ActivityDetail extends Activity {
+  declaration_agreed?: boolean;
   notes: string; program_levels: string[];
   attachments: { attachment_name: string; attachment_type: string; retrieval_key: string }[];
 }
@@ -51,12 +58,20 @@ export interface SaveFields {
   title: string; date: string; // YYYY-MM-DD (Brisbane)
   ea_hours: number; rp_hours: number; mo_hours: number;
   program_levels: string[]; notes: string;
+  activity_type?: string; declaration_agreed?: boolean; // the 2027 form only
 }
+/** An entry as it would be saved again unchanged. */
+export const fieldsOf = (x: ActivityDetail): SaveFields => ({ title: x.title, date: x.date, ea_hours: x.types.EA ?? 0, rp_hours: x.types.RP ?? 0, mo_hours: x.types.MO ?? 0, program_levels: x.program_levels, notes: x.notes,
+  ...(isNewForm(x.date) ? { activity_type: x.activity_type ?? x.title, declaration_agreed: x.declaration_agreed } : {}) });
+/** A file name from myCPD as text. A name with a stray "%" in it is left as it is. */
+export const fileName = (s: unknown) => { try { return decodeURIComponent(String(s ?? "")); } catch { return String(s); } };
 export interface Upload { name: string; type: string; data: ArrayBuffer }
 
 export class MyCpd {
   /** resolveKey turns a temporary quick_log key into the real one where it can. */
   constructor(private s: Session, private pack: Pack, private ua: string, private resolveKey?: (key: string) => Promise<string>) {}
+
+  get savesNewForm() { return canSaveNewForm(this.pack); }
 
   private async gql(name: keyof Pack["queries"], variables: Record<string, unknown>) {
     return this.raw(this.pack.queries[name], variables);
@@ -87,7 +102,7 @@ export class MyCpd {
       if (!next) break;
     }
     return items.map((a) => ({
-      key: a.activitykey, date: fromMyCpdDate(a.date), title: a.title, hours: a.hours,
+      key: a.activitykey, date: fromMyCpdDate(a.date), ...titles(a, fromMyCpdDate(a.date)), hours: a.hours,
       types: Object.fromEntries((a.cpd_types ?? []).map((t: any) => [t.type, t.hours])),
       kind: a.history_record_type || a.activity_type, provider: a.provider_name ?? null,
     })).sort((a, b) => b.date.localeCompare(a.date));
@@ -106,9 +121,10 @@ export class MyCpd {
     if (!a && isProvisionalKey(k)) throw new Error(PROVISIONAL_KEY_ERROR);
     if (!a) return null;
     return {
-      key: a.activitykey, date: fromMyCpdDate(a.date), raw_date: a.date, title: a.title, hours: a.hours,
+      key: a.activitykey, date: fromMyCpdDate(a.date), raw_date: a.date, ...titles(a, fromMyCpdDate(a.date)), hours: a.hours,
       types: Object.fromEntries((a.cpd_types ?? []).map((t: any) => [t.type, t.hours])),
       kind: "QUICK_LOG", notes: a.description ?? "", program_levels: a.program_levels ?? [],
+      ...(isNewForm(fromMyCpdDate(a.date)) ? { declaration_agreed: !!a.agreedtoDeclaration } : {}),
       attachments: (a.attachments ?? []).map((x: any) => ({ attachment_name: x.attachment_name, attachment_type: x.attachment_type, retrieval_key: x.retrieval_key })),
     };
   }
@@ -157,16 +173,18 @@ export class MyCpd {
   }
 
   async save(f: SaveFields, key: string | null, attachments: unknown[], rawDate?: string) {
-    if (isNewForm(f.date)) throw new Error(NEW_FORM); // every save goes through here
+    const isNew = isNewForm(f.date);
+    if (isNew && !this.savesNewForm) throw new Error(NEW_FORM); // every save goes through here
     const cpd_types = (["MO", "RP", "EA"] as const)
       .map((t) => ({ type: t, hours: t === "EA" ? f.ea_hours : t === "RP" ? f.rp_hours : f.mo_hours }))
       .filter((t) => t.hours > 0);
     const res = (await this.gql("saveQuickLog", {
       activitykey: key, hours: f.ea_hours + f.rp_hours + f.mo_hours,
-      date: rawDate ?? toMyCpdDate(f.date), title: f.title, cpd_types,
+      date: rawDate ?? toMyCpdDate(f.date), title: isNew ? f.activity_type || f.title : f.title, cpd_types,
+      ...(isNew ? { activitydetails: f.title, agreedToDeclaration: f.declaration_agreed === true } : {}),
       program_levels: f.program_levels, description: f.notes.slice(0, LIMITS.notes), attachments,
     })).saveQuickLogActivity ?? {};
-    return { key: res.activitykey ?? key, title: res.title ?? f.title };
+    return { key: res.activitykey ?? key, title: isNew ? f.title : res.title ?? f.title };
   }
 
   async remove(key: string) {

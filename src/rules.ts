@@ -226,7 +226,7 @@ export const PLRS = ["CSP", "HI", "EP"] as const;
 
 export interface Draft {
   title: string; date: string; ea_hours?: number; rp_hours?: number; mo_hours?: number;
-  program_levels?: string[]; notes?: string;
+  program_levels?: string[]; notes?: string; activity_type?: string;
 }
 export interface Existing { title: string; date: string; kind?: string }
 
@@ -249,7 +249,7 @@ export function isRealDate(d: string): boolean {
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
 }
 
-export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?: Existing[]; today?: string; keepDate?: boolean } = {}) {
+export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?: Existing[]; today?: string; keepDate?: boolean; canSaveNew?: boolean; declared?: boolean } = {}) {
   const errors: string[] = [], warnings: string[] = [];
   const today = opts.today ?? todayBrisbane();
   const title = (d.title ?? "").trim();
@@ -272,6 +272,9 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   const notes = d.notes ?? "";
   if (notes.length > LIMITS.notes) errors.push(`Notes are ${notes.length} characters; myCPD allows ${LIMITS.notes} (${notes.length - LIMITS.notes} over).`);
   if (!opts.keepDate && notes.trim().split(/\s+/).filter(Boolean).length < 10) warnings.push("The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.");
+  const newForm = isNewForm(d.date);
+  if (newForm && opts.canSaveNew && !d.activity_type?.trim()) errors.push(TYPE_NEEDED);
+  if (newForm && notes.trim().length < 3) warnings.push(EVIDENCE_NEEDED);
   const levels = d.program_levels ?? [];
   const bad = levels.filter((l) => !(PLRS as readonly string[]).includes(l));
   if (bad.length) errors.push(`Unknown program level ${bad.join(", ")} (use CSP, HI or EP).`);
@@ -298,7 +301,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
   }
   const ago = opts.keepDate || !isRealDate(d.date ?? "") ? 0 : Math.round((Date.parse(today) - Date.parse(d.date)) / 86400_000);
-  return { ok: errors.length === 0, errors, warnings, today, ...(!errors.length && isNewForm(d.date) ? { how_to_log: `${NEW_FORM} Use quick_log_link instead. ${NEW_FORM_NEXT}` } : {}),
+  return { ok: errors.length === 0, errors, warnings, today, ...(!newForm || errors.length ? {} : opts.canSaveNew ? opts.declared ? { declaration_next: DECLARE_AND_SAVE } : { declaration: DECLARATION_LINE, declaration_next: DECLARATION_NEXT } : { how_to_log: `${NEW_FORM} Use quick_log_link instead. ${NEW_FORM_NEXT}` }),
     ...(ago > 0 ? { date_note: `The draft is dated ${ago} day${ago === 1 ? "" : "s"} before today. If the user said today, or gave no date, use ${today}.` } : {}), total_hours: total, notes_length: notes.length, notes_limit: LIMITS.notes,
     ...(notes.length > LIMITS.notes ? { notes_over_by: notes.length - LIMITS.notes } : {}) };
 }
@@ -337,9 +340,18 @@ export const isNewForm = (date: unknown) => String(date ?? "") >= "2027-01-01";
 export const NEW_FORM = "From 1 January 2027 myCPD also asks for an activity type and a declaration, which the helper can't send yet, so it doesn't save or change these entries.";
 export const NEW_FORM_NEXT = "Give the user the link. In myCPD they choose the activity type, check the details, read the declaration and submit it themselves. Never agree to the declaration for them.";
 
+/** myCPD's own words (its Quick Log page, 2 January 2027). */
+export const DECLARATION = "I acknowledge and agree to this declaration. I declare the following:\nI acknowledge that:\n- RACGP may contact me directly to obtain further information relating to this activity for the purposes of undertaking a Quality Assurance Assessment;\n- RACGP may disclose the information contained in this Quick Log form to Ahpra and the Medical Board of Australia;\n- RACGP reserves the right to amend my CPD record if this activity does not meet relevant Quality Assurance Assessment requirements; and\n- RACGP may combine de-identified data contained in this Quick log form with other RACGP CPD data for the purposes of undertaking internal trends analysis.\n- The information I have provided in this Quick Log form is complete, true and accurate.\n- I acknowledge that providing false or misleading information in this Quick Log form may constitute Academic Misconduct within the meaning of the RACGP Academic Misconduct Policy or may contravene the Membership Code of Conduct.";
+export const DECLARATION_NEXT = "First entry of the year with a declaration: show this line word for word with the draft, then ask \"Declare and save?\". Only on a clear yes, call the save with declaration_agreed true. Never agree for them. If they ask for the full wording, call the save without declaration_agreed: nothing is saved and it comes back.";
+export const DECLARE_AND_SAVE = "They've seen the declaration this year, so don't repeat it. End the draft with \"Declare and save?\" and, only on a clear yes, call the save with declaration_agreed true. Never agree for them. If they ask for the wording, call the save without declaration_agreed: nothing is saved and it comes back.";
+export const DECLARATION_LINE = "myCPD needs a declaration with each entry from 2027: that it's complete and true (false information can count as misconduct), and that RACGP may check it, contact you about it, amend your record, share it with Ahpra and the Medical Board, and use it de-identified in its own analysis. You'll see this once a year; after that, each entry just asks \"Declare and save?\".";
+export const DECLARATION_NEEDED = "Each entry from 2027 needs the user's yes to \"Declare and save?\". Ask it with the draft, and call again with declaration_agreed true only if they say yes. If check_draft gave a declaration line, show that too. declaration is the full wording, if they want it. Never agree for them.";
+export const TYPE_NEEDED = "myCPD asks for an activity type for 2027 entries: give activity_type in a few words, such as Course, Conference or Practice meeting.";
+export const EVIDENCE_NEEDED = "myCPD needs notes or evidence for 2027 entries.";
+
 /** The prefilled Quick Log link the user can tap if the API can't be used. */
 export function quickLogLink(d: Draft): string {
-  const p: [string, string][] = [[isNewForm(d.date) ? "activity_details" : "logName", d.title]];
+  const p: [string, string][] = isNewForm(d.date) ? [["activity_details", d.title], ...(d.activity_type ? [["logName", d.activity_type] as [string, string]] : [])] : [["logName", d.title]];
   if (d.ea_hours) p.push(["ea_hours", String(d.ea_hours)]);
   if (d.rp_hours) p.push(["rp_hours", String(d.rp_hours)]);
   if (d.mo_hours) p.push(["mo_hours", String(d.mo_hours)]);
