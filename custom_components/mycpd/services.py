@@ -36,7 +36,7 @@ from .web import check_file, links, page_script
 from .rules import (
     year_end_guide,
     ACASM_REGISTRAR_NOTE, AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
-    ACASM_FORMS, ACASM_LOG, form_values, is_real_date, sort_log, normalise_title, quick_log_link, rules_for, with_avmo, without_avmo,
+    ACASM_FORMS, ACASM_LOG, form_values, is_real_date, sort_log, normalise_title, quick_log_link, NEW_FORM, NEW_FORM_NEXT, is_new_form, rules_for, with_avmo, without_avmo,
 )
 
 UPSTREAM = "dmacwalter/mycpd-helper"
@@ -65,6 +65,12 @@ DRAFT = {
 
 def _year(call: ServiceCall) -> int:
     return int(call.data.get("year") or today()[:4])
+
+
+def _forms_year(call: ServiceCall) -> int:
+    """The year to make forms for when it's left out: last year's until the end of April."""
+    now = today()
+    return int(call.data.get("year") or int(now[:4]) - (int(now[5:7]) <= 4))
 
 
 def _draft(d: dict) -> dict:
@@ -465,6 +471,8 @@ async def _attach(c: Ctx, key: str, files: list[tuple[str, str, bytes]]) -> dict
         raise HomeAssistantError("No Quick Log entry with that key.")
     if len(cur["attachments"]) + len(files) > MAX_ATTACHMENTS:
         return {"attached": False, "error": f"That would make {len(cur['attachments']) + len(files)} files; myCPD allows {MAX_ATTACHMENTS}."}
+    if is_new_form(cur["date"]):
+        return {"attached": False, "error": NEW_FORM, "next": "The user can attach it in myCPD."}
     added = await c.m.upload(files)
     await c.m.save(fields_of(cur), cur["key"], cur["attachments"] + added, cur["raw_date"])
     after = await _read_back(c, cur["key"])
@@ -520,6 +528,8 @@ async def quick_log(c: Ctx, call: ServiceCall) -> dict:
     first = check_draft(d, c.role)
     if not first["ok"]:  # before asking myCPD for a year that may not exist
         return {"saved": False, "errors": first["errors"]}
+    if is_new_form(d["date"]):
+        return {"saved": False, "reason": NEW_FORM, "link": quick_log_link(d), "next": NEW_FORM_NEXT}
     existing = await c.m.list(int(d["date"][:4]))
     check = check_draft(d, c.role, existing)
     files = await _read_evidence(c, call.data.get("paths") or [])
@@ -551,6 +561,8 @@ async def update_activity(c: Ctx, call: ServiceCall) -> dict:
     cur = await c.m.get(call.data["key"])
     if not cur:
         raise HomeAssistantError("No Quick Log entry with that key. Only Quick Log entries can be changed.")
+    if is_new_form(cur["date"]) or is_new_form(call.data.get("date")):
+        return {"saved": False, "errors": [NEW_FORM], "next": "The user can change it in myCPD."}
     before = fields_of(cur)
     after = dict(before)
     for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes"):
@@ -873,7 +885,7 @@ async def _template(c: Ctx, form_id: str, year: int, path: str | None) -> tuple[
 
 async def blank_forms(c: Ctx, call: ServiceCall) -> dict:
     """The official blank coversheet and log themselves: the user's own copies, or the maintainer's."""
-    y = _year(call)
+    y = _forms_year(call)
     which = {"ahs": "serco_ahs"}.get(call.data["layout"], call.data["layout"])
     out, missing = [], []
     for form_id in forms.SETS[which]:
@@ -999,7 +1011,7 @@ def _last_year_note(y: int) -> str:
 
 async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
     """One set: iam, serco_ahs (ahs is the old name) or generic (the helper's own layout, only when asked)."""
-    y = _year(call)
+    y = _forms_year(call)
     layout = {"ahs": "serco_ahs"}.get(call.data["layout"], call.data["layout"])
     pool = call.data.get("pool") or (_sets_for(c) or ["serco_ahs"])[0]
     res = await _make_set(c, call, y, layout, pool if layout == "generic" else None)
@@ -1011,7 +1023,7 @@ async def avmo_logbook(c: Ctx, call: ServiceCall) -> dict:
 
 async def year_end_forms(c: Ctx, call: ServiceCall) -> dict:
     """The official sets the profile points to, each made separately. Generic only when asked."""
-    y = _year(call)
+    y = _forms_year(call)
     sets = call.data.get("sets") or _sets_for(c)
     if not sets:
         return {"year": y, "sets": [], "note": "This profile has no IAM or employer submission. The college's certificate of completion is all that's needed: "

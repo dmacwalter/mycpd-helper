@@ -260,7 +260,7 @@
     },
     "quick_log_link": {
       "name": "Quick Log link",
-      "description": "A prefilled myCPD Quick Log link the user can tap to log it themselves.",
+      "description": "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
       "fields": {
         "title": {
           "name": "Title",
@@ -638,7 +638,7 @@
       "fields": {
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default last year in January to April, otherwise this year."
         },
         "layout": {
           "name": "Set",
@@ -660,7 +660,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default last year in January to April, otherwise this year."
         },
         "pool": {
           "name": "Pool (generic)",
@@ -734,7 +734,7 @@
         },
         "year": {
           "name": "Year",
-          "description": "CPD year; default this year."
+          "description": "CPD year. Always give the year the user names; default last year in January to April, otherwise this year."
         },
         "pool": {
           "name": "Pool (generic)",

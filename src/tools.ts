@@ -7,7 +7,7 @@ import { findNewKey, isProvisionalKey, type PendingKey } from "./keys";
 import { SignInError, type Session } from "./racgp-auth";
 import {
   checkDraft, rulesFor, pickRules, isAviation, hasAvmoPrefix, withAvmoPrefix, withoutAvmoPrefix, aviationLikelihood,
-  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, todayBrisbane, todayInWords, LIMITS, PLRS, RULES_VERSION, isRealDate,
+  acasmMinimums, ACASM_REGISTRAR_NOTE, inAcasm, ACASM_STATUSES, quickLogLink, isNewForm, NEW_FORM, NEW_FORM_NEXT, todayBrisbane, todayInWords, LIMITS, PLRS, RULES_VERSION, isRealDate,
   isOptionalRequirement, OPTIONAL_NOTE, EMAIL_HINTS,
   type Profile, type Role, type Draft, type AcasmStatus,
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
@@ -23,7 +23,7 @@ import { blankAcasmForm, blankLog } from "./forms";
 import { zip } from "./zip";
 import { BODIES, BODY_FIELDS, type Layer } from "./bodies";
 import { casaReport, margins, poolOf, requirementsFor, review, shortOf, sumHours } from "./avmo";
-import { LAYOUTS, blankFormLinks, layoutName, makeSet, setsFor, submitsToIam } from "./year-end";
+import { LAYOUTS, blankFormLinks, formsYear, layoutName, makeSet, setsFor, submitsToIam } from "./year-end";
 import { VERSION, UPSTREAM } from "./version";
 import { releaseCheck } from "./release";
 
@@ -42,6 +42,7 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: fal
 const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 const obj = (properties: Json, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
 const year = { type: "integer", description: "CPD year, default this year" };
+const formYear = { type: "integer", description: "CPD year. Always pass the year the user names; default last year in January to April, otherwise this year" };
 const draftProps = {
   title: { type: "string" },
   date: { type: "string", description: "YYYY-MM-DD (Australia/Brisbane)" },
@@ -118,7 +119,7 @@ export const TOOLS: Tool[] = [
       await setProfile(c.kv, c.memberId, p);
       const t = await liveRules(c.kv);
       const added = [...(isAviation(p) && !isAviation(cur) ? [t.avmo] : []), ...(inAcasm(p) && !inAcasm(cur) ? [t.acasm] : [])];
-      return { saved: profileOut(p), year_end_sets: setsFor(p), ...(added.length ? { rules_added: added.join("\n\n") } : {}), note: "Saved. Follow the rules from get_rules, plus any added here, from now on in this chat; no new chat is needed." };
+      return { saved: profileOut(p), year_end_sets: setsFor(p), ...(added.length ? { rules_added: added.join("\n\n") } : {}), note: "Saved. Follow the rules from get_rules, plus any added here, from now on in this chat; no new chat is needed.", ...(cur ? {} : { first_use: firstUse(isAviation(p)) }) };
     },
   },
   {
@@ -246,7 +247,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves (fallback).",
+    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
     inputSchema: obj(draftProps, ["title", "date"]), annotations: { ...RO, openWorldHint: false },
     run: async (a) => ({ link: quickLogLink(draftFrom(a)) }),
   },
@@ -260,6 +261,7 @@ export const TOOLS: Tool[] = [
       d.title = normaliseTitle(d.title);
       const profile = await getProfile(c.kv, c.memberId), first = checkDraft(d, { profile });
       if (!first.ok) return { saved: false, errors: first.errors }; // before asking myCPD for a year that may not exist
+      if (isNewForm(d.date)) return { saved: false, reason: NEW_FORM, link: quickLogLink(d), next: NEW_FORM_NEXT };
       const m = await api(c);
       const existing = await m.list(Number(d.date.slice(0, 4)));
       const check = checkDraft(d, { profile, existing });
@@ -286,6 +288,7 @@ export const TOOLS: Tool[] = [
       const m = await api(c);
       const cur = await m.get(String(a.key));
       if (!cur) throw new Error("No Quick Log entry with that key. Only Quick Log entries can be changed.");
+      if (isNewForm(cur.date) || isNewForm(a.date)) return { saved: false, errors: [NEW_FORM], next: "The user can change it in myCPD." };
       const before = { title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes };
       const after = { ...before };
       for (const k of ["title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes"] as const) if (a[k] !== undefined) (after as any)[k] = a[k];
@@ -520,25 +523,25 @@ export const TOOLS: Tool[] = [
   {
     name: "blank_forms", avmo: true,
     description: "Links (1 h) to the official blank year-end coversheet and log: iam or serco_ahs.",
-    inputSchema: obj({ year, layout: { type: "string", enum: ["iam", "serco_ahs"] } }, ["layout"]),
+    inputSchema: obj({ year: formYear, layout: { type: "string", enum: ["iam", "serco_ahs"] } }, ["layout"]),
     annotations: RO,
-    run: async (a, c) => { const y = Number(a.year) || thisYear(), set = layoutName(a.layout) === "iam" ? "iam" : "serco_ahs"; return { year: y, layout: set, ...(await blankFormLinks(c, set, y)) }; },
+    run: async (a, c) => { const y = formsYear(a.year), set = layoutName(a.layout) === "iam" ? "iam" : "serco_ahs"; return { year: y, layout: set, ...(await blankFormLinks(c, set, y)) }; },
   },
   {
     name: "avmo_logbook", avmo: true,
     description: "One year-end coversheet and log: iam or serco_ahs (official forms, filled by you or by a page the user opens) or generic (the helper's own layout; only if asked). Ask the printed details only now; never saved. Reply includes the year-end checklist.",
-    inputSchema: obj({ year, layout: { type: "string", enum: [...LAYOUTS] }, ...formProps }, ["layout"]), annotations: RO,
+    inputSchema: obj({ year: formYear, layout: { type: "string", enum: [...LAYOUTS] }, ...formProps }, ["layout"]), annotations: RO,
     run: async (a, c) => {
-      const y = Number(a.year) || thisYear(), layout = layoutName(a.layout);
+      const y = formsYear(a.year), layout = layoutName(a.layout);
       return { ...(await makeSet(c, await api(c), a, y, layout, a.pool ?? setsFor(await getProfile(c.kv, c.memberId))[0])), guide: YEAR_END_GUIDE };
     },
   },
   {
     name: "year_end_forms", avmo: true,
-    description: "Every official year-end set the profile needs, each as avmo_logbook makes it. sets overrides the profile.",
-    inputSchema: obj({ year, sets: { type: "array", items: { type: "string", enum: [...LAYOUTS] } }, ...formProps }), annotations: RO,
+    description: "Every official year-end set the profile needs, each as avmo_logbook makes it. sets overrides the profile: pass it if the user asked for only one, such as serco_ahs.",
+    inputSchema: obj({ year: formYear, sets: { type: "array", items: { type: "string", enum: [...LAYOUTS] } }, ...formProps }), annotations: RO,
     run: async (a, c) => {
-      const y = Number(a.year) || thisYear(), profile = await getProfile(c.kv, c.memberId);
+      const y = formsYear(a.year), profile = await getProfile(c.kv, c.memberId);
       const sets = [...new Set<(typeof LAYOUTS)[number]>(a.sets?.length ? a.sets.map(layoutName) : setsFor(profile))];
       if (!sets.length) return { year: y, sets: [], note: "This profile has no IAM or employer submission. The college's certificate of completion is all that's needed: use statement for the RACGP CPD statement." };
       const m = await api(c), out = [];
@@ -775,6 +778,7 @@ async function attachFiles(c: Ctx, key: string, f: { files: { name: string; type
   const cur = await m.get(key);
   if (!cur) throw new Error("No Quick Log entry with that key.");
   if (cur.attachments.length + f.files.length > LIMITS.attachments) return { attached: false, error: `That would make ${cur.attachments.length + f.files.length} files; myCPD allows ${LIMITS.attachments}.` };
+  if (isNewForm(cur.date)) return { attached: false, error: NEW_FORM, next: "The user can attach it in myCPD." };
   const added = await m.upload(f.files);
   await m.save({ title: cur.title, date: cur.date, ea_hours: cur.types.EA ?? 0, rp_hours: cur.types.RP ?? 0, mo_hours: cur.types.MO ?? 0, program_levels: cur.program_levels, notes: cur.notes }, cur.key, [...cur.attachments, ...added], cur.raw_date);
   await f.clear();
@@ -848,6 +852,10 @@ Before any CPD work in a chat, call get_rules once and follow what it returns. T
 
 Always: show a draft and wait for a clear yes before saving, changing or deleting anything. Never inflate hours. If sign-in fails, say so and don't retry.`;
 
+/** Given once, when the role is first saved, so apps without Claude's setup prompt get a proper first use. */
+const firstUse = (aviation: boolean) => ["Before the first change, offer to back up their CPD (backup_all, from last year).",
+  "Offer to show their progress for the year in a few lines.", ...(aviation ? ["Offer to check for aviation entries without the AVMO prefix (tag_avmo, preview)."] : []),
+  "Then ask what they'd like to do. Keep it short: one offer at a time, and skip the rest if they asked for something else."].join(" ");
 const SETUP = "No profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile, which returns any rules to add. Don't ask for their name or employer now.";
 
 export function friendlyError(e: unknown): string {

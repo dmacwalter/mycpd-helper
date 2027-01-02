@@ -2,7 +2,7 @@
 
 DOMAIN = "mycpd"
 BLOCKED = "blocked"  # cache flag after a rejected password: no more sign-ins until fixed
-VERSION = "0.10.5"
+VERSION = "0.10.6"
 
 OKTA = "https://okta.racgp.org.au"
 ISSUER = OKTA + "/oauth2/default"
@@ -38,3 +38,11 @@ PLRS = ["CSP", "HI", "EP"]
 
 # Folder (under the config folder) for evidence and generated files.
 FOLDER = "mycpd"
+
+# Activities from 2027 use myCPD's new form: its title box is activity_details, and what was the title is now the activity type.
+NEW_FORM = "From 1 January 2027 myCPD also asks for an activity type and a declaration, which the helper can't send yet, so it doesn't save or change these entries."
+NEW_FORM_NEXT = "Give the user the link. In myCPD they choose the activity type, check the details, read the declaration and submit it themselves. Never agree to the declaration for them."
+
+
+def is_new_form(date: str | None) -> bool:
+    return str(date or "") >= "2027-01-01"

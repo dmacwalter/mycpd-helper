@@ -21,6 +21,7 @@
   },
   "choices": {},
   "connections": {
+    "first_use": { "kind": "by design", "cloudflare_only": ["first_use in set_profile's reply"], "why": "Home Assistant asks the role when the helper is installed, so no action ever saves it for the first time." },
     "joey": { "kind": "by design", "cloudflare_only": ["finish_approved", "approval pages"], "why": "Joey (and Fred, MCP Agent and YamabikoChat, until each has been seen to ask first) signs in to the Cloudflare helper directly and runs tools without asking first, so those connections alone get approval pages (src/approve.ts). Home Assistant has no sign-in of its own and can't tell which app is calling, so its guide says not to use it from an app that doesn't ask." }
   }
 }

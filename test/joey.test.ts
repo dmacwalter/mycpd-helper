@@ -7,7 +7,6 @@ import { registerHooks } from "node:module";
 import { TOOLS, setKeyWaitMs } from "../src/tools";
 import { NEEDS_APPROVAL, setApprovalWaitMs } from "../src/approve";
 import { JOEY_REDIRECT, MCP_AGENT_REDIRECT } from "../src/redirects";
-import { todayBrisbane } from "../src/rules";
 import { memoryKv } from "./memory-kv";
 import { fakeRacgp, LOGIN, START_KV } from "./fake-racgp";
 
@@ -18,7 +17,7 @@ registerHooks({
 const worker = (await import("../src/index")).default as any;
 setKeyWaitMs(0); setApprovalWaitMs(0);
 
-const HOST = "https://cpd.test", CLAUDE = "https://claude.ai/api/mcp/auth_callback", D = todayBrisbane();
+const HOST = "https://cpd.test", CLAUDE = "https://claude.ai/api/mcp/auth_callback", D = "2026-12-31"; // see write-tools.test.ts
 const s256 = async (v: string) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))).toString("base64url");
 
 function setup() {
@@ -83,7 +82,7 @@ test("Joey saves only what the user approved on the page, once", async () => {
   const seen = await ask(held.link), text = await seen.text();
   assert.match(text, /Made-up &#60;b&#62;hypoxia/); // shown as typed, never run as a page
   assert.match(text, /EA 1 h[\s\S]*Made-up notes about a lecture/);
-  assert.match(text, /\(today\)/);
+  assert.match(text, /\((today|yesterday|\d+ days ago)\)/);
   assert.match(text, /notes are short for an audit/);
   assert.match(seen.headers.get("Content-Security-Policy")!, /frame-ancestors 'none'/);
   assert.equal((await call("finish_approved", { approval_id: held.approval_id })).done, false); // looking isn't approving
@@ -179,7 +178,7 @@ test("the page shows what an edit, a delete and a tag would do", async () => {
   };
   assert.equal((await through("update_activity", { key: "old", title: "Made-up asthma update", append_notes: "One more line." }, /Made-up asthma update\n\(was: Made-up asthma talk\)/, /Add to the notes[\s\S]*One more line/)).saved, true);
   assert.equal((await call("tag_avmo", { mode: "preview" })).changes_nothing, true); // previews aren't held
-  assert.equal((await through("tag_avmo", { mode: "apply", keys: ["old"] }, /Made-up asthma update/)).results[0].result, "done");
+  assert.equal((await through("tag_avmo", { mode: "apply", year: 2026, keys: ["old"] }, /Made-up asthma update/)).results[0].result, "done");
   assert.equal(rows.get("old").title, "AVMO: Made-up asthma update");
   assert.equal((await through("delete_activity", { key: "old", title: "AVMO: Made-up asthma update" }, /can&#39;t be undone/)).deleted, true);
   assert.equal(rows.size, 0);
@@ -198,4 +197,12 @@ test("Claude works as before: same tools, same words, no extra step", async () =
 test("every tool that isn't read-only is either held for approval or known to leave myCPD alone", () => {
   const keepsToItself = ["casa_progress", "evidence_upload_link", "iam_flag", "set_profile", "set_requirements"]; // settings in the helper, or a link
   assert.deepEqual(TOOLS.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort(), [...NEEDS_APPROVAL, ...keepsToItself].sort());
+});
+
+test("a 2027 entry from a phone app gets the myCPD link, not an approval page that can't save it", async () => {
+  const { rows, connect } = setup();
+  const { call } = await connect(JOEY_REDIRECT, "Joey");
+  const r = await call("quick_log", { ...DRAFT, date: "2027-01-01" });
+  assert.deepEqual([r.saved, r.needs_approval, rows.size], [false, undefined, 1]);
+  assert.match(r.link, /^https:\/\/mycpd\.racgp\.org\.au\/log\?activity_details=/);
 });

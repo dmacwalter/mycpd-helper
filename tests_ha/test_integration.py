@@ -16,7 +16,8 @@ from custom_components.mycpd.client import today
 
 DOMAIN = "mycpd"
 Y = int(today()[:4])
-D = today()
+# The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+D = "2026-12-31"
 
 
 class FakeMyCpd:

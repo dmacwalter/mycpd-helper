@@ -255,3 +255,11 @@ async def test_year_end_sets_take_everyday_names(hass, entry):
     assert [s["set"] for s in y["sets"]] == ["serco_ahs"]
     ok = await call(hass, "check_draft", title="Made-up talk", date=f"{Y}-01-02", ea_hours="1", program_levels="csp, HI", notes="x")
     assert not any("Unknown program level" in e for e in ok["errors"])
+
+
+def test_forms_left_without_a_year_are_for_last_year_early_on():
+    from types import SimpleNamespace as NS
+    from custom_components.mycpd.services import _forms_year
+    for now, given, want in (("2027-01-02", {}, 2026), ("2027-05-01", {}, 2027), ("2027-01-02", {"year": 2027}, 2027)):
+        with patch("custom_components.mycpd.services.today", return_value=now):
+            assert _forms_year(NS(data=given)) == want

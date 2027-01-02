@@ -8,7 +8,8 @@ import { todayBrisbane, toMyCpdDate } from "../src/rules";
 import { PACK } from "./racgp-calls";
 import { memoryKv } from "./memory-kv";
 
-const D = todayBrisbane(), Y = Number(D.slice(0, 4));
+// The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+const D = "2026-12-31", Y = Number(D.slice(0, 4));
 setKeyWaitMs(0);
 
 function setup() {

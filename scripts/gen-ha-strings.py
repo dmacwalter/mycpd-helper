@@ -15,6 +15,7 @@ T = {"text": {"text": None}, "period": {"number": {"min": 1, "max": 3, "mode": "
 F = {
  "key": ("Activity key", "The activity's key, from list_activities.", "text", True),
  "year": ("Year", "CPD year; default this year.", "year", False),
+ "forms_year": ("Year", "CPD year. Always give the year the user names; default last year in January to April, otherwise this year.", "year", False),
  "title": ("Title", "Aviation titles start 'AVMO: '.", "text", True),
  "date": ("Date", "YYYY-MM-DD (Brisbane time).", "date", True),
  "ea_hours": ("EA hours", "Educational activity hours, 0.5 h steps.", "num", False),
@@ -35,7 +36,7 @@ FORM_FIELDS = {
     **{k: None for k in ("name", "family_name", "given_names", "title", "role", "unit", "pmkeys")},
     "signed_on": None, "use_signature": None, "descriptions": None, "templates": None, "return_content": None}
 DRAFT = {k: f(k) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")}
-FORM_FIELDS.update(year=f("year"), pool=x("Pool (generic)", "Which body's entries the generic layout uses.", "pool"),
+FORM_FIELDS.update(year=f("forms_year"), pool=x("Pool (generic)", "Which body's entries the generic layout uses.", "pool"),
     include_pdp=x("Include PDP", "Default from the body's rules: Serco yes, IAM no.", "bool"),
     name=x("Name", "As printed on the Serco forms; printed only.", "text"), family_name=x("Family name", "Printed only.", "text"),
     given_names=x("Given names", "Printed only.", "text"), title=x("Rank or title", "Printed only.", "text"),
@@ -64,7 +65,7 @@ S = {
  "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. key rechecks an edit.",
     {**DRAFT, "key": f("key", False, description="Only to recheck an edit.")}),
  "email_search_hints": ("Email search hints", "Senders and search terms for finding unlogged CPD in email, and what to skip.", {}),
- "quick_log_link": ("Quick Log link", "A prefilled myCPD Quick Log link the user can tap to log it themselves.", DRAFT),
+ "quick_log_link": ("Quick Log link", "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.", DRAFT),
  "quick_log": ("Log CPD (Quick Log)", "Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.", {**DRAFT, "paths": f("paths")}),
  "update_activity": ("Update activity", "Changes a Quick Log entry after the user said yes. Fields left out keep their values.", {
     "key": f("key"), **{k: f(k, False) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")},
@@ -87,7 +88,7 @@ S = {
  "iam_flag": ("Confirm or restore an IAM flag", "After the user confirms a flagged entry is fine, dismiss its flag; restore brings it back.", {
     "key": f("key"), "flag": x("Flag", "The flag code from iam_progress.", "flag", True), "action": x("Action", "dismiss (default) or restore.", "flag_action")}),
  "blank_forms": ("Blank year-end forms", "The official blank coversheet and log themselves, with 1 h download links. Aviation roles only.", {
-    "year": f("year"), "layout": x("Set", "iam or serco_ahs.", "pool", True)}),
+    "year": f("forms_year"), "layout": x("Set", "iam or serco_ahs.", "pool", True)}),
  "avmo_logbook": ("AVMO forms (one set)", "One year-end set: iam, serco_ahs (official forms) or generic (only if asked). Aviation roles only.", {
     "layout": x("Set", "iam, serco_ahs or generic.", "layout", True), **FORM_FIELDS}),
  "year_end_forms": ("Year-end forms", "All official year-end sets the profile needs, as separate files. Aviation roles only.", {

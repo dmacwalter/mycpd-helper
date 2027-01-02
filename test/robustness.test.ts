@@ -12,7 +12,8 @@ import { addUploadFiles, clearUploadSlot, getDownload, getUploadSlot, newUploadS
 import { PACK } from "./racgp-calls";
 import { memoryKv } from "./memory-kv";
 
-const D = todayBrisbane(), Y = Number(D.slice(0, 4));
+// The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+const D = "2026-12-31", Y = Number(D.slice(0, 4));
 setKeyWaitMs(0);
 const row = (key: string, title: string, description = "") => ({ activitykey: key, date: toMyCpdDate(D), title, hours: 1, cpd_types: [{ type: "EA", hours: 1 }], history_record_type: "QUICK_LOG", description, program_levels: [], attachments: [] as any[] });
 
@@ -59,7 +60,7 @@ test("edits, attachments and tags that can't be read back say they were saved", 
   const file = await make().run("attach_file", { key: "k1", name: "a.pdf", base64: btoa("x") });
   assert.equal(file.attached, true);
   assert.match(file.read_back, /Don't save it again/);
-  const tag = await make().run("tag_avmo", { mode: "apply", keys: ["k1"] });
+  const tag = await make().run("tag_avmo", { mode: "apply", year: Y, keys: ["k1"] });
   assert.equal(tag.results[0].result, "check");
 });
 

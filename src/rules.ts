@@ -256,7 +256,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   if (!title) errors.push("A title is needed.");
   if (!isRealDate(d.date ?? "")) errors.push("The date must be a real date, YYYY-MM-DD.");
   else if (!opts.keepDate) { // an edit that keeps the entry's date isn't re-checked against the logging window
-    if (d.date > today) errors.push("The date is in the future.");
+    if (d.date > today) errors.push(`The date is in the future: today is ${today} in Brisbane. If the user said today, or gave no date, use ${today} and run check_draft again.`);
     const [ty, tm, td] = today.split("-").map(Number);
     const y = Number(d.date.slice(0, 4));
     const graceForLastYear = y === ty - 1 && (tm < 2 || (tm === 2 && td <= 28));
@@ -298,7 +298,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
   }
   const ago = opts.keepDate || !isRealDate(d.date ?? "") ? 0 : Math.round((Date.parse(today) - Date.parse(d.date)) / 86400_000);
-  return { ok: errors.length === 0, errors, warnings, today,
+  return { ok: errors.length === 0, errors, warnings, today, ...(!errors.length && isNewForm(d.date) ? { how_to_log: `${NEW_FORM} Use quick_log_link instead. ${NEW_FORM_NEXT}` } : {}),
     ...(ago > 0 ? { date_note: `The draft is dated ${ago} day${ago === 1 ? "" : "s"} before today. If the user said today, or gave no date, use ${today}.` } : {}), total_hours: total, notes_length: notes.length, notes_limit: LIMITS.notes,
     ...(notes.length > LIMITS.notes ? { notes_over_by: notes.length - LIMITS.notes } : {}) };
 }
@@ -332,9 +332,14 @@ export function aiTells(notes: string): string[] {
   return AI_TELLS.filter(([, re]) => re.test(notes)).map(([name]) => name);
 }
 
+/** Activities from this date use myCPD's 2027 form: its title box is activity_details, and what was the title is now the activity type. */
+export const isNewForm = (date: unknown) => String(date ?? "") >= "2027-01-01";
+export const NEW_FORM = "From 1 January 2027 myCPD also asks for an activity type and a declaration, which the helper can't send yet, so it doesn't save or change these entries.";
+export const NEW_FORM_NEXT = "Give the user the link. In myCPD they choose the activity type, check the details, read the declaration and submit it themselves. Never agree to the declaration for them.";
+
 /** The prefilled Quick Log link the user can tap if the API can't be used. */
 export function quickLogLink(d: Draft): string {
-  const p: [string, string][] = [["logName", d.title]];
+  const p: [string, string][] = [[isNewForm(d.date) ? "activity_details" : "logName", d.title]];
   if (d.ea_hours) p.push(["ea_hours", String(d.ea_hours)]);
   if (d.rp_hours) p.push(["rp_hours", String(d.rp_hours)]);
   if (d.mo_hours) p.push(["mo_hours", String(d.mo_hours)]);

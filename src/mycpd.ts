@@ -4,7 +4,7 @@
 // Each pack is checked before use (pack.ts).
 
 import type { Session } from "./racgp-auth";
-import { fromMyCpdDate, toMyCpdDate, LIMITS } from "./rules";
+import { fromMyCpdDate, toMyCpdDate, LIMITS, isNewForm, NEW_FORM } from "./rules";
 import { isProvisionalKey, PROVISIONAL_KEY_ERROR } from "./keys";
 import { packProblem, type EXPECTED } from "./pack";
 
@@ -157,6 +157,7 @@ export class MyCpd {
   }
 
   async save(f: SaveFields, key: string | null, attachments: unknown[], rawDate?: string) {
+    if (isNewForm(f.date)) throw new Error(NEW_FORM); // every save goes through here
     const cpd_types = (["MO", "RP", "EA"] as const)
       .map((t) => ({ type: t, hours: t === "EA" ? f.ea_hours : t === "RP" ? f.rp_hours : f.mo_hours }))
       .filter((t) => t.hours > 0);
