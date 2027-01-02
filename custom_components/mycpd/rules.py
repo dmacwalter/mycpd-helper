@@ -169,7 +169,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
         errors.append("The date must be a real date, YYYY-MM-DD.")
     elif not keep_date:  # an edit that keeps the entry's date isn't re-checked against the logging window
         if date > now:
-            errors.append("The date is in the future.")
+            errors.append(f"The date is in the future: today is {now} in Brisbane. If the user said today, or gave no date, use {now} and run check_draft again.")
         ty, tm, td = (int(x) for x in now.split("-"))
         y = int(date[:4])
         grace = y == ty - 1 and (tm < 2 or (tm == 2 and td <= 28))

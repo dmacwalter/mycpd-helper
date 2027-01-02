@@ -247,7 +247,7 @@ export const TOOLS: Tool[] = [
     },
   },
   {
-    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves (fallback).",
+    name: "quick_log_link", description: "Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
     inputSchema: obj(draftProps, ["title", "date"]), annotations: { ...RO, openWorldHint: false },
     run: async (a) => ({ link: quickLogLink(draftFrom(a)) }),
   },

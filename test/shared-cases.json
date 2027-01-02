@@ -2002,7 +2002,7 @@
    "expect": {
     "ok": false,
     "errors": [
-     "The date is in the future.",
+     "The date is in the future: today is 2026-12-22 in Brisbane. If the user said today, or gave no date, use 2026-12-22 and run check_draft again.",
      "EA hours must be in 0.5 h steps."
     ],
     "warnings": [

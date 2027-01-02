@@ -256,7 +256,7 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   if (!title) errors.push("A title is needed.");
   if (!isRealDate(d.date ?? "")) errors.push("The date must be a real date, YYYY-MM-DD.");
   else if (!opts.keepDate) { // an edit that keeps the entry's date isn't re-checked against the logging window
-    if (d.date > today) errors.push("The date is in the future.");
+    if (d.date > today) errors.push(`The date is in the future: today is ${today} in Brisbane. If the user said today, or gave no date, use ${today} and run check_draft again.`);
     const [ty, tm, td] = today.split("-").map(Number);
     const y = Number(d.date.slice(0, 4));
     const graceForLastYear = y === ty - 1 && (tm < 2 || (tm === 2 && td <= 28));

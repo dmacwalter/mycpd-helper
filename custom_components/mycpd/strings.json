@@ -260,7 +260,7 @@
     },
     "quick_log_link": {
       "name": "Quick Log link",
-      "description": "A prefilled myCPD Quick Log link the user can tap to log it themselves.",
+      "description": "Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.",
       "fields": {
         "title": {
           "name": "Title",

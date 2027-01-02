@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixArgs } from "../src/args";
+import { checkDraft } from "../src/rules";
 import { formsYear, lastYearNote } from "../src/year-end";
 import { TOOLS } from "../src/tools";
 
@@ -35,4 +36,10 @@ test("every tool takes its numbers, lists and yes or no answers as text", () => 
 
 test("forms left without a year are for last year until the end of April", () => {
   assert.deepEqual([formsYear(undefined, "2027-01-02"), formsYear(undefined, "2027-04-30"), formsYear(undefined, "2027-05-01"), formsYear(2027, "2027-01-02")], [2026, 2026, 2027, 2027]);
+});
+
+test("a draft dated in the future is told today's date, so the AI can put it right", () => {
+  const draft = { title: "Made-up course", ea_hours: 1, notes: "" };
+  assert.match(checkDraft({ ...draft, date: "2027-01-03" } as any, { today: "2027-01-02" }).errors.join(), /today is 2027-01-02 in Brisbane/);
+  assert.deepEqual(checkDraft({ ...draft, date: "2027-01-02" } as any, { today: "2027-01-02" }).errors, []);
 });
