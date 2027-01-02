@@ -113,6 +113,7 @@ input{font:inherit;width:100%;padding:.6rem;margin:.25rem 0 1rem;box-sizing:bord
 .note{color:#555;font-size:15px}.err{background:#fde8e8;padding:.75rem;border-radius:6px}</style><body>${body}</body></html>`, { status, headers: h });
 }
 
+const MCP_AGENT_IOS = "https://apps.apple.com/au/app/mcp-agent/id6784016652";
 const JOEY_IOS = "https://apps.apple.com/au/app/joey-mcp-client/id6759186174", JOEY_ANDROID = "https://play.google.com/store/apps/details?id=com.kaiserapps.joey";
 
 const copyBox = (text: string) => `<p><input readonly value="${esc(text)}" onclick="this.select()">
@@ -200,6 +201,13 @@ ${copyBox(url.origin + MCP_PATH)}
 ${copyBox(url.host)}
 <p class="note">That lets Claude send certificates from the chat straight to your helper, and fetch year-end forms from it. If your plan has nowhere to add a website, skip this: Claude gives you a link instead.</p>
 <p>Last, start a new chat, turn on the CPD connector and tell Claude your role: MO, AVMO, SAVMO or RAVMO.</p>
+<h2 id="mcp-agent">Using MCP Agent, with your own AI key</h2>
+<ol><li>Get <a href="${MCP_AGENT_IOS}">MCP Agent</a> for iPhone or iPad (a free app, not ours) and open it.</li>
+<li>Tap <strong>☰</strong>, then <strong>Engine</strong>. Pick <strong>Cloud</strong> to use your own Anthropic or OpenAI key, or <strong>On-device</strong>, which is free but a much smaller model.</li>
+<li>Back on the front screen, tap <strong>+</strong>, name it <strong>myCPD</strong> and paste the address above.</li>
+<li>When the sign-in page opens, use your RACGP details. If it doesn't open, tap the refresh arrow at the top.</li>
+<li>Open <strong>Chat with the agent</strong> and say "I'm an MO, save my role" (or AVMO, SAVMO or RAVMO).</li></ol>
+<p class="note">Before anything in myCPD changes, your helper gives you a link to check it and tap yes.</p>
 <h2 id="joey">Using Joey, with your own AI key</h2>
 <ol><li>Get Joey for <a href="${JOEY_IOS}">iPhone</a> or <a href="${JOEY_ANDROID}">Android</a> (a paid app, not ours). Open it and connect your AI account.</li>
 <li>In Joey, open <strong>Settings</strong>, <strong>Manage MCP Servers</strong> and tap <strong>+</strong>. Name it <strong>CPD</strong>, paste the address above as the <strong>URL</strong>, leave the rest empty and tap <strong>Save</strong>. If it shows a data sharing notice, have a read and accept it.</li>
