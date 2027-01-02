@@ -1,0 +1,34 @@
+// Inputs written in nearly the right shape, as smaller AIs send them.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fixArgs } from "../src/args";
+import { lastYearNote } from "../src/year-end";
+import { TOOLS } from "../src/tools";
+
+const fix = (tool: string, a: unknown) => fixArgs(a, TOOLS.find((t) => t.name === tool)!.inputSchema);
+
+test("nearly right inputs are put right from the tool's schema", () => {
+  assert.deepEqual(fix("quick_log", { title: "1, 2, 3", date: "2026-01-01", ea_hours: "0.5", program_levels: "csp, HI", notes: "" }), { title: "1, 2, 3", date: "2026-01-01", ea_hours: 0.5, program_levels: ["CSP", "HI"], notes: "" });
+  assert.deepEqual(fix("set_requirements", { clear: "false", minimums: '{"EA": 5}', year: null }), { clear: false, minimums: { EA: 5 } });
+  assert.deepEqual(fix("tag_avmo", { keys: 123, year: "" }), { keys: [123] });
+  assert.deepEqual(fix("progress", '{"year": "2026"}'), { year: 2026 });
+  assert.deepEqual(fix("progress", undefined), {});
+});
+
+test("right inputs, and ones it can't be sure of, are left as they are", () => {
+  const good = { title: "A, B", date: "2026-01-01", ea_hours: 1, program_levels: ["EP"], notes: "[x] done" };
+  assert.deepEqual(fix("quick_log", good), good);
+  assert.deepEqual(fix("quick_log", { ea_hours: "half", program_levels: ["XX"] }), { ea_hours: "half", program_levels: ["XX"] });
+});
+
+test("an empty current year early on points to last year", () => {
+  assert.match(lastYearNote(2027, "2027-01-02"), /try year 2026/);
+  assert.equal(lastYearNote(2026, "2027-01-02") + lastYearNote(2027, "2027-09-01"), "");
+});
+
+test("every tool takes its numbers, lists and yes or no answers as text", () => {
+  const as: Record<string, [string, (v: unknown) => boolean]> = { integer: ["1", (v) => v === 1], number: ["0.5", (v) => v === 0.5], boolean: ["false", (v) => v === false], array: ["x", Array.isArray], object: ['{"k": "v"}', (v) => (v as any)?.k === "v"] };
+  for (const t of TOOLS) for (const [k, p] of Object.entries<any>(t.inputSchema.properties)) {
+    if (as[p.type]) assert.ok(as[p.type][1](fixArgs({ [k]: as[p.type][0] }, t.inputSchema)[k]), `${t.name} ${k}`);
+  }
+});

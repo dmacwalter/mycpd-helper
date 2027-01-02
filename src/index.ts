@@ -19,6 +19,7 @@ import { fillRoutes } from "./fill-page";
 import { LIMITS } from "./rules";
 import { MCP_PATH, toMcpPath } from "./bare-address";
 import { approveRoute, withApproval } from "./approve";
+import { fixArgs } from "./args";
 import { phoneApp, redirectAllowed, refuseRegistration } from "./redirects";
 
 interface Env {
@@ -65,7 +66,7 @@ async function callTool(name: string, args: any, c: Ctx) {
   const tool = (await toolsIn(c)).find((t) => t.name === name);
   if (!tool) throw Object.assign(new Error(`Unknown tool ${name}`), { code: -32602 });
   try {
-    const out = await tool.run(args ?? {}, c);
+    const out = await tool.run(fixArgs(args, tool.inputSchema), c);
     return { content: [{ type: "text", text: toText(out) }], isError: false };
   } catch (e) {
     return { content: [{ type: "text", text: friendlyError(e) }], isError: true };

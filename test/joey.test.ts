@@ -122,6 +122,23 @@ test("Fred and YamabikoChat come back to the phone itself, and their changes wai
   }
 });
 
+test("Fred gets year-end forms as a page link, however it writes the set's name", async () => {
+  const { rows, connect } = setup(), year = D.slice(0, 4);
+  const { call } = await connect("http://127.0.0.1:54321/callback", "Free MCP Client");
+  const none = await call("year_end_forms", { sets: "serco_ahs", year });
+  assert.equal(none.sets[0].made, false);
+  rows.get("old").title = "AVMO: Made-up hypoxia talk";
+  for (const sets of ["serco_ahs", "Serco", "Serco AVMO summary", '["serco_ahs"]', "['serco_ahs']", ["Serco_AHS"]]) {
+    const r = await call("year_end_forms", { sets, year, include_pdp: "false", name: "Dr Made Up", descriptions: "" });
+    assert.ok(!r.failed, JSON.stringify([sets, r.failed]));
+    assert.deepEqual([r.sets.length, r.sets[0].set, r.sets[0].entries], [1, "serco_ahs", 1]);
+    assert.match(r.sets[0].page, /^https:\/\/cpd\.test\/fill\//);
+    assert.ok(!r.sets[0].fill && !/sandbox|curl/.test(JSON.stringify(r)) && !r.sets[0].name_blank);
+  }
+  assert.ok((await call("avmo_logbook", { layout: "IAM", year })).name_blank);
+  assert.match((await call("avmo_logbook", { layout: "navy", year })).failed, /Use iam, serco_ahs, generic/);
+});
+
 test("Claude Code and other apps on a computer work as before", async () => {
   const { rows, connect } = setup();
   const { html, call } = await connect("http://127.0.0.1:54321/callback", "Claude Code");

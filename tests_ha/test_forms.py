@@ -240,3 +240,18 @@ async def test_casa_progress(hass, entry):
     assert any(x["key"] == "k1" and x["counts_as"] == "state_event" for x in p["qualifying_so_far"])
     again = await call(hass, "casa_progress")  # saved
     assert again["renewed"] == f"{Y}-01-15" and len(again["options"]) == 5
+
+
+async def test_year_end_sets_take_everyday_names(hass, entry):
+    from custom_components.mycpd.services import _as_list, _last_year_note, _layout_word
+    for v in ("serco_ahs", "Serco", "Serco AVMO summary", "['serco_ahs']", ["serco_ahs"]):
+        assert [_layout_word(x) for x in _as_list(v)] == ["serco_ahs"]
+    assert [_layout_word(x) for x in _as_list("IAM, Serco")] == ["iam", "serco_ahs"]
+    assert _layout_word("navy") == "navy"
+    with patch("custom_components.mycpd.services.today", return_value="2027-01-02"):
+        assert "try year 2026" in _last_year_note(2027)
+        assert _last_year_note(2026) == ""
+    y = await call(hass, "year_end_forms", year=Y, sets="Serco")
+    assert [s["set"] for s in y["sets"]] == ["serco_ahs"]
+    ok = await call(hass, "check_draft", title="Made-up talk", date=f"{Y}-01-02", ea_hours="1", program_levels="csp, HI", notes="x")
+    assert not any("Unknown program level" in e for e in ok["errors"])
