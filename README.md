@@ -18,7 +18,7 @@ anything else than typing up CPD.
 
 - **Log it hands-free.** Use voice mode in the Claude app and talk instead of
   typing, so you can sort it on the drive home. On an iPhone you can even
-  [get Siri to open it](#hey-siri-put-claude-on).
+  [get Siri to open it](TIPS.md#hey-siri-put-claude-on).
 - Turn a certificate or course page into an entry, with the evidence attached.
 - Tell you where you're up to: hours by type, what's still missing, and your PDP.
 - Fix old entries, add to your PDP reflection, download your statement, and
@@ -95,99 +95,12 @@ ALWAYS
 
 </details>
 
-## Another option: no Claude account
+Rather do it yourself? The same steps are in [INSTALL.md](INSTALL.md). Already run
+Home Assistant? [Install it there instead](custom_components/README.md).
 
-Claude's still the one to go for, but there's a free iPhone app that needs no AI
-account and no key. **[Fred MCP Client](https://apps.apple.com/au/app/fred-mcp-client/id6813252497)**
-(someone else's app) runs on Apple's own AI. You need iOS 27 and an iPhone or iPad with Apple Intelligence.
-
-Duncan asked it for the year's CPD hours and it got them right. Nobody has tried
-logging with it yet, so for now it's a handy wee way to look things up.
-
-1. Make your helper with the **Deploy to Cloudflare** button, as in step 1 of
-   [the next section](#another-option-bring-your-own-ai-key).
-2. Open Fred's settings and tap **Cloud**. It's Apple's bigger AI. **Device** is a much smaller one.
-3. Next to **MCP Servers**, tap **+**, name it **CPD Helper** and add your helper's address.
-4. If it says **Not Connected**, tap the blue arrow and sign in with your RACGP details.
-5. Start a chat and say "I'm an MO, save my role" (or AVMO, SAVMO or RAVMO), then
-   ask "How many CPD hours do I have this year?"
-
-If you ask it to change anything, your helper sends you a link first. Nothing in
-myCPD changes until you've checked that page and tapped yes.
-
-## Another option: bring your own AI key
-
-Claude's still the easiest way in, and the free plan's enough, so skip this
-unless you're curious.
-
-You can also use the helper from a phone app that runs on your own AI account
-instead of a Claude plan. You pay for what you use, and you pick the model. Two
-apps can do it, and both are someone else's:
-
-- **[MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652)**
-  is free, for iPhone and iPad (iOS 26 or later). Duncan tried it
-  with an Anthropic key and Claude Haiku 5.5, and it looked up the year's hours
-  correctly. **Logging doesn't work yet:** the app stops with an error (its own, not
-  the helper's) before it gets to a draft, so use Claude for that. The app's free
-  On-device AI isn't up to looking things up either (more below). There's
-  a paid Pro version, but you only need that for voice chats or lots of servers.
-- **Joey** is for iPhone and Android and costs about $8 ($7.99 on iPhone, $6.99
-  on Android in January 2027). Nobody has tried it with the helper on a real phone yet.
-
-1. **Make your helper.** Tap the button, sign in to Cloudflare (free), say yes
-   to connecting GitHub, tap **Deploy** and wait.
-
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)
-2. **Open your helper's address on your phone.** The "Nearly done" page has a
-   **Copy** button for the address, and these steps for both apps.
-
-**MCP Agent**
-
-1. Get [MCP Agent](https://apps.apple.com/au/app/mcp-agent/id6784016652) and open it.
-2. Tap **☰**, then **Engine**, and pick who does the thinking. **Cloud** uses your
-   own Anthropic or OpenAI key, and is the one to go for. **On-device** is free and
-   stays on your phone, but it's a much smaller model. Duncan asked it three
-   times for the year's CPD hours, and it never found them.
-3. Back on the front screen, tap **+**, name it **myCPD** and paste your helper's
-   address.
-4. When your helper's sign-in page opens, use your RACGP details. If it doesn't
-   open, tap the refresh arrow at the top.
-5. Open **Chat with the agent** and say "I'm an MO, save my role" (or AVMO, SAVMO
-   or RAVMO). Then try "show my CPD progress".
-
-If it says it can't see your CPD, check there's no red error under myCPD on the
-front screen, then ask for the tool by name, such as `get_profile` (your role) or
-`progress` (your hours).
-
-**Joey**
-
-Get it for [iPhone](https://apps.apple.com/au/app/joey-mcp-client/id6759186174)
-or [Android](https://play.google.com/store/apps/details?id=com.kaiserapps.joey),
-then follow the Joey steps on the "Nearly done" page. In Joey you connect an [OpenRouter](https://openrouter.ai) account, or your own
-key for a service that works the same way as OpenAI's.
-
-Whichever app you pick, set a spending limit on your AI account while you're at it.
-
-**What would a year cost?** For about 40 entries plus the year-end bits, my rough
-guess is under US$5 with Claude Haiku, or US$15 to US$70 with Claude Sonnet.
-That's worked out from [January 2027 prices](https://platform.claude.com/docs/en/about-claude/pricing),
-not measured, and OpenRouter (Joey only) may add a fee. Long chats cost more, so start a new
-one each time.
-
-**Got a model running at home?** Joey can also connect to one through something
-like Ollama or LM Studio, and then there's nothing to pay per chat. I haven't
-tried it with the helper. Your computer has to be on and your phone has to be able to
-reach it (don't open it up to the whole internet to do that), and smaller models
-are more likely to get things muddled, so read each change before you tap yes.
-
-**Saving works a wee bit differently.** Claude shows you a draft and waits for
-your yes. Joey doesn't make the AI ask. MCP Agent says it does, but that hasn't
-been checked with the helper. So with either one your helper asks: you get a link,
-check what's about to change, tap the button, then go back and say "done".
-Nothing in myCPD changes until you've tapped it.
-
-Certificates go through an upload link instead of the chat. This is all new, so if
-you try either app, tell Duncan how it went.
+**No Claude account?** There's a [free iPhone app that needs no AI account](OTHER-APPS.md#fred-free-no-ai-account).
+It's good for looking up your hours, but it hasn't saved an entry yet. You can also
+[bring your own AI key](OTHER-APPS.md#bring-your-own-ai-key).
 
 ## Before you change anything, back up
 
@@ -205,268 +118,30 @@ email. Claude will offer the first time anyway.
 - AVMOs: "How am I going against the IAM minimums?", "Give me the blank IAM forms" or "Make my 2026 AVMO logbook for Serco." Claude fills in the official forms for you (or gives you a page that does), and you check and sign them.
 - DAMEs: "CASA last renewed me in March 2025 for 3 years. What counts so far?"
 - ACAsM: "Am I on track for ACAsM this year?"
-- ACAsM registrars: "Fill in my ACAsM logbook from this term's CPD." [Here's how that works](#acasm-registrars-your-logbook).
+- ACAsM registrars: "Fill in my ACAsM logbook from this term's CPD." [Here's how that works](ACASM.md).
 
-## "Hey Siri, put Claude on"
-
-Got an iPhone? A wee shortcut lets you start talking to Claude without touching
-your phone. It takes about a minute, and the free plan's fine.
-
-1. Open Apple's **Shortcuts** app and tap **+**.
-2. Search for **Claude** and choose **Start Voice Conversation**. (Not "Open
-   App", which opens Claude but doesn't start listening.)
-3. Tap the name at the top, choose **Rename** and call it **Put Claude on**.
-
-Now say "Hey Siri, put Claude on", then tell Claude what you did: "Log an hour's
-practice meeting on asthma from yesterday." The shortcut's name is what Siri
-listens for, so call it whatever you like.
-
-Try it once before you rely on it in the car. Siri may ask you to unlock your
-phone first, and if Claude can't see your CPD, open a chat and check CPD is
-turned on in the **+** menu. Can't find the action? Update the Claude app.
-
-## Which Claude model on the free plan?
-
-Go with **Sonnet** if you can, but it's not critical. It's the more capable of
-the two models you get for free, so the drafts may need less fixing. **Haiku**
-is lighter and will do the job too, so switch to it if you keep hitting your
-usage limit. Talking counts towards the same limit as typing.
-
-Whichever you use, you still see the draft before anything's saved.
-
-If you'll be dictating in the car, pick the model before you set off. Voice mode
-starts with whichever one you last used in a typed chat, so choose Sonnet there
-once. Use hands-free rather than push-to-talk, so there's no button to hold.
-
-### Only add the connectors you'll use
-
-The free plan gives you one custom connector, and that's the spot CPD takes. You
-can still add ready-made ones from Claude's own list, like Gmail, but don't add
-a pile of them just because you can. Connectors can eat into your usage limit,
-so stick to the ones you actually use, and switch off any you don't need for
-that chat in the **+** menu.
-
-## ACAsM registrars: your logbook
-
-Log it once in myCPD, and let the logbook sort itself out.
-
-1. **Tell it you're a registrar:** "I'm an ACAsM registrar, save that." You only
-   do this once.
-2. **Log things as you go.** Courses, site visits, talks, mini-CEXs: chat about
-   them like any other CPD and attach the signed form or certificate. Claude
-   adds a wee line to the notes saying where it belongs in the logbook.
-3. **At the end of term, or the year,** say "Fill in my ACAsM logbook". Claude
-   shows you what's going where and what's missing, then gives you a link.
-4. **Open the link and pick your logbook,** or start a new one if you haven't
-   got one yet. Save the updated copy, and use that one next time.
-
-Your pilot medicals go straight into that file, on your own phone or computer.
-Each update keeps them. Please don't put applicants' names or reference numbers
-in myCPD or the chat. The logbook never needs them there.
-
-Have a read through before you send it to anyone. Ratings, comments and
-signatures are still for you and your supervisor.
-
-### The College's forms too
-
-Training plan, learning needs, reflection, mini-CEX, case-based discussion,
-critical appraisal, supervisor report: ask for one by name. "Help me with my
-mini-CEX form for Tuesday's case", say.
-
-Claude asks what happened, helps you write your bits, and gives you a link that
-types them into the form. Your assessor's and supervisor's parts stay blank,
-because those are theirs to write. Once everyone's signed, send the form back to
-Claude to attach to the activity, and it's all in the one place.
-
-Keep patients out of it: no names, numbers or anything that gives them away.
+**Logging something from 2027?** myCPD has a new form, and the helper can't fill in
+all of it yet. Claude writes the entry and gives you a link with it filled in. You
+choose the activity type, read the declaration and submit it in myCPD.
 
 ## Is it safe?
 
-- Nothing gets saved without your yes. You always see the draft first. (In Fred, Joey or MCP Agent, you tap yes on a page of your own helper.)
-- It runs in your own free Cloudflare account, not on anyone else's server.
-  Your password and your CPD only ever go between Claude, your helper and
-  RACGP. More under [Privacy](#privacy).
-- It costs nothing. Claude's free plan allows one custom connector, and that's
-  all this needs.
+- **Nothing gets saved without your yes.** You always see the draft first.
+- **It's yours.** The helper runs in your own free Cloudflare account, and the
+  maintainer can't see your CPD. Your password is encrypted and only ever goes to
+  RACGP's sign-in.
+- **Claude sees what's in the chat,** as with any chat, so keep patients out of it.
+- **AVMOs and ACAsM registrars:** to fetch the blank official forms, your helper first
+  shows the maintainer's store your RACGP sign-in pass. It has your name and member
+  number in it, and could open your myCPD for about an hour. The store doesn't save it.
+
+All the detail, including how to remove everything, is in [PRIVACY.md](PRIVACY.md).
+
+## More
+
+- [Tips](TIPS.md): Siri, which free Claude model to pick, and making your usage go further
+- [ACAsM registrars](ACASM.md): your logbook and the College's forms
+- [Other apps](OTHER-APPS.md): Fred, MCP Agent, Joey and the rest
+- [Updates](INSTALL.md#updates): they arrive by themselves
 
 > Shared between colleagues. Not made or endorsed by RACGP.
-
----
-
-## Set it up yourself
-
-Rather do it yourself? Here are the same steps.
-
-1. **Make free accounts** with your personal email (skip any you have):
-   [Claude](https://claude.ai), [Cloudflare](https://dash.cloudflare.com/sign-up)
-   and [GitHub](https://github.com/signup). **Continue with Google** or
-   **Continue with Apple** is quickest. With Apple, choose **Share My Email**,
-   because Cloudflare can't recover an account made with a hidden email.
-2. **Make your helper:** tap the button below, sign in to Cloudflare, say yes
-   to connecting GitHub, tap **Deploy** and wait. Open your new helper's
-   address and tap the first **Copy** button on the "Nearly done" page.
-
-   [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dmacwalter/mycpd-helper)
-3. **Connect it to Claude:** on a computer, open
-   [claude.ai/settings/connectors](https://claude.ai/settings/connectors) and
-   tap **Add custom connector**. In the iPhone app, go to **Settings, Plugins**
-   and tap **+**. Name it **CPD**, paste the address, tap **Add**, then
-   **Connect**, and sign in with your RACGP details. The address works with or
-   without `/mcp` on the end, so there's nothing to check or type.
-4. **Let Claude reach your helper:** open
-   [claude.ai/settings/capabilities](https://claude.ai/settings/capabilities),
-   turn on **Code execution and file creation** and **Use the internet while
-   making files**, and add your own helper's address under **Allowed websites**
-   (without `https://` and `/mcp`). That lets Claude send certificates and
-   fetch year-end forms by itself. Nowhere to add a website? The free plan may
-   only allow package managers. Skip it, and Claude gives you a link to tap
-   instead.
-5. **Tell it your role:** start a new chat, turn on CPD in the **+** menu and
-   type **I'm an MO, save my role** (or AVMO, SAVMO or RAVMO). It decides which
-   rules and tools you get. AVMOs who send CPD to Serco, say that too.
-6. **Check it works:** type **check my CPD helper**.
-
-**Make Claude use it every time (optional).** Say: "Make me a skill called
-log-cpd: whenever I talk about RACGP CPD, use my CPD helper connector and
-follow its rules." Tap **Save** on the card Claude shows.
-
-More detail: [INSTALL.md](INSTALL.md).
-
-<details>
-<summary><b>Already run Home Assistant? Install it there instead</b></summary>
-
-
-For people who already run Home Assistant and connect their AI app to it
-through ha-mcp. Handy when your one free Claude connector is already used by
-Home Assistant, and it also works with other AI apps that can run Home
-Assistant actions (untested). No Cloudflare account needed, but the
-Marketplace asks you to connect a free [GitHub account](https://github.com/signup)
-once, read-only.
-
-Buttons (they open your own Home Assistant; the first time, it asks for its address):
-
-[![Open in Home Assistant Marketplace (HACS)](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dmacwalter&repository=mycpd-helper&category=integration) [![Add the myCPD helper integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=mycpd)
-
-1. Tap the first button, or in Home Assistant open **Settings, Marketplace** (called HACS before
-   November 2026). Choose **Add from link** and enter
-   `https://github.com/dmacwalter/mycpd-helper` (type **Integration**).
-2. Download **myCPD helper (RACGP)** and restart Home Assistant.
-3. Tap the second button, or go to **Settings, Devices & services, Add integration, myCPD helper**: sign in
-   with your RACGP details and pick your role.
-4. In your AI app: "Use the mycpd actions in Home Assistant, starting with mycpd.get_rules."
-
-Full steps and how evidence files work: [Home Assistant install](custom_components/README.md).
-
-For a skill, say: "Make me a skill called log-cpd: whenever I talk about RACGP
-CPD, use the mycpd actions in Home Assistant with return_response, starting
-with mycpd.get_rules, and follow those rules."
-
-</details>
-
-<details>
-<summary><b>Other AI apps (untested)</b></summary>
-
-The helper is a standard MCP connector, so other AI apps that let you add a
-custom connector by web address should work. Apart from Fred, Joey and MCP Agent, none
-has been tested. Checked 19 December 2026 (those three: 2 January 2027); plans change often.
-
-| App | Custom connectors | Plan | In Australia? |
-| --- | --- | --- | --- |
-| **Claude** | Yes, tested | Free (one) or paid | Yes |
-| [Fred](#another-option-no-claude-account) (iPhone, iPad) | Looks up hours on an iPhone with Apple's cloud AI; logging not tried yet | Free app, no AI account or key | Yes |
-| [Joey](#another-option-bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
-| [MCP Agent](#another-option-bring-your-own-ai-key) (iPhone, iPad) | Looks up hours on an iPhone with your own key (Claude Haiku 5.5); free On-device AI doesn't manage it; logging stops with an error in the app | Free app, your own AI key or on-device | Yes |
-| ChatGPT | Yes, on the web | Paid | Yes |
-| Grok | Yes | Any | No limit stated |
-| Mistral Vibe | Yes | Free or Pro | No limit stated |
-| Perplexity | Yes | Pro and up | No limit stated |
-| Gemini, Meta Muse | Yes | Not stated | Not yet (US only) |
-| Microsoft Copilot | Work accounts only | - | - |
-
-If you try one, tell Duncan how it went.
-
-</details>
-
-## Privacy
-
-Your helper runs in **your own** Cloudflare account, and your CPD goes straight
-between Claude, your helper and RACGP. Nobody else, including the maintainer,
-can see it.
-
-Kept in your Cloudflare account:
-
-- your RACGP password, encrypted so that only your Claude connection can unlock
-  it, and only ever sent to RACGP's sign-in;
-- your role (MO, AVMO, SAVMO or RAVMO), your ACAsM standing if you gave one,
-  and any minimum hours you set yourself;
-- for AVMOs: which entries you've marked as aviation-related, IAM flags you've
-  said are fine, how long each attached reflection is, whether you send CPD to
-  IAM or an employer such as Serco (and the address, if you gave one), and when
-  CASA last renewed you as a DAME, if you said. Your name is asked only when
-  you make year-end reports, and is never saved;
-- files for up to an hour: evidence on its way to myCPD, and statements waiting
-  to be downloaded.
-
-If you use Fred, Joey, MCP Agent or YamabikoChat, a change waiting for your yes is kept there too, for up to an hour.
-
-Two things leave that path:
-
-- What you type and attach in the chat is seen by Claude, as with any chat. In
-  Joey, it and the CPD it looks up go to the AI service you chose instead:
-  OpenRouter and the company behind the model, unless you set up another (or
-  your own computer, if you run a model at home). In MCP Agent, that's Anthropic
-  or OpenAI, or nobody if you pick On-device. In Fred, it's Apple's Private Cloud
-  Compute, or nobody if you pick Device. Each
-  has its own privacy rules, so have a look before you start, and keep patients
-  out of it.
-- Once a week your helper fetches the wording of its myCPD requests from the
-  maintainer's store. Nothing about you goes with it: no name, email, member
-  number, username or sign-in. The store keeps and logs nothing.
-
-That's from version 0.6.7. Older versions show the store the pass RACGP gave
-them at sign-in, which has your name, member number and username in it, and
-they carry on doing that until they update. The store doesn't look at it,
-save it or log it.
-
-AVMOs only: the blank official IAM and Serco forms are kept for people who can
-sign in to RACGP. The first time you ask for them, or make a year-end logbook,
-your helper shows the store the pass RACGP gave it at sign-in. RACGP puts your
-name, member number and username in that pass, and until it expires (about an
-hour after sign-in) it could also open your myCPD. The store checks it's
-genuine, doesn't save or log it, and hands back a forms pass. After that only
-the forms pass is sent. It's the same for everyone, so it says nothing about
-who you are. Your sign-in pass is sent again only if you set the helper up from
-scratch, or if the maintainer withdraws the forms pass.
-
-Claude then fills the forms in itself, using a small script from your helper
-that works offline. So Claude sees what goes on the form, including your PMKeyS
-number if you give it. You can leave that blank and write it in yourself. The
-blank forms and the script stay on your helper for an hour, then they're gone.
-
-If Claude can't fetch the forms, it gives you a link to a page on your own
-helper that fills them in your browser. The filled forms, and any blank
-forms you choose there, stay on your phone or computer. Your helper fetches the free software that page runs
-on (Python) from two public sites, jsDelivr and PyPI, and sends them nothing
-about you.
-
-ACAsM registrars: the same kind of page updates your logbook and fills the
-College's forms. The file you pick, pilot medicals and all, is opened in your browser and never sent anywhere.
-If you've told the helper you're a registrar, it also fetches the College's blank
-logbook or form from the store (if it's there), using the same forms pass as above.
-
-To remove everything, delete the connector in Claude and the Worker in
-Cloudflare.
-
-## Updates
-
-A GitHub Action in your copy pulls the latest release every morning (Mondays
-only if you set up before 21 December 2026; to change that, edit the cron line in
-.github/workflows/update.yml to "17 18 * * *"), and Cloudflare
-redeploys it. Changes to the CPD rules' wording reach your helper within a few
-hours without that. Ask Claude "is my CPD helper up to date?" to check; if an
-update is waiting, Claude tells you how to install it straight away (GitHub,
-your copy of mycpd-helper, Actions, Weekly update, Run workflow).
-
-If you'd rather choose when to update, open your copy on GitHub, tap Actions,
-then Weekly update, then the "..." menu and **Disable workflow**. You'd then
-miss fixes until you turn it back on.

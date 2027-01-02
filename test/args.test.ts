@@ -6,6 +6,7 @@ import { checkDraft, quickLogLink } from "../src/rules";
 import { formsYear, lastYearNote } from "../src/year-end";
 import { TOOLS } from "../src/tools";
 import { MyCpd } from "../src/mycpd";
+import { memoryKv } from "./memory-kv";
 
 const fix = (tool: string, a: unknown) => fixArgs(a, TOOLS.find((t) => t.name === tool)!.inputSchema);
 
@@ -54,4 +55,12 @@ test("2027 entries go to myCPD's own form, with the title in its title box", asy
   assert.equal(check("2026-12-31").how_to_log, undefined);
   const m = new MyCpd({} as any, {} as any, "UA"); // would fail on the empty pack if it got as far as sending
   await assert.rejects(m.save({ title: "Made-up course", date: "2027-01-02", ea_hours: 1, rp_hours: 0, mo_hours: 0, program_levels: [], notes: "" }, null, []), /declaration/);
+});
+
+test("the first time a role is saved, the AI is told what to offer next, and only then", async () => {
+  const c = { kv: memoryKv({ "rules:live": { failed: true } }), origin: "https://x.test", ua: "UA", memberId: "M1" } as any;
+  const save = (a: any) => TOOLS.find((t) => t.name === "set_profile")!.run(a, c) as Promise<any>;
+  const first = await save({ role: "AVMO" });
+  assert.match(first.first_use, /backup_all.*tag_avmo/);
+  assert.equal((await save({ role: "MO" })).first_use, undefined);
 });

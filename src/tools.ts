@@ -119,7 +119,7 @@ export const TOOLS: Tool[] = [
       await setProfile(c.kv, c.memberId, p);
       const t = await liveRules(c.kv);
       const added = [...(isAviation(p) && !isAviation(cur) ? [t.avmo] : []), ...(inAcasm(p) && !inAcasm(cur) ? [t.acasm] : [])];
-      return { saved: profileOut(p), year_end_sets: setsFor(p), ...(added.length ? { rules_added: added.join("\n\n") } : {}), note: "Saved. Follow the rules from get_rules, plus any added here, from now on in this chat; no new chat is needed." };
+      return { saved: profileOut(p), year_end_sets: setsFor(p), ...(added.length ? { rules_added: added.join("\n\n") } : {}), note: "Saved. Follow the rules from get_rules, plus any added here, from now on in this chat; no new chat is needed.", ...(cur ? {} : { first_use: firstUse(isAviation(p)) }) };
     },
   },
   {
@@ -852,6 +852,10 @@ Before any CPD work in a chat, call get_rules once and follow what it returns. T
 
 Always: show a draft and wait for a clear yes before saving, changing or deleting anything. Never inflate hours. If sign-in fails, say so and don't retry.`;
 
+/** Given once, when the role is first saved, so apps without Claude's setup prompt get a proper first use. */
+const firstUse = (aviation: boolean) => ["Before the first change, offer to back up their CPD (backup_all, from last year).",
+  "Offer to show their progress for the year in a few lines.", ...(aviation ? ["Offer to check for aviation entries without the AVMO prefix (tag_avmo, preview)."] : []),
+  "Then ask what they'd like to do. Keep it short: one offer at a time, and skip the rest if they asked for something else."].join(" ");
 const SETUP = "No profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile, which returns any rules to add. Don't ask for their name or employer now.";
 
 export function friendlyError(e: unknown): string {
