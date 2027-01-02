@@ -7,6 +7,7 @@ import { formsYear, lastYearNote } from "../src/year-end";
 import { TOOLS } from "../src/tools";
 import { MyCpd } from "../src/mycpd";
 import { memoryKv } from "./memory-kv";
+import { PACK } from "./racgp-calls";
 
 const fix = (tool: string, a: unknown) => fixArgs(a, TOOLS.find((t) => t.name === tool)!.inputSchema);
 
@@ -53,7 +54,7 @@ test("2027 entries go to myCPD's own form, with the title in its title box", asy
   const check = (date: string) => checkDraft({ title: "Made-up course", date, ea_hours: 1, notes: "" } as any, { today: "2027-01-02" }) as any;
   assert.match(check("2027-01-02").how_to_log, /quick_log_link/);
   assert.equal(check("2026-12-31").how_to_log, undefined);
-  const m = new MyCpd({} as any, {} as any, "UA"); // would fail on the empty pack if it got as far as sending
+  const m = new MyCpd({} as any, PACK, "UA"); // the made-up pack is the store before the 2027 form
   await assert.rejects(m.save({ title: "Made-up course", date: "2027-01-02", ea_hours: 1, rp_hours: 0, mo_hours: 0, program_levels: [], notes: "" }, null, []), /declaration/);
 });
 

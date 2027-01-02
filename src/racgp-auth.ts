@@ -67,9 +67,12 @@ export async function signIn(username: string, password: string, cfg: Config): P
   });
   if (a.status === 401) throw new SignInError("Your RACGP username or password wasn't accepted. Check them and try again.", true);
   if (a.status === 429) throw new SignInError(LIMITED);
+  if (a.status >= 500) throw notWorking(a.status); // it may have counted the password, so it isn't sent a second way
   if (a.status === 200) {
     const body: any = await a.json().catch(() => null);
     if (!body) throw notWorking("no readable answer");
+    if (body.status === "LOCKED_OUT") throw new SignInError("RACGP says this account is locked. Unlock it or reset your password on RACGP's own sign-in page, check you can sign in there, then come back.", true);
+    if (body.status === "PASSWORD_EXPIRED") throw new SignInError("Your RACGP password has expired. Change it on RACGP's own sign-in page, check you can sign in there, then come back.", true);
     if (body.status !== "SUCCESS")
       throw new SignInError("Your RACGP account asks for an extra sign-in step (probably MFA), which this helper can't do yet.");
     const q = new URLSearchParams({

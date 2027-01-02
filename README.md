@@ -120,9 +120,9 @@ email. Claude will offer the first time anyway.
 - ACAsM: "Am I on track for ACAsM this year?"
 - ACAsM registrars: "Fill in my ACAsM logbook from this term's CPD." [Here's how that works](ACASM.md).
 
-**Logging something from 2027?** myCPD has a new form, and the helper can't fill in
-all of it yet. Claude writes the entry and gives you a link with it filled in. You
-choose the activity type, read the declaration and submit it in myCPD.
+**Logging something from 2027?** myCPD now also asks for an activity type and a
+declaration. Claude suggests the type, and explains the declaration once a
+year. After that, each draft just ends with "Declare and save?".
 
 ## Is it safe?
 

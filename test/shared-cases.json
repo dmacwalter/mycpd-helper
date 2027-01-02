@@ -2006,7 +2006,8 @@
      "EA hours must be in 0.5 h steps."
     ],
     "warnings": [
-     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.",
+     "myCPD needs notes or evidence for 2027 entries."
     ],
     "today": "2026-12-22",
     "total_hours": 0.3,

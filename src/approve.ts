@@ -6,12 +6,13 @@
 // button. What then runs is what the page showed, not what the AI sends next.
 // Claude asks by itself and never comes through here.
 
-import { isAviation, isNewForm, NEW_FORM, todayBrisbane } from "./rules";
-import { getProfile, getUploadSlot, newApproval, getApproval, decide, decision, dropApproval, type Approval } from "./store";
+import { isAviation, isNewForm, NEW_FORM, DECLARATION, DECLARATION_LINE, EVIDENCE_NEEDED, TYPE_NEEDED, todayBrisbane } from "./rules";
+import { getProfile, declared, getUploadSlot, newApproval, getApproval, decide, decision, dropApproval, type Approval } from "./store";
+import { canSaveNewForm, getPack } from "./mycpd";
 import { INSTRUCTIONS, type Ctx, type Tool } from "./tools";
 
-type Row = [label: string, value: string];
-type Shown = Pick<Approval, "heading" | "button" | "rows"> | { answer: unknown };
+type Row = [label: string, value: string, more?: string];
+type Shown = (Pick<Approval, "heading" | "button" | "rows"> & { args?: unknown }) | { answer: unknown };
 type Run = (name: string, args: any) => Promise<any>;
 
 const hours = (x: any) => (["EA", "RP", "MO"] as const).map((k) => [k, Number(x[`${k.toLowerCase()}_hours`] ?? x.types?.[k] ?? 0)] as const).filter(([, h]) => h).map(([k, h]) => `${k} ${h} h`).join(", ") || "none";
@@ -26,24 +27,34 @@ async function uploads(c: Ctx, id: unknown): Promise<string> {
   return list(slot.files.map((f) => f.name));
 }
 
-const changeable = (x: any) => { if (isNewForm(x.date)) throw new Error(NEW_FORM); return x; };
+/** Stops before the page when the 2027 form can't be sent yet, so nobody approves something that can't be saved. */
+const canSave = async (c: Ctx, ...dates: unknown[]) => !dates.some(isNewForm) || canSaveNewForm(await getPack(c.kv));
+const changeable = async (c: Ctx, x: any) => { if (!(await canSave(c, x.date))) throw new Error(NEW_FORM); return x; };
+/** The line in full on the year's first entry, then a short one. The button is the declaration each time. */
+const declaration = async (c: Ctx, date: unknown): Promise<Row> =>
+  ["Declaration to myCPD", (await declared(c.kv, c.memberId, String(date))) ? "Tapping the button makes the same declaration as before." : DECLARATION_LINE.replace(/ You'll see this.*$/, " Tapping the button makes that declaration."), DECLARATION];
 
 /** What each tool that changes myCPD would do, in words for the page. answer: nothing to approve, so say this instead. */
 const SHOW: Record<string, (a: any, c: Ctx, run: Run) => Promise<Shown>> = {
   quick_log: async (a, c, run) => {
-    if (isNewForm(a.date)) return { answer: await run("quick_log", a) }; // saves nothing, gives the myCPD link
+    const isNew = isNewForm(a.date);
+    if (!(await canSave(c, a.date))) return { answer: await run("quick_log", a) }; // saves nothing, gives the myCPD link
     const check = await run("check_draft", { ...a, key: undefined });
     if (!check.ok) return { answer: { saved: false, errors: check.errors } };
-    return { heading: "Save this to myCPD?", button: "Save it", rows: [
-      ["Title", check.title_as_saved], ["Date", `${a.date}${daysAgo(String(a.date))}`], ["Hours", hours(a)], ["Program-level requirements", list(a.program_levels)], ["Notes", String(a.notes ?? "") || "none"],
-      ...(a.upload_id ? [["Evidence", await uploads(c, a.upload_id)] as Row] : []), ...(check.warnings?.length ? [["Worth checking", check.warnings.join("\n")] as Row] : []),
+    if (isNew && !a.upload_id && String(a.notes ?? "").trim().length < 3) return { answer: { saved: false, errors: [EVIDENCE_NEEDED] } };
+    return { heading: "Save this to myCPD?", button: isNew ? "Declare and save" : "Save it", ...(isNew ? { args: { ...a, declaration_agreed: true } } : {}), rows: [
+      ["Title", check.title_as_saved], ...(isNew ? [["Activity type", String(a.activity_type)] as Row] : []), ["Date", `${a.date}${daysAgo(String(a.date))}`], ["Hours", hours(a)], ["Program-level requirements", list(a.program_levels)], ["Notes", String(a.notes ?? "") || "none"],
+      ...(a.upload_id ? [["Evidence", await uploads(c, a.upload_id)] as Row] : []), ...(check.warnings?.length ? [["Worth checking", check.warnings.join("\n")] as Row] : []), ...(isNew ? [await declaration(c, a.date)] : []),
     ] };
   },
   update_activity: async (a, c, run) => {
     const x = await run("get_activity", { key: a.key }), rows: Row[] = [entry(x)];
-    if (isNewForm(x.date) || isNewForm(a.date)) return { answer: { saved: false, errors: [NEW_FORM] } };
+    const isNew = isNewForm(a.date ?? x.date);
+    if (!(await canSave(c, x.date, a.date))) return { answer: { saved: false, errors: [NEW_FORM] } };
     const change = (label: string, was: unknown, now: unknown) => { if (String(was) !== String(now)) rows.push([label, `${now}\n(was: ${was})`]); };
+    if (isNew && !a.activity_type && !x.activity_type && !isNewForm(x.date)) return { answer: { saved: false, errors: [TYPE_NEEDED] } };
     if (a.title !== undefined) change("Title", x.title, a.title);
+    if (a.activity_type) change("Activity type", x.activity_type ?? "none", a.activity_type);
     if (a.date !== undefined) change("Date", x.date, a.date);
     for (const k of ["EA", "RP", "MO"]) { const v = a[`${k.toLowerCase()}_hours`]; if (v !== undefined) change(`${k} hours`, x.types?.[k] ?? 0, v); }
     if (a.program_levels !== undefined) change("Program-level requirements", list(x.program_levels), list(a.program_levels));
@@ -51,16 +62,16 @@ const SHOW: Record<string, (a: any, c: Ctx, run: Run) => Promise<Shown>> = {
     if (a.notes !== undefined) rows.push(["Replace the notes with", String(a.notes) || "nothing"], ["Notes now", x.notes || "none"]);
     if (a.append_notes) rows.push(["Add to the notes", String(a.append_notes)]);
     if (a.upload_id) rows.push(["Add evidence", await uploads(c, a.upload_id)]);
-    return rows.length > 1 ? { heading: "Change this entry?", button: "Change it", rows } : { answer: { saved: false, errors: ["Nothing would change."] } };
+    return rows.length > 1 ? { heading: "Change this entry?", button: isNew ? "Declare and save" : "Change it", ...(isNew ? { args: { ...a, declaration_agreed: true } } : {}), rows: isNew ? [...rows, await declaration(c, a.date ?? x.date)] : rows } : { answer: { saved: false, errors: ["Nothing would change."] } };
   },
   delete_activity: async (a, _c, run) => {
     const x = await run("get_activity", { key: a.key });
     if (x.title.trim() !== String(a.title).trim()) return { answer: { deleted: false, error: `The title doesn't match the entry ("${x.title}"). Nothing deleted.` } };
     return { heading: "Delete this entry?", button: "Delete it", rows: [entry(x), ["Hours", hours(x)], ["Notes", x.notes || "none"], ["Attachments", list(x.attachments)], ["Careful", "This can't be undone."]] };
   },
-  attach_uploads: async (a, c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(changeable(await run("get_activity", { key: a.key }))), ["Files", await uploads(c, a.upload_id)]] }),
-  attach_file: async (a, _c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(changeable(await run("get_activity", { key: a.key }))), ["File", `${a.name} (about ${Math.max(1, Math.round(String(a.base64).length * 0.75 / 1024))} KB)`]] }),
-  attach_text_document: async (a, _c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(changeable(await run("get_activity", { key: a.key }))), ["Heading", String(a.title)], ["Text", String(a.text)]] }),
+  attach_uploads: async (a, c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(await changeable(c, await run("get_activity", { key: a.key }))), ["Files", await uploads(c, a.upload_id)]] }),
+  attach_file: async (a, c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(await changeable(c, await run("get_activity", { key: a.key }))), ["File", `${a.name} (about ${Math.max(1, Math.round(String(a.base64).length * 0.75 / 1024))} KB)`]] }),
+  attach_text_document: async (a, c, run) => ({ heading: "Attach this to myCPD?", button: "Attach it", rows: [entry(await changeable(c, await run("get_activity", { key: a.key }))), ["Heading", String(a.title)], ["Text", String(a.text)]] }),
   append_pdp: async (a) => ({ heading: "Add this to your PDP?", button: "Add it", rows: [["Year", String(a.year ?? "this year")], ["Added to the annual review and reflection", String(a.text)]] }),
   tag_avmo: (a, c, run) => tagging(a, c, run, true),
   untag_avmo: (a, c, run) => tagging(a, c, run, false),
@@ -151,7 +162,7 @@ export async function approveRoute(request: Request, kv: KVNamespace, page: (bod
       : "<h1>No worries</h1><p>Nothing has changed. Go back to the chat and say what you'd like different.</p>");
   }
   return show(`<h1>${esc(p.heading)}</h1>
-<dl>${p.rows.map(([k, v]) => `<dt class="note">${esc(k)}</dt><dd style="margin:0 0 1rem;white-space:pre-wrap;overflow-wrap:anywhere">${esc(v)}</dd>`).join("")}</dl>
+<dl>${p.rows.map(([k, v, more]) => `<dt class="note">${esc(k)}</dt><dd style="margin:0 0 1rem;white-space:pre-wrap;overflow-wrap:anywhere">${esc(v)}${more ? `<details><summary>Read it in full</summary>${esc(more)}</details>` : ""}</dd>`).join("")}</dl>
 <form method="post"><button name="decision" value="yes">${esc(p.button)}</button><button name="decision" value="no">No, go back</button></form>
 <p class="note">Check it's right: this is what will be sent to myCPD. This page works for an hour.</p>`);
 }

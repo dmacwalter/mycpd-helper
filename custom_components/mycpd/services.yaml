@@ -76,7 +76,7 @@ set_requirements:
           - acasm
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: true
       selector: &id004
         number:
@@ -101,7 +101,7 @@ set_requirements:
       name: Minimums
       description: 'Hours: total, EA, RP, MO, RP_MO.'
       required: false
-      selector: &id019
+      selector: &id020
         object: null
     include_pdp:
       name: Include PDP
@@ -140,7 +140,7 @@ progress:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     config_entry_id: *id001
@@ -150,7 +150,7 @@ list_activities:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     title_contains:
@@ -198,7 +198,12 @@ check_draft:
       description: YYYY-MM-DD (Brisbane time).
       required: true
       selector: *id005
-    ea_hours: &id009
+    activity_type: &id009
+      name: Activity type
+      description: 'Needed from 2027: kind of activity in a few words, such as Course or Practice meeting.'
+      required: false
+      selector: *id002
+    ea_hours: &id010
       name: EA hours
       description: Educational activity hours, 0.5 h steps.
       required: false
@@ -208,32 +213,32 @@ check_draft:
           max: 24
           step: 0.5
           mode: box
-    rp_hours: &id010
+    rp_hours: &id011
       name: RP hours
       description: Reviewing performance hours, 0.5 h steps.
       required: false
       selector: *id006
-    mo_hours: &id011
+    mo_hours: &id012
       name: MO hours
       description: Measuring outcomes hours, 0.5 h steps.
       required: false
       selector: *id006
-    program_levels: &id012
+    program_levels: &id013
       name: Program level requirements
       description: CSP, HI and/or EP ticks.
       required: false
-      selector: &id014
+      selector: &id015
         select:
           options:
           - CSP
           - HI
           - EP
           multiple: true
-    notes: &id013
+    notes: &id014
       name: Notes
       description: At most 1000 characters.
       required: false
-      selector: &id015
+      selector: &id016
         text:
           multiline: true
     key:
@@ -249,16 +254,17 @@ email_search_hints:
     config_entry_id: *id001
 quick_log_link:
   name: Quick Log link
-  description: 'Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft
-    instead. Saves nothing by itself and has no expiry.'
+  description: 'Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails, or quick_log or check_draft says to use it: if check_draft finds an error, fix the
+    draft instead. Saves nothing by itself and has no expiry.'
   fields:
     title: *id007
     date: *id008
-    ea_hours: *id009
-    rp_hours: *id010
-    mo_hours: *id011
-    program_levels: *id012
-    notes: *id013
+    activity_type: *id009
+    ea_hours: *id010
+    rp_hours: *id011
+    mo_hours: *id012
+    program_levels: *id013
+    notes: *id014
     config_entry_id: *id001
 quick_log:
   name: Log CPD (Quick Log)
@@ -266,16 +272,22 @@ quick_log:
   fields:
     title: *id007
     date: *id008
-    ea_hours: *id009
-    rp_hours: *id010
-    mo_hours: *id011
-    program_levels: *id012
-    notes: *id013
+    activity_type: *id009
+    ea_hours: *id010
+    rp_hours: *id011
+    mo_hours: *id012
+    program_levels: *id013
+    notes: *id014
+    declaration_agreed:
+      name: Declaration agreed
+      description: 'From 2027: true only after the user said yes to ''Declare and save?''.'
+      required: false
+      selector: *id003
     paths:
       name: Evidence files
       description: Up to 5 files in Media or mycpd/evidence.
       required: false
-      selector: &id016
+      selector: &id017
         text:
           multiple: true
     config_entry_id: *id001
@@ -298,6 +310,16 @@ update_activity:
       description: YYYY-MM-DD (Brisbane time).
       required: false
       selector: *id005
+    activity_type:
+      name: Activity type
+      description: 'Needed from 2027: kind of activity in a few words, such as Course or Practice meeting.'
+      required: false
+      selector: *id002
+    declaration_agreed:
+      name: Declaration agreed
+      description: 'From 2027: true only after the user said yes to ''Declare and save?''.'
+      required: false
+      selector: *id003
     ea_hours:
       name: EA hours
       description: Educational activity hours, 0.5 h steps.
@@ -317,27 +339,27 @@ update_activity:
       name: Program level requirements
       description: CSP, HI and/or EP ticks.
       required: false
-      selector: *id014
+      selector: *id015
     notes:
       name: Notes
       description: At most 1000 characters.
       required: false
-      selector: *id015
+      selector: *id016
     add_program_levels:
       name: Add program levels
       description: Ticks to add.
       required: false
-      selector: *id014
+      selector: *id015
     append_notes:
       name: Append notes
       description: Text added below the notes.
       required: false
-      selector: *id015
+      selector: *id016
     paths:
       name: Evidence files
       description: Up to 5 files in Media or mycpd/evidence.
       required: false
-      selector: *id016
+      selector: *id017
     config_entry_id: *id001
 delete_activity:
   name: Delete activity
@@ -367,7 +389,7 @@ attach_files:
       name: Evidence files
       description: Up to 5 files in Media or mycpd/evidence.
       required: true
-      selector: *id016
+      selector: *id017
     config_entry_id: *id001
 attach_file:
   name: Attach small file
@@ -387,7 +409,7 @@ attach_file:
       name: Base64
       description: The file's contents.
       required: true
-      selector: *id015
+      selector: *id016
     config_entry_id: *id001
 attach_text_document:
   name: Attach text as PDF
@@ -407,7 +429,7 @@ attach_text_document:
       name: Text
       description: The approved text.
       required: true
-      selector: *id015
+      selector: *id016
     document_type:
       name: Document type
       description: reflection or other; default from the title.
@@ -468,7 +490,7 @@ get_pdp:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     config_entry_id: *id001
@@ -480,10 +502,10 @@ append_pdp:
       name: Text
       description: Text to add.
       required: true
-      selector: *id015
+      selector: *id016
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     config_entry_id: *id001
@@ -493,10 +515,10 @@ statement:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
-    return_content: &id017
+    return_content: &id018
       name: Return content
       description: Also return the file itself (base64, up to 2 MB).
       required: false
@@ -517,7 +539,7 @@ backup_all:
       description: Include statement PDFs (default yes).
       required: false
       selector: *id003
-    return_content: *id017
+    return_content: *id018
     config_entry_id: *id001
 iam_progress:
   name: IAM AVMO progress
@@ -525,7 +547,7 @@ iam_progress:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     include_pdp:
@@ -577,7 +599,7 @@ blank_forms:
       name: Set
       description: iam or serco_ahs.
       required: true
-      selector: &id018
+      selector: &id019
         select:
           options:
           - iam
@@ -597,77 +619,77 @@ avmo_logbook:
           - iam
           - serco_ahs
           - generic
-    year: &id020
+    year: &id021
       name: Year
       description: CPD year. Always give the year the user names; default last year in January to April, otherwise this year.
       required: false
       selector: *id004
-    pool: &id021
+    pool: &id022
       name: Pool (generic)
       description: Which body's entries the generic layout uses.
       required: false
-      selector: *id018
-    include_pdp: &id022
+      selector: *id019
+    include_pdp: &id023
       name: Include PDP
       description: 'Default from the body''s rules: Serco yes, IAM no.'
       required: false
       selector: *id003
-    name: &id023
+    name: &id024
       name: Name
       description: As printed on the Serco forms; printed only.
       required: false
       selector: *id002
-    family_name: &id024
+    family_name: &id025
       name: Family name
       description: Printed only.
       required: false
       selector: *id002
-    given_names: &id025
+    given_names: &id026
       name: Given names
       description: Printed only.
       required: false
       selector: *id002
-    title: &id026
+    title: &id027
       name: Rank or title
       description: Printed only.
       required: false
       selector: *id002
-    role: &id027
+    role: &id028
       name: Role printed
       description: AVMO, RAVMO or SAVMO; default the profile's.
       required: false
       selector: *id002
-    unit: &id028
+    unit: &id029
       name: Unit
       description: 'IAM: usually left for the user.'
       required: false
       selector: *id002
-    pmkeys: &id029
+    pmkeys: &id030
       name: PMKeyS
       description: 'IAM: usually left for the user. Never saved.'
       required: false
       selector: *id002
-    signed_on: &id030
+    signed_on: &id031
       name: Signed on
       description: YYYY-MM-DD, optional.
       required: false
       selector: *id005
-    use_signature: &id031
+    use_signature: &id032
       name: Use signature
       description: Only with the user's consent.
       required: false
       selector: *id003
-    descriptions: &id032
+    descriptions: &id033
       name: Descriptions
       description: Activity key to a short description.
       required: false
-      selector: *id019
-    templates: &id033
+      selector: *id020
+    templates: &id034
       name: Templates
       description: 'coversheet and/or log: a path to the user''s own blank form.'
       required: false
-      selector: *id019
-    return_content: *id017
+      selector: *id020
+    return_content: *id018
     config_entry_id: *id001
 year_end_forms:
   name: Year-end forms
@@ -684,21 +706,21 @@ year_end_forms:
           - serco_ahs
           - generic
           multiple: true
-    year: *id020
-    pool: *id021
-    include_pdp: *id022
-    name: *id023
-    family_name: *id024
-    given_names: *id025
-    title: *id026
-    role: *id027
-    unit: *id028
-    pmkeys: *id029
-    signed_on: *id030
-    use_signature: *id031
-    descriptions: *id032
-    templates: *id033
-    return_content: *id017
+    year: *id021
+    pool: *id022
+    include_pdp: *id023
+    name: *id024
+    family_name: *id025
+    given_names: *id026
+    title: *id027
+    role: *id028
+    unit: *id029
+    pmkeys: *id030
+    signed_on: *id031
+    use_signature: *id032
+    descriptions: *id033
+    templates: *id034
+    return_content: *id018
     config_entry_id: *id001
 acasm_reference:
   name: ACAsM reference
@@ -740,7 +762,7 @@ acasm_progress:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     config_entry_id: *id001
@@ -750,7 +772,7 @@ acasm_summary:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     layout:
@@ -776,17 +798,17 @@ acasm_summary:
       name: Activity codes
       description: Activity key to ACAsM portal Activity Code.
       required: false
-      selector: *id019
+      selector: *id020
     notes:
       name: Notes
       description: Activity key to Notes for the portal.
       required: false
-      selector: *id019
+      selector: *id020
     descriptions:
       name: Descriptions
       description: Activity key to a short description.
       required: false
-      selector: *id019
+      selector: *id020
     signed_on:
       name: Signed on
       description: YYYY-MM-DD, optional.
@@ -801,14 +823,14 @@ acasm_logbook:
       name: Mode
       description: preview (default) makes nothing; make gives the page.
       required: false
-      selector: &id034
+      selector: &id035
         select:
           options:
           - preview
           - make
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     from:
@@ -825,7 +847,7 @@ acasm_logbook:
       name: Lines
       description: Activity key to the line's text, once the user agrees.
       required: false
-      selector: *id019
+      selector: *id020
     config_entry_id: *id001
 acasm_form:
   name: ACAsM registrar form
@@ -849,7 +871,7 @@ acasm_form:
       name: Mode
       description: preview (default) makes nothing; make gives the page.
       required: false
-      selector: *id034
+      selector: *id035
     key:
       name: Activity key
       description: The myCPD entry it's about.
@@ -859,7 +881,7 @@ acasm_form:
       name: Fields
       description: Field to text, as preview lists them, once the user agrees.
       required: false
-      selector: *id019
+      selector: *id020
     registrar:
       name: Registrar
       description: Name; on this form only, not saved.
@@ -891,7 +913,7 @@ acasm_form:
           mode: box
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     config_entry_id: *id001
@@ -901,14 +923,14 @@ tag_avmo:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     mode:
       name: Mode
       description: preview changes nothing; apply needs keys the user confirmed.
       required: false
-      selector: &id035
+      selector: &id036
         select:
           options:
           - preview
@@ -917,7 +939,7 @@ tag_avmo:
       name: Keys
       description: Activity keys.
       required: false
-      selector: &id036
+      selector: &id037
         text:
           multiple: true
     config_entry_id: *id001
@@ -927,17 +949,17 @@ untag_avmo:
   fields:
     year:
       name: Year
-      description: CPD year; default this year.
+      description: CPD year. Always give the year the user names; default this year.
       required: false
       selector: *id004
     mode:
       name: Mode
       description: preview changes nothing; apply needs keys.
       required: false
-      selector: *id035
+      selector: *id036
     keys:
       name: Keys
       description: Activity keys.
       required: false
-      selector: *id036
+      selector: *id037
     config_entry_id: *id001

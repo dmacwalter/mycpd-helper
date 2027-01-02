@@ -23,6 +23,10 @@ IDX = {
 }
 LIMITED = "RACGP is limiting sign-ins right now. Wait a few minutes before trying again."
 MFA = "Your RACGP account asks for an extra sign-in step (probably MFA), which this helper can't do yet."
+STOPPED = {
+    "LOCKED_OUT": "RACGP says this account is locked. Unlock it or reset your password on RACGP's own sign-in page, check you can sign in there, then come back.",
+    "PASSWORD_EXPIRED": "Your RACGP password has expired. Change it on RACGP's own sign-in page, check you can sign in there, then come back.",
+}
 
 
 class SignInError(Exception):
@@ -126,9 +130,13 @@ async def sign_in(username: str, password: str, client_id: str) -> dict:
             raise SignInError("Your RACGP username or password wasn't accepted. Check them and try again.", rejected=True)
         if status == 429:
             raise SignInError(LIMITED)
+        if status >= 500:  # it may have counted the password, so it isn't sent a second way
+            raise _not_working(status)
         if status == 200:
             if body is None:
                 raise _not_working("no readable answer")
+            if body.get("status") in STOPPED:
+                raise SignInError(STOPPED[body["status"]], rejected=True)
             if body.get("status") != "SUCCESS":
                 raise SignInError(MFA)
             q = urlencode({

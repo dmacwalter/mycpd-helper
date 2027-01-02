@@ -1,13 +1,14 @@
 // quick_log's temporary key and the check_draft fixes, run through the real
 // tools with a fake myCPD (fetch) and an in-memory KV.
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, setKeyWaitMs, type Ctx } from "../src/tools";
 import { checkDraft, plrMentioned, aiTells, todayBrisbane, toMyCpdDate } from "../src/rules";
 import { findNewKey, isProvisionalKey } from "../src/keys";
 import { PACK } from "./racgp-calls";
 
-// The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+// A fixed day on myCPD's old form; new-form.test.ts covers 2027.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T02:00:00Z") });
 const D = "2026-12-31";
 const TEMP = "23-50#completed#00000000-0000-4000-8000-000000000001#self_recorded";
 const REAL = "23-50#completed#10000001";
@@ -54,7 +55,7 @@ function fakeMyCpd(tempLists: number) {
 
 async function ctx(role = "MO"): Promise<Ctx> {
   const kv = new FakeKv();
-  await kv.put("racgp:query_pack:v2", JSON.stringify(PACK));
+  await kv.put("racgp:query_pack:v3", JSON.stringify(PACK));
   await kv.put("profile:M1", JSON.stringify({ role }));
   return { kv: kv as unknown as KVNamespace, origin: "https://x.test", ua: "UA", memberId: "M1", session: async () => ({ accessToken: "AT", memberId: "M1", expiresAt: 9e12 }) };
 }

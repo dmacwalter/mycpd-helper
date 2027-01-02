@@ -52,7 +52,7 @@ test("a bad pack is refused, and never saved", async () => {
 });
 
 test("a bad pack saved earlier is replaced", async () => {
-  const kv = fakeKv({ "racgp:query_pack:v2": JSON.stringify({ ...PACK, graphql_url: "https://evil.example/graphql" }) });
+  const kv = fakeKv({ "racgp:query_pack:v3": JSON.stringify({ ...PACK, graphql_url: "https://evil.example/graphql" }) });
   assert.equal((await withStore(PACK, () => getPack(kv))).graphql_url, PACK.graphql_url);
 });
 

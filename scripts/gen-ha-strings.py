@@ -14,10 +14,12 @@ T = {"text": {"text": None}, "period": {"number": {"min": 1, "max": 3, "mode": "
      "flag_action": {"select": {"options": ["dismiss", "restore"]}}, "size": {"number": {"min": 1, "max": 15728640, "mode": "box"}}, "keys": {"text": {"multiple": True}}, "count": {"number": {"min": 1, "max": 500, "mode": "box"}}}
 F = {
  "key": ("Activity key", "The activity's key, from list_activities.", "text", True),
- "year": ("Year", "CPD year; default this year.", "year", False),
+ "year": ("Year", "CPD year. Always give the year the user names; default this year.", "year", False),
  "forms_year": ("Year", "CPD year. Always give the year the user names; default last year in January to April, otherwise this year.", "year", False),
  "title": ("Title", "Aviation titles start 'AVMO: '.", "text", True),
  "date": ("Date", "YYYY-MM-DD (Brisbane time).", "date", True),
+ "activity_type": ("Activity type", "Needed from 2027: kind of activity in a few words, such as Course or Practice meeting.", "text", False),
+ "declaration_agreed": ("Declaration agreed", "From 2027: true only after the user said yes to 'Declare and save?'.", "bool", False),
  "ea_hours": ("EA hours", "Educational activity hours, 0.5 h steps.", "num", False),
  "rp_hours": ("RP hours", "Reviewing performance hours, 0.5 h steps.", "num", False),
  "mo_hours": ("MO hours", "Measuring outcomes hours, 0.5 h steps.", "num", False),
@@ -35,7 +37,7 @@ FORM_FIELDS = {
     "year": None, "pool": None, "include_pdp": None,
     **{k: None for k in ("name", "family_name", "given_names", "title", "role", "unit", "pmkeys")},
     "signed_on": None, "use_signature": None, "descriptions": None, "templates": None, "return_content": None}
-DRAFT = {k: f(k) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")}
+DRAFT = {k: f(k) for k in ("title", "date", "activity_type", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")}
 FORM_FIELDS.update(year=f("forms_year"), pool=x("Pool (generic)", "Which body's entries the generic layout uses.", "pool"),
     include_pdp=x("Include PDP", "Default from the body's rules: Serco yes, IAM no.", "bool"),
     name=x("Name", "As printed on the Serco forms; printed only.", "text"), family_name=x("Family name", "Printed only.", "text"),
@@ -65,10 +67,10 @@ S = {
  "check_draft": ("Check draft", "Checks a draft against the rules and for duplicates. Never saves. key rechecks an edit.",
     {**DRAFT, "key": f("key", False, description="Only to recheck an edit.")}),
  "email_search_hints": ("Email search hints", "Senders and search terms for finding unlogged CPD in email, and what to skip.", {}),
- "quick_log_link": ("Quick Log link", "Prefilled myCPD Quick Log link for the user to log it themselves. For activities dated from 1 January 2027, or when sign-in or quick_log fails: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.", DRAFT),
- "quick_log": ("Log CPD (Quick Log)", "Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.", {**DRAFT, "paths": f("paths")}),
+ "quick_log_link": ("Quick Log link", "Prefilled myCPD Quick Log link for the user to log it themselves. Only when sign-in or quick_log fails, or quick_log or check_draft says to use it: if check_draft finds an error, fix the draft instead. Saves nothing by itself and has no expiry.", DRAFT),
+ "quick_log": ("Log CPD (Quick Log)", "Saves a new Quick Log entry. Only after the user said yes to the draft. Optional evidence files.", {**DRAFT, "declaration_agreed": f("declaration_agreed"), "paths": f("paths")}),
  "update_activity": ("Update activity", "Changes a Quick Log entry after the user said yes. Fields left out keep their values.", {
-    "key": f("key"), **{k: f(k, False) for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")},
+    "key": f("key"), **{k: f(k, False) for k in ("title", "date", "activity_type", "declaration_agreed", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes")},
     "add_program_levels": x("Add program levels", "Ticks to add.", "plr"), "append_notes": x("Append notes", "Text added below the notes.", "multi"), "paths": f("paths")}),
  "delete_activity": ("Delete activity", "Deletes a Quick Log entry after the user confirmed. The title must match exactly.", {"key": f("key"), "title": f("title")}),
  "attach_files": ("Attach files", "Attaches files the user put in Home Assistant Media (or config/mycpd/evidence) to a Quick Log entry.", {"key": f("key"), "paths": f("paths", True)}),

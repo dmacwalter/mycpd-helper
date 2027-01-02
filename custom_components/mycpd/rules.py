@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .client import today
-from .const import NEW_FORM, NEW_FORM_NEXT, NOTES_MAX, PLRS, is_new_form
+from .const import DECLARATION_LINE, DECLARATION_NEXT, DECLARE_AND_SAVE, EVIDENCE_NEEDED, NEW_FORM, NEW_FORM_NEXT, TYPE_NEEDED, NOTES_MAX, PLRS, is_new_form
 
 _R = json.loads((Path(__file__).parent / "rules.json").read_text())
 RULES_VERSION = _R["version"]
@@ -158,7 +158,7 @@ def _similar(a: str, b: str) -> bool:
     return common / max(1, min(len(wa), len(wb))) >= 0.6
 
 
-def check_draft(d: dict, role: str | None = None, existing: list | None = None, today_: str | None = None, keep_date: bool = False) -> dict:
+def check_draft(d: dict, role: str | None = None, existing: list | None = None, today_: str | None = None, keep_date: bool = False, can_save_new: bool = False, declared: bool = False) -> dict:
     errors, warnings = [], []
     now = today_ or today()
     title = (d.get("title") or "").strip()
@@ -189,6 +189,11 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
         errors.append(f"Notes are {len(notes)} characters; myCPD allows {NOTES_MAX} ({len(notes) - NOTES_MAX} over).")
     if not keep_date and len(notes.split()) < 10:
         warnings.append("The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.")
+    new_form = is_new_form(date)
+    if new_form and can_save_new and not (d.get("activity_type") or "").strip():
+        errors.append(TYPE_NEEDED)
+    if new_form and len(notes.strip()) < 3:
+        warnings.append(EVIDENCE_NEEDED)
     levels = d.get("program_levels") or []
     bad = [x for x in levels if x not in PLRS]
     if bad:
@@ -224,7 +229,9 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
             warnings.append(f'Possible duplicate: "{e["title"]}" on {e["date"]}' + (f' ({e["kind"]})' if e.get("kind") else "") + ".")
     ago = 0 if keep_date or not is_real_date(date) else (dt.date.fromisoformat(now) - dt.date.fromisoformat(date)).days
     out = {"ok": not errors, "errors": errors, "warnings": warnings, "today": now,
-           **({"how_to_log": f"{NEW_FORM} Use quick_log_link instead. {NEW_FORM_NEXT}"} if not errors and is_new_form(date) else {}),
+           **({} if errors or not new_form else {"declaration_next": DECLARE_AND_SAVE} if can_save_new and declared
+              else {"declaration": DECLARATION_LINE, "declaration_next": DECLARATION_NEXT} if can_save_new
+              else {"how_to_log": f"{NEW_FORM} Use quick_log_link instead. {NEW_FORM_NEXT}"}),
            **({"date_note": f"The draft is dated {ago} day{'' if ago == 1 else 's'} before today. If the user said today, or gave no date, use {now}."} if ago > 0 else {}), "total_hours": total, "notes_length": len(notes), "notes_limit": NOTES_MAX}
     if len(notes) > NOTES_MAX:
         out["notes_over_by"] = len(notes) - NOTES_MAX
@@ -232,7 +239,10 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
 
 
 def quick_log_link(d: dict) -> str:
-    p = [("activity_details" if is_new_form(d.get("date")) else "logName", d.get("title") or "")]
+    if is_new_form(d.get("date")):
+        p = [("activity_details", d.get("title") or "")] + ([("logName", d["activity_type"])] if d.get("activity_type") else [])
+    else:
+        p = [("logName", d.get("title") or "")]
     for k in ("ea_hours", "rp_hours", "mo_hours"):
         if d.get(k):
             p.append((k, str(d[k])))

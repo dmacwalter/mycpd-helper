@@ -1,6 +1,6 @@
 // Every tool that changes something, one after another on a made-up myCPD that
 // remembers what was saved. Nothing real is contacted.
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, setKeyWaitMs, type Ctx } from "../src/tools";
 import { addUploadFiles, getSettings, getTags, getUploadSlot } from "../src/store";
@@ -8,12 +8,13 @@ import { todayBrisbane, toMyCpdDate } from "../src/rules";
 import { PACK } from "./racgp-calls";
 import { memoryKv } from "./memory-kv";
 
-// The last day on myCPD's old form: the helper doesn't save 2027 entries yet. Back to today once it does (by 28 February 2027, when 2026 closes).
+// A fixed day on myCPD's old form; new-form.test.ts covers 2027.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T02:00:00Z") });
 const D = "2026-12-31", Y = Number(D.slice(0, 4));
 setKeyWaitMs(0);
 
 function setup() {
-  const kv = memoryKv({ "racgp:query_pack:v2": PACK, "profile:M1": { role: "AVMO" }, "rules:live": { failed: true } });
+  const kv = memoryKv({ "racgp:query_pack:v3": PACK, "profile:M1": { role: "AVMO" }, "rules:live": { failed: true } });
   const rows = new Map<string, any>([["prov", { activitykey: "prov", date: toMyCpdDate(D), title: "Aviation webinar from a provider", hours: 1, cpd_types: [{ type: "EA", hours: 1 }], history_record_type: "PROV_ACT" }]]);
   let pdp: any = { pdp_type: "template", pdp_status: "In progress", goals: "Made-up goal", annual_review_and_reflection: "First line.", cpdActivityPlans: [], attachments: [] };
   const uploaded: string[] = [];

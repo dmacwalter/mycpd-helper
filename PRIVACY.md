@@ -11,7 +11,8 @@ Kept in your Cloudflare account:
 - your RACGP password, encrypted so that only your Claude connection can unlock
   it, and only ever sent to RACGP's sign-in;
 - your role (MO, AVMO, SAVMO or RAVMO), your ACAsM standing if you gave one,
-  and any minimum hours you set yourself;
+  any minimum hours you set yourself, and which years you've seen myCPD's
+  declaration in;
 - for AVMOs: which entries you've marked as aviation-related, IAM flags you've
   said are fine, how long each attached reflection is, whether you send CPD to
   IAM or an employer such as Serco (and the address, if you gave one), and when

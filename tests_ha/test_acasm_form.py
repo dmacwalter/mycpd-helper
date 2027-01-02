@@ -13,7 +13,7 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from .test_forms import act
-from .test_integration import Y, call, entry  # noqa: F401  (entry is a fixture)
+from .test_integration import D, Y, call, entry  # noqa: F401  (entry is a fixture)
 
 pypdf = pytest.importorskip("pypdf")
 from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, FloatObject, NameObject, TextStringObject  # noqa: E402

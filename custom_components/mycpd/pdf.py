@@ -3,6 +3,7 @@ plain text documents (reflections) and simple forms (logbooks)."""
 from __future__ import annotations
 
 import re
+import unicodedata
 
 W, H = 595.28, 841.89
 _CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
@@ -16,11 +17,21 @@ def width(s: str, size: float) -> float:
     return sum(WIDTHS.get(c, 556) for c in s) * size / 1000
 
 
-def ascii_(s: str) -> str:
-    s = re.sub("[\u2018\u2019]", "'", s)
-    s = re.sub("[\u201c\u201d]", '"', s)
-    s = re.sub("[\u2013\u2014]", "-", s).replace("\u2026", "...")
-    return re.sub(r"[^\x20-\x7e\n]", "?", s)
+# What the built-in fonts can print is Latin-1, so accents, degrees and micro stay. Signs that
+# change the meaning ("SpO2 \u2265 94%") are spelled out; anything still unprintable shows as "?".
+_SPELLED = [("\r\n?", "\n"), ("[\t\u00a0\u2000-\u200a\u202f]", " "), ("[\u200b-\u200d\ufeff\u00ad]", ""), ("[\u2018\u2019]", "'"), ("[\u201c\u201d]", '"'),
+            ("[\u2010-\u2015\u2212\u2022\u25cf]", "-"), ("\u2026", "..."), ("\u2265", ">="), ("\u2264", "<="), ("\u2260", "not equal to"), ("\u2248", "~"), ("\u2192", "->"),
+            ("\u2191", "up "), ("\u2193", "down "), ("\u03bc", "\u00b5"), ("\u03b1", "alpha"), ("\u03b2", "beta")]
+
+
+def printable(s: str) -> str:
+    for a, b in _SPELLED:
+        s = re.sub(a, b, s)
+
+    def plain(m: re.Match) -> str:
+        t = "".join(c for c in unicodedata.normalize("NFKD", m[0]) if not unicodedata.category(c).startswith("M"))
+        return re.sub(r"[^\x20-\x7e\xa1-\xff]", "?", t)
+    return re.sub(r"[^\x20-\x7e\xa1-\xff\n]", plain, s)
 
 
 def esc(s: str) -> str:
@@ -29,7 +40,7 @@ def esc(s: str) -> str:
 
 def wrap(text: str, size: float, maxw: float) -> list[str]:
     out = []
-    for para in ascii_(text or "").split("\n"):
+    for para in printable(text or "").split("\n"):
         if not para.strip():
             out.append("")
             continue
@@ -58,7 +69,7 @@ def _assemble(pages: list[list[str]], footer: str = "", size: tuple[float, float
     kids = []
     n = len(pages)
     for i, ops in enumerate(pages):
-        foot = [f"BT /F1 8 Tf 42 30 Td ({esc(ascii_(footer))}) Tj ET", f"BT /F1 8 Tf {W - 92:.2f} 30 Td (Page {i + 1} of {n}) Tj ET"] if footer else []
+        foot = [f"BT /F1 8 Tf 42 30 Td ({esc(printable(footer))}) Tj ET", f"BT /F1 8 Tf {W - 92:.2f} 30 Td (Page {i + 1} of {n}) Tj ET"] if footer else []
         body = "\n".join(ops + foot)
         content = add(f"<< /Length {len(body)} >>\nstream\n{body}\nendstream")
         kids.append(add(f"<< /Type /Page /Parent {pages_obj} 0 R /MediaBox [0 0 {size[0]} {size[1]}] /Resources << /Font << /F1 {f1} 0 R /F2 {f2} 0 R >> >> /Contents {content} 0 R >>"))
@@ -77,7 +88,7 @@ def _assemble(pages: list[list[str]], footer: str = "", size: tuple[float, float
 
 def overlay_pdf(items: list[tuple[float, float, str, float, bool]], size: tuple[float, float] = (W, H)) -> bytes:
     """One page of text placed at exact points (x, y, text, font size, bold), for stamping onto a form."""
-    return _assemble([[f"BT /F{2 if b else 1} {s} Tf {x:.2f} {y:.2f} Td ({esc(ascii_(t))}) Tj ET" for x, y, t, s, b in items]], size=size)
+    return _assemble([[f"BT /F{2 if b else 1} {s} Tf {x:.2f} {y:.2f} Td ({esc(printable(t))}) Tj ET" for x, y, t, s, b in items]], size=size)
 
 
 def text_pdf(title: str, body: str) -> bytes:
@@ -120,7 +131,7 @@ class Doc:
             self.new_page()
 
     def text(self, x, y, s, size=10, bold=False):
-        self.ops.append(f"BT /F{2 if bold else 1} {size} Tf {x:.2f} {y:.2f} Td ({esc(ascii_(s))}) Tj ET")
+        self.ops.append(f"BT /F{2 if bold else 1} {size} Tf {x:.2f} {y:.2f} Td ({esc(printable(s))}) Tj ET")
 
     def box(self, x, y, w, h):
         self.ops.append(f"0.6 w {x:.2f} {y:.2f} {w:.2f} {h:.2f} re S")

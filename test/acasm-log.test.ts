@@ -17,7 +17,7 @@ import { memoryKv } from "./memory-kv";
 
 async function make({ acasm = "registrar", store = true } = {}) {
   const asked: string[] = [];
-  const kv = memoryKv({ "racgp:query_pack:v2": PACK, "profile:M1": { role: "RAVMO", acasm }, "store:forms_pass": "forms_one" });
+  const kv = memoryKv({ "racgp:query_pack:v3": PACK, "profile:M1": { role: "RAVMO", acasm }, "store:forms_pass": "forms_one" });
   const item = { activitykey: "k1", date: toMyCpdDate("2026-03-01"), title: "AVMO: Made-up course", hours: 1, cpd_types: [{ type: "EA", hours: 1 }], history_record_type: "QUICK_LOG",
     description: `Said "hi" \\n 😀\nACAsM log: course; location: Brisbane`, program_levels: [], attachments: [] };
   globalThis.fetch = (async (u: any, init: any) => {

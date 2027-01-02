@@ -71,9 +71,23 @@ def from_mycpd(value: str | None) -> str:
         return str(value)[:10]
 
 
+def can_save_new_form(pack: dict) -> bool:
+    """Whether the store's requests can carry the 2027 form's title, type and declaration."""
+    q = pack["queries"]
+    return (bool(re.search(r"\$activitydetails\b", q["saveQuickLog"]) and re.search(r"\$agreedToDeclaration\b", q["saveQuickLog"]))
+            and all(re.search(r"\bactivity_details\b", q[n]) for n in ("activityByKey", "listActivities")))
+
+
+def _titles(a: dict) -> dict:
+    """An entry's title. On the 2027 form it has a field of its own, and what was the title is the activity type."""
+    if is_new_form(from_mycpd(a.get("date"))) and (a.get("activity_details") or "").strip():
+        return {"title": a["activity_details"], "activity_type": a.get("title")}
+    return {"title": a.get("title")}
+
+
 def _activity(a: dict) -> dict:
     return {
-        "key": a.get("activitykey"), "date": from_mycpd(a.get("date")), "title": a.get("title"), "hours": a.get("hours"),
+        "key": a.get("activitykey"), "date": from_mycpd(a.get("date")), **_titles(a), "hours": a.get("hours"),
         "types": {t["type"]: t["hours"] for t in (a.get("cpd_types") or [])},
         "kind": a.get("history_record_type") or a.get("activity_type"), "provider": a.get("provider_name"),
     }
@@ -142,8 +156,11 @@ class MyCpd:
         problem = pack_problem(pack)
         if problem:
             raise StoreError(f"The CPD helper's query store sent something unexpected ({problem}), so nothing was sent to RACGP. Tell Duncan.")
-        self.cache["pack"] = (pack, time.time() + PACK_TTL)
+        self.cache["pack"] = (pack, time.time() + (PACK_TTL if can_save_new_form(pack) else 3600))
         return pack
+
+    async def saves_new_form(self) -> bool:
+        return can_save_new_form(await self.pack())
 
     async def _raw(self, query: str, variables: dict) -> dict:
         s = await self.session()
@@ -205,6 +222,7 @@ class MyCpd:
         out = _activity(a)
         out.update(kind="QUICK_LOG", raw_date=a.get("date"), notes=a.get("description") or "",
                    program_levels=a.get("program_levels") or [],
+                   **({"declaration_agreed": bool(a.get("agreedtoDeclaration"))} if is_new_form(out["date"]) else {}),
                    attachments=[{k: x.get(k) for k in ("attachment_name", "attachment_type", "retrieval_key")} for x in a.get("attachments") or []])
         return out
 
@@ -309,15 +327,17 @@ class MyCpd:
         return out
 
     async def save(self, f: dict, key: str | None, attachments: list, raw_date: str | None = None) -> dict:
-        if is_new_form(f["date"]):  # every save goes through here
+        is_new = is_new_form(f["date"])
+        if is_new and not await self.saves_new_form():  # every save goes through here
             raise RuntimeError(NEW_FORM)
         cpd_types = [{"type": t, "hours": f[h]} for t, h in (("MO", "mo_hours"), ("RP", "rp_hours"), ("EA", "ea_hours")) if f[h] > 0]
         res = (await self._gql("saveQuickLog", {
             "activitykey": key, "hours": f["ea_hours"] + f["rp_hours"] + f["mo_hours"],
-            "date": raw_date or to_mycpd(f["date"]), "title": f["title"], "cpd_types": cpd_types,
+            "date": raw_date or to_mycpd(f["date"]), "title": (f.get("activity_type") or f["title"]) if is_new else f["title"], "cpd_types": cpd_types,
+            **({"activitydetails": f["title"], "agreedToDeclaration": f.get("declaration_agreed") is True} if is_new else {}),
             "program_levels": f["program_levels"], "description": (f["notes"] or "")[:NOTES_MAX], "attachments": attachments,
         })).get("saveQuickLogActivity") or {}
-        return {"key": res.get("activitykey") or key, "title": res.get("title") or f["title"]}
+        return {"key": res.get("activitykey") or key, "title": f["title"] if is_new else res.get("title") or f["title"]}
 
     async def real_key(self, date: str, title: str, before: set[str]) -> str | None:
         """The save answers with a temporary key; find the real one in the list (about 10 s)."""
@@ -344,7 +364,8 @@ class MyCpd:
 
 def fields_of(cur: dict) -> dict:
     return {"title": cur["title"], "date": cur["date"], "ea_hours": cur["types"].get("EA", 0), "rp_hours": cur["types"].get("RP", 0),
-            "mo_hours": cur["types"].get("MO", 0), "program_levels": cur["program_levels"], "notes": cur["notes"]}
+            "mo_hours": cur["types"].get("MO", 0), "program_levels": cur["program_levels"], "notes": cur["notes"],
+            **({"activity_type": cur.get("activity_type") or cur["title"], "declaration_agreed": cur.get("declaration_agreed")} if is_new_form(cur["date"]) else {})}
 
 
 def attachment_names(cur: dict) -> list[str]:
