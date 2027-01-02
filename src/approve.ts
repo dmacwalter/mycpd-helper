@@ -6,6 +6,7 @@
 // button. What then runs is what the page showed, not what the AI sends next.
 // Claude asks by itself and never comes through here.
 
+import { COLLEGES, type College } from "./colleges";
 import { isAviation, isNewForm, NEW_FORM, DECLARATION, DECLARATION_LINE, EVIDENCE_NEEDED, TYPE_NEEDED, todayBrisbane } from "./rules";
 import { getProfile, declared, getUploadSlot, newApproval, getApproval, decide, decision, dropApproval, type Approval } from "./store";
 import { canSaveNewForm, getPack } from "./mycpd";
@@ -75,18 +76,20 @@ const SHOW: Record<string, (a: any, c: Ctx, run: Run) => Promise<Shown>> = {
   append_pdp: async (a) => ({ heading: "Add this to your PDP?", button: "Add it", rows: [["Year", String(a.year ?? "this year")], ["Added to the annual review and reflection", String(a.text)]] }),
   tag_avmo: (a, c, run) => tagging(a, c, run, true),
   untag_avmo: (a, c, run) => tagging(a, c, run, false),
+  tag_college: (a, c, run) => tagging(a, c, run, !a.remove, `${COLLEGES[a.college as College].covers} CPD`),
 };
 
-async function tagging(a: any, c: Ctx, run: Run, adding: boolean): Promise<Shown> {
+async function tagging(a: any, c: Ctx, run: Run, adding: boolean, what = "aviation CPD"): Promise<Shown> {
   const all = (await run("list_activities", { year: a.year })).activities as any[];
   const picked = all.filter((x) => a.keys.includes(x.key));
   if (!picked.length) return { answer: { error: "None of those keys are in that year." } };
-  return { heading: adding ? "Mark these as aviation CPD?" : "Take the aviation mark off these?", button: adding ? "Mark them" : "Take it off", rows: picked.map((x) => [x.date, x.title]) };
+  return { heading: adding ? `Mark these as ${what}?` : `Take the ${what.replace(/ CPD$/, "")} mark off these?`, button: adding ? "Mark them" : "Take it off", rows: picked.map((x) => [x.date, x.title]) };
 }
 
 /** True when this call would change myCPD. Previews, and tools that only keep a setting in the helper, don't. */
 async function changesMyCpd(name: string, a: any, c: Ctx): Promise<boolean> {
   if (!Object.hasOwn(SHOW, name)) return false;
+  if (name === "tag_college") return a.mode === "apply" && !!a.keys?.length && !!(await getProfile(c.kv, c.memberId))?.colleges?.includes(a.college);
   if (!name.endsWith("tag_avmo")) return true;
   return a.mode === "apply" && !!a.keys?.length && isAviation(await getProfile(c.kv, c.memberId)); // otherwise the tool itself says what's missing
 }

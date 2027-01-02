@@ -135,3 +135,26 @@ def acasm_pdf(years: list[int], status: str, name: str, rows: list[dict], mn: di
         d.table(["Date", "Activity Code", "Activity Name", "EA", "MO", "RP", "Aero"], [1.2, 2.4, 4.4, 0.6, 0.6, 0.6, 0.6],
                 body + [["Total", "", "", _h(t["EA"]), _h(t["MO"]), _h(t["RP"]), ""]], size=8, align=["l", "l", "l", "r", "r", "r", "l"])
     return d.bytes()
+
+
+# ---------- other colleges ----------
+
+def college_csv(rows: list[dict]) -> str:
+    out, t = io.StringIO(), totals_of(rows)
+    w = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+    w.writerow(["Date", "Activity", "EA", "RP", "MO", "Total hours"])
+    for date, title, r in [*((_dmy(r["date"]), r["title"], r) for r in rows), ("", "Total", t)]:
+        w.writerow([date, title, _h(r["EA"]), _h(r["RP"]), _h(r["MO"]), _h(r["EA"] + r["RP"] + r["MO"])])
+    return out.getvalue()
+
+
+def college_pdf(year: int, covers: str, name: str, rows: list[dict]) -> bytes:
+    t = totals_of(rows)
+    d = Doc(f"CPD in {covers} {year}{', ' + name if name else ''}. From RACGP myCPD via CPD helper.")
+    d.heading(f"CPD in {covers}, {year}")
+    d.para("Taken from RACGP myCPD. EA is educational activities, RP is reviewing performance and MO is measuring outcomes.", 9)
+    d.fields([("Name", name), ("Period", f"01/01/{year} to 31/12/{year}")])
+    d.table(["Date", "Activity", "EA", "RP", "MO", "Total"], [1.3, 6, 0.7, 0.7, 0.7, 0.8],
+            [[_dmy(r["date"]), r["title"], _h(r["EA"]), _h(r["RP"]), _h(r["MO"]), _h(r["EA"] + r["RP"] + r["MO"])] for r in rows]
+            + [["Total", "", _h(t["EA"]), _h(t["RP"]), _h(t["MO"]), _h(t["total"])]], align=["l", "l", "r", "r", "r", "r"])
+    return d.bytes()

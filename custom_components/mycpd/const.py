@@ -2,7 +2,7 @@
 
 DOMAIN = "mycpd"
 BLOCKED = "blocked"  # cache flag after a rejected password: no more sign-ins until fixed
-VERSION = "0.10.8"
+VERSION = "0.11.1"
 
 OKTA = "https://okta.racgp.org.au"
 ISSUER = OKTA + "/oauth2/default"
@@ -25,6 +25,8 @@ CONF_IAM = "iam"                    # submits to the RAAF Institute of Aviation 
 CONF_EMPLOYER = "employer_submission"
 EMPLOYERS = ["none", "serco_ahs", "bupa", "defence"]  # only serco_ahs has official forms so far
 CONF_SUBMIT_EMAIL = "submission_email"  # where the employer set goes, if the user knows it
+CONF_COLLEGES = "colleges"  # other colleges they're a member of, whose CPD gets a title flag
+COLLEGES = ["legal", "aesthetic", "skin_cancer"]
 CONF_PROGRESS_SENSOR = "progress_sensor"
 
 UPLOAD_TTL = 15 * 60        # evidence upload links

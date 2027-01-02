@@ -6,7 +6,7 @@ T = {"text": {"text": None}, "period": {"number": {"min": 1, "max": 3, "mode": "
      "date": {"text": None}, "plr": {"select": {"options": ["CSP", "HI", "EP"], "multiple": True}},
      "paths": {"text": {"multiple": True}}, "role": {"select": {"options": ["MO", "AVMO", "SAVMO", "RAVMO"]}}, "acasm": {"select": {"options": ["none", "registrar", "associate", "fellow"]}},
      "acasm_layout": {"select": {"options": ["annual", "application"]}}, "acasm_section": {"select": {"options": ["caps", "codes", "training"]}},
-     "acasm_form": {"select": {"options": ["training_plan", "learning_needs", "reflection", "mini_cex", "case_discussion", "critical_appraisal", "supervisor_report"]}}, "semester": {"number": {"min": 1, "max": 2, "mode": "box"}},
+     "acasm_form": {"select": {"options": ["training_plan", "learning_needs", "reflection", "mini_cex", "case_discussion", "critical_appraisal", "supervisor_report"]}}, "college": {"select": {"options": ["legal", "aesthetic", "skin_cancer"]}}, "colleges": {"select": {"options": ["legal", "aesthetic", "skin_cancer"], "multiple": True}}, "semester": {"number": {"min": 1, "max": 2, "mode": "box"}},
      "log_mode": {"select": {"options": ["preview", "make"]}}, "mode": {"select": {"options": ["preview", "apply"]}}, "layout": {"select": {"options": ["iam", "serco_ahs", "generic"]}}, "sets": {"select": {"options": ["iam", "serco_ahs", "generic"], "multiple": True}},
      "pool": {"select": {"options": ["iam", "serco_ahs"]}}, "body": {"select": {"options": ["iam", "serco_ahs", "racgp", "acasm"]}},
      "req_kind": {"select": {"options": ["uploaded", "override"]}}, "employer": {"select": {"options": ["none", "serco_ahs", "bupa", "defence"]}},
@@ -52,7 +52,8 @@ S = {
     {"role": x("Role", "MO has no aviation credential.", "role"), "acasm": x("ACAsM standing", "ACAsM standing.", "acasm"),
      "iam": x("Submits to IAM", "Default: yes for AVMO, RAVMO and SAVMO, including contractors.", "bool"),
      "employer_submission": x("Employer submission", "serco_ahs has official forms; bupa and defence not yet.", "employer"),
-     "submission_email": x("Employer submission address", "Where the employer set goes, if known.", "text")}),
+     "submission_email": x("Employer submission address", "Where the employer set goes, if known.", "text"),
+     "colleges": x("Other colleges", "Only those the user says they're a member of; the whole list each time.", "colleges")}),
  "set_requirements": ("Set requirements", "The user's own requirements for a body and year: uploaded (wins) or override (beats defaults). Give source.", {
     "body": x("Body", "iam, serco_ahs, racgp or acasm.", "body", True), "year": f("year", True), "kind": x("Kind", "uploaded (default) or override.", "req_kind"),
     "source": x("Source", "The document and date the values come from.", "text"), "minimums": x("Minimums", "Hours: total, EA, RP, MO, RP_MO.", "obj"),
@@ -118,6 +119,11 @@ S = {
     "year": f("year"), "mode": x("Mode", "preview changes nothing; apply needs keys the user confirmed.", "mode"), "keys": x("Keys", "Activity keys.", "keys")}),
  "untag_avmo": ("Unmark AVMO", "Preview, then apply: removes the AVMO prefix or local tag. Aviation roles only.", {
     "year": f("year"), "mode": x("Mode", "preview changes nothing; apply needs keys.", "mode"), "keys": x("Keys", "Activity keys.", "keys")}),
+ "tag_college": ("Flag for another college", "Preview, then apply: starts Quick Log titles with LEGAL, AESTHETIC or SKIN CANCER, or tags other entries locally. Only for members of those colleges.", {
+    "college": x("College", "Which one.", "college", True), "year": f("year"), "mode": x("Mode", "preview changes nothing; apply needs keys the user confirmed.", "mode"), "keys": x("Keys", "Activity keys.", "keys"),
+    "remove": x("Remove", "Take the flag off instead.", "bool")}),
+ "college_cpd": ("CPD for another college", "A year's flagged entries and hours for one college, and entries that may be missing the flag. make also gives a PDF and a spreadsheet. Only for members of those colleges.", {
+    "college": x("College", "Which one.", "college", True), "year": f("forms_year"), "make": x("Make files", "Also make the PDF and spreadsheet.", "bool"), "name": x("Name", "Printed on the PDF only; not saved.", "text")}),
 }
 ENTRY = {"config_entry_id": {"name": "Account", "description": "Only with several accounts.", "required": False, "selector": {"config_entry": {"integration": "mycpd"}}}}
 out, tr = {}, {}
@@ -127,7 +133,7 @@ for k, (n, d, fields) in S.items():
     tr[k] = {"name": n, "description": d, "fields": {fk: {"name": fv["name"], "description": fv["description"]} for fk, fv in flds.items()}}
 yaml.safe_dump(out, open("services.yaml", "w"), sort_keys=False, width=200)
 PROFILE_LABELS = {"role": "Role", "acasm": "ACAsM standing", "iam": "Submit to the RAAF Institute of Aviation Medicine (IAM)",
-                  "employer_submission": "Employer submission", "submission_email": "Employer's submission address (optional)"}
+                  "employer_submission": "Employer submission", "submission_email": "Employer's submission address (optional)", "colleges": "Other colleges you're a member of"}
 strings = {
  "config": {
   "step": {
