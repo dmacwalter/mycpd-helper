@@ -12,6 +12,7 @@ import io
 import json
 import re
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 from urllib.parse import quote, unquote
@@ -28,14 +29,14 @@ from .client import StoreError, attachment_names, fields_of, is_provisional_key,
 from . import bodies, forms
 from .const import (
     DECLARATION, DECLARATION_LINE, DECLARATION_NEEDED, EVIDENCE_NEEDED, TYPE_NEEDED,
-    ACASM, BLOCKED, CONF_ACASM, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
+    ACASM, BLOCKED, COLLEGES, CONF_ACASM, CONF_COLLEGES, CONF_EMPLOYER, CONF_IAM, CONF_ROLE, CONF_SUBMIT_EMAIL, DOMAIN, EMPLOYERS, FOLDER, MAX_ATTACHMENTS, MAX_BYTES, PLRS,
     RETURN_CONTENT_MAX, ROLES, VERSION,
 )
-from .logbook import acasm_csv, acasm_pdf, ahs_pdf, iam_pdf, totals_of
+from .logbook import acasm_csv, acasm_pdf, ahs_pdf, college_csv, college_pdf, iam_pdf, totals_of
 from .pdf import text_pdf, word_count
 from .web import check_file, links, page_script
 from .rules import (
-    year_end_guide,
+    year_end_guide, COLLEGE_DATA, college_likelihood, has_college, set_college, split_flags,
     ACASM_REGISTRAR_NOTE, AVMO_PATTERNS as P, EMAIL_HINTS, OPTIONAL_NOTE, is_vague_title, RULE_TEXT, RULES_VERSION, acasm_minimums, aviation_likelihood, in_acasm, check_draft, has_avmo, is_aviation, is_optional_requirement,
     ACASM_FORMS, ACASM_LOG, form_values, is_real_date, sort_log, normalise_title, quick_log_link, NEW_FORM, NEW_FORM_NEXT, is_new_form, rules_for, with_avmo, without_avmo,
 )
@@ -121,8 +122,12 @@ class Ctx:
     def employer(self) -> str:
         return self.entry.options.get(CONF_EMPLOYER, "none")
 
+    @property
+    def colleges(self) -> list[str]:
+        return [x for x in COLLEGES if x in (self.entry.options.get(CONF_COLLEGES) or [])]
+
     def profile(self) -> dict:
-        return {"role": self.role, "iam": self.iam, "employer_submission": self.employer, "acasm": self.acasm,
+        return {"role": self.role, "iam": self.iam, "employer_submission": self.employer, "acasm": self.acasm, **({"colleges": self.colleges} if self.colleges else {}),
                 **({"submission_email": self.entry.options[CONF_SUBMIT_EMAIL]} if self.entry.options.get(CONF_SUBMIT_EMAIL) else {})}
 
     async def settings(self) -> dict:
@@ -153,6 +158,13 @@ class Ctx:
 
     async def save_tags(self, tags: set[str]) -> None:
         await self.data.tags.async_save(sorted(tags))
+
+    async def college_tags(self, college: str) -> set[str]:
+        return set(((await self.settings()).get("college_tags") or {}).get(college) or [])
+
+    async def save_college_tags(self, college: str, tags: set[str]) -> None:
+        st = await self.settings()
+        await self.save_settings({**st, "college_tags": {**(st.get("college_tags") or {}), college: sorted(tags)}})
 
     def out_dir(self) -> Path:
         media = self.hass.config.media_dirs.get("local")
@@ -199,6 +211,8 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | s
             res: dict = {"note": "This is for ACAsM (Australasian College of Aerospace Medicine) members and registrars, and no ACAsM standing is saved. For CPD hours or what's left to do, call mycpd.progress now instead; don't ask about ACAsM. Only if the user asked about ACAsM, ask their ACAsM standing (registrar, associate or fellow) and call mycpd.set_role with acasm first."}
         elif aviation is True and not is_aviation(c.role):
             res = {"note": "This is for aviation medical officers. The role is MO. For CPD hours or what's left to do, call mycpd.progress instead. If they hold an aviation credential, call mycpd.set_role first."}
+        elif aviation == "college" and call.data["college"] not in c.colleges:
+            res = {"note": f"This is for members of a college for {COLLEGE_DATA[call.data['college']]['covers']}, and the profile doesn't list one. For CPD hours or what's left to do, call mycpd.progress instead. Only if the user says they're a member, call mycpd.set_role with colleges first."}
         else:
             if c.data.cache.get(BLOCKED) and fn is not version:  # version reports it instead
                 c.entry.async_start_reauth(call.hass)  # does nothing if already asked
@@ -224,7 +238,7 @@ def _guard(fn: Callable[[Ctx, ServiceCall], Awaitable[dict]], aviation: bool | s
 # ---------- rules and profile ----------
 
 async def get_rules(c: Ctx, call: ServiceCall) -> dict:
-    return {"today": today_in_words(), "version": RULES_VERSION, "role": c.role, "acasm": c.acasm, "rules": rules_for(c.role, c.acasm)}
+    return {"today": today_in_words(), "version": RULES_VERSION, "role": c.role, "acasm": c.acasm, "colleges": c.colleges, "rules": rules_for(c.role, c.acasm, c.colleges)}
 
 
 async def set_role(c: Ctx, call: ServiceCall) -> dict:
@@ -238,8 +252,11 @@ async def set_role(c: Ctx, call: ServiceCall) -> dict:
         opts[CONF_EMPLOYER] = call.data["employer_submission"]
     if "submission_email" in call.data:
         opts[CONF_SUBMIT_EMAIL] = call.data["submission_email"].strip()
+    had = c.colleges
+    if "colleges" in call.data:
+        opts[CONF_COLLEGES] = call.data["colleges"]
     c.hass.config_entries.async_update_entry(c.entry, options=opts)
-    added = ([RULE_TEXT["avmo"]] if is_aviation(role) and not is_aviation(old_role) else []) + ([RULE_TEXT["acasm"]] if in_acasm(acasm) and not in_acasm(old_acasm) else [])
+    added = ([RULE_TEXT["avmo"]] if is_aviation(role) and not is_aviation(old_role) else []) + ([RULE_TEXT["acasm"]] if in_acasm(acasm) and not in_acasm(old_acasm) else []) + ([RULE_TEXT["colleges"]] if c.colleges and not had else [])
     return {"saved": c.profile(), "year_end_sets": _sets_for(c), **({"rules_added": "\n\n".join(added)} if added else {}),
             "note": "Saved. Follow the rules, plus any added here, from now on."}
 
@@ -415,7 +432,7 @@ async def check_draft_svc(c: Ctx, call: ServiceCall) -> dict:
         can_save_new = is_new_form(d["date"]) and await c.m.saves_new_form()
     except Exception:  # noqa: BLE001
         can_save_new = False
-    out = {**check_draft(d, c.role, existing, can_save_new=can_save_new, declared=can_save_new and await c.declared(d["date"]), keep_date=bool(cur) and d["date"] == cur["date"]), "title_as_saved": normalise_title(d["title"])}
+    out = {**check_draft(d, c.role, existing, can_save_new=can_save_new, declared=can_save_new and await c.declared(d["date"]), keep_date=bool(cur) and d["date"] == cur["date"], colleges=c.colleges), "title_as_saved": normalise_title(d["title"], c.colleges)}
     if cur:
         out.update(checked_as="edit", key=cur["key"])
     return out
@@ -549,7 +566,7 @@ async def attach_text_document(c: Ctx, call: ServiceCall) -> dict:
 
 async def quick_log(c: Ctx, call: ServiceCall) -> dict:
     d = _draft(call.data)
-    d["title"] = normalise_title(d["title"])
+    d["title"] = normalise_title(d["title"], c.colleges)
     first = check_draft(d, c.role)
     if not first["ok"]:  # before asking myCPD for a year that may not exist
         return {"saved": False, "errors": first["errors"]}
@@ -565,7 +582,7 @@ async def quick_log(c: Ctx, call: ServiceCall) -> dict:
     if is_new:
         d["declaration_agreed"] = True
     existing = await c.m.list(int(d["date"][:4]))
-    check = check_draft(d, c.role, existing, can_save_new=is_new)
+    check = check_draft(d, c.role, existing, can_save_new=is_new, colleges=c.colleges)
     files = await _read_evidence(c, call.data.get("paths") or [])
     if len(files) > MAX_ATTACHMENTS:
         return {"saved": False, "errors": [f"At most {MAX_ATTACHMENTS} files per entry."]}
@@ -605,7 +622,7 @@ async def update_activity(c: Ctx, call: ServiceCall) -> dict:
     for k in ("title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes", "activity_type"):
         if k in call.data:
             after[k] = call.data[k]
-    after["title"] = normalise_title(after["title"])
+    after["title"] = normalise_title(after["title"], c.colleges)
     if call.data.get("add_program_levels"):
         after["program_levels"] = list(dict.fromkeys(list(after["program_levels"]) + call.data["add_program_levels"]))
     if call.data.get("append_notes"):
@@ -614,7 +631,7 @@ async def update_activity(c: Ctx, call: ServiceCall) -> dict:
             return {"saved": False, "errors": ["That text is already in the notes."]}
         after["notes"] = f"{after['notes'].rstrip()}\n\n{extra}" if after["notes"].strip() else extra
     same_date = after["date"] == before["date"]
-    check = check_draft(after, c.role, None, keep_date=same_date, can_save_new=True)
+    check = check_draft(after, c.role, None, keep_date=same_date, can_save_new=True, colleges=c.colleges)
     if not check["ok"]:
         return {"saved": False, "errors": check["errors"]}
     if is_new and call.data.get("declaration_agreed") is not True:
@@ -1336,23 +1353,46 @@ async def acasm_form(c: Ctx, call: ServiceCall) -> dict:
             "links_expire": "in 1 hour", **({"warning": warn} if warn else {})}
 
 
-async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
+@dataclass
+class Mark:
+    """A mark on entries: the title's flag, or the helper's own note where the title can't change."""
+    name: str
+    already: str
+    listed: str
+    tags: set[str]
+    on: Callable[[str], bool]
+    add: Callable[[str], str]
+    remove: Callable[[str], str]
+    likelihood: Callable[[str], dict]
+    save: Callable[[set[str]], Awaitable[None]]
+
+
+async def _avmo_mark(c: Ctx) -> Mark:
+    return Mark("AVMO", "already_avmo", "avmo_entries", await c.tags(), has_avmo, with_avmo, without_avmo, aviation_likelihood, c.save_tags)
+
+
+async def _college_mark(c: Ctx, college: str) -> Mark:
+    return Mark(COLLEGE_DATA[college]["flag"], "already_flagged", "flagged_entries", await c.college_tags(college), lambda t: has_college(t, college),
+                lambda t: set_college(t, college, True), lambda t: set_college(t, college, False), lambda t: college_likelihood(t, college), lambda tags: c.save_college_tags(college, tags))
+
+
+async def _tag(c: Ctx, call: ServiceCall, adding: bool, mark: Mark) -> dict:
     y = _year(call)
     acts = await c.m.list(y)
-    tags = await c.tags()
+    tags = mark.tags
 
     def tagged(x: dict) -> bool:
-        return has_avmo(x["title"] or "") or x["key"] in tags
+        return mark.on(x["title"] or "") or x["key"] in tags
     if call.data.get("mode", "preview") == "preview":
         if adding:
             order = {"likely": 0, "possible": 1, "unlikely": 2}
-            items = [{"date": x["date"], "title": x["title"], "key": x["key"], "kind": x["kind"], **aviation_likelihood(x["title"] or ""),
+            items = [{"date": x["date"], "title": x["title"], "key": x["key"], "kind": x["kind"], **mark.likelihood(x["title"] or ""),
                       "how": "rename" if x["kind"] == "QUICK_LOG" else "local tag"} for x in acts if not tagged(x) and x["kind"] != "PDP"]
             items.sort(key=lambda i: order[i["level"]])
-            return {"year": y, "changes_nothing": True, "already_avmo": sum(1 for x in acts if tagged(x)), "candidates": items}
-        return {"year": y, "changes_nothing": True, "avmo_entries": [
+            return {"year": y, "changes_nothing": True, mark.already: sum(1 for x in acts if tagged(x)), "candidates": items}
+        return {"year": y, "changes_nothing": True, mark.listed: [
             {"date": x["date"], "title": x["title"], "key": x["key"], "kind": x["kind"],
-             "how": ("rename" if x["kind"] == "QUICK_LOG" else "can't rename (title from provider)") if has_avmo(x["title"] or "") else "local tag"}
+             "how": ("rename" if x["kind"] == "QUICK_LOG" else "can't rename (title from provider)") if mark.on(x["title"] or "") else "local tag"}
             for x in acts if tagged(x)]}
     keys = call.data.get("keys") or []
     if not keys:
@@ -1365,13 +1405,13 @@ async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
             results.append({"key": key, "result": "skipped", "reason": f"not found in {y}"})
             continue
         if adding and tagged(x):
-            results.append({"key": key, "title": x["title"], "result": "skipped", "reason": "already AVMO"})
+            results.append({"key": key, "title": x["title"], "result": "skipped", "reason": f"already {mark.name}"})
             continue
         if not adding and not tagged(x):
-            results.append({"key": key, "title": x["title"], "result": "skipped", "reason": "not AVMO"})
+            results.append({"key": key, "title": x["title"], "result": "skipped", "reason": f"not {mark.name}"})
             continue
-        if x["kind"] != "QUICK_LOG" or (not adding and key in tags and not has_avmo(x["title"] or "")):
-            if not adding and has_avmo(x["title"] or "") and x["kind"] != "QUICK_LOG":
+        if x["kind"] != "QUICK_LOG" or (not adding and key in tags and not mark.on(x["title"] or "")):
+            if not adding and mark.on(x["title"] or "") and x["kind"] != "QUICK_LOG":
                 tags.discard(key)
                 results.append({"key": key, "title": x["title"], "result": "failed", "reason": "title comes from the provider and can't be changed"})
                 continue
@@ -1383,7 +1423,7 @@ async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
             if not cur:
                 raise RuntimeError("couldn't read the entry")
             f = fields_of(cur)
-            f["title"] = with_avmo(cur["title"]) if adding else without_avmo(cur["title"])
+            f["title"] = mark.add(cur["title"]) if adding else mark.remove(cur["title"])
             await c.m.save(f, key, cur["attachments"], cur["raw_date"])
             back = await _read_back(c, key)
             intact = bool(back) and back["title"] == f["title"] and back["notes"] == cur["notes"] and back["hours"] == cur["hours"] \
@@ -1395,16 +1435,45 @@ async def _tag(c: Ctx, call: ServiceCall, adding: bool) -> dict:
             break
         except RuntimeError as e:
             results.append({"key": key, "result": "failed", "reason": str(e)})
-    await c.save_tags(tags)
+    await mark.save(tags)
     return {"year": y, "results": results}
 
 
 async def tag_avmo(c: Ctx, call: ServiceCall) -> dict:
-    return await _tag(c, call, True)
+    return await _tag(c, call, True, await _avmo_mark(c))
 
 
 async def untag_avmo(c: Ctx, call: ServiceCall) -> dict:
-    return await _tag(c, call, False)
+    return await _tag(c, call, False, await _avmo_mark(c))
+
+
+# ---------- other colleges ----------
+
+async def tag_college(c: Ctx, call: ServiceCall) -> dict:
+    return await _tag(c, call, not call.data.get("remove"), await _college_mark(c, call.data["college"]))
+
+
+async def college_cpd(c: Ctx, call: ServiceCall) -> dict:
+    college, y = call.data["college"], _forms_year(call)
+    info, tags = COLLEGE_DATA[college], await c.college_tags(college)
+    acts = [x for x in await c.m.list(y) if x["kind"] != "PDP"]
+
+    def flagged(x: dict) -> bool:
+        return has_college(x["title"] or "", college) or x["key"] in tags
+    pick = sorted((x for x in acts if flagged(x)), key=lambda x: x["date"])
+    totals, least = _sum(pick), info.get("minimum")
+    maybe = [{"date": x["date"], "title": x["title"], "key": x["key"], **college_likelihood(x["title"] or "", college)} for x in acts if not flagged(x)]
+    out = {"year": y, "college": college, "name": info["bodies"], "totals": totals, **({"minimum": least, "hours_met": totals["total"] >= least} if least else {}), "rule": info["rule"],
+           "entries": [{"date": x["date"], "title": x["title"], "key": x["key"], "types": x["types"]} for x in pick],
+           "maybe_unflagged": [m for m in maybe if m["level"] != "unlikely"]}
+    if not call.data.get("make"):
+        return out
+    if not pick:
+        return {**out, "made": False, "note": f"Nothing is flagged {info['flag']} in {y}. Use tag_college first."}
+    rows = [{"date": x["date"], "title": split_flags(x["title"] or "")[2], **{k: x["types"].get(k, 0) for k in ("EA", "RP", "MO")}} for x in pick]
+    base = f"{info['flag']} CPD {y}"
+    return {**out, "made": True, "pdf": await c.write_out(f"{base}.pdf", college_pdf(y, info["covers"], call.data.get("name", ""), rows)),
+            "csv": await c.write_out(f"{base}.csv", college_csv(rows).encode())}
 
 
 # ---------- registration ----------
@@ -1433,7 +1502,8 @@ FORMS_ARGS = {
 SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
     "get_rules": (get_rules, {}, False),
     "set_role": (set_role, {vol.Optional("role"): vol.In(ROLES), vol.Optional("acasm"): vol.In(ACASM), vol.Optional("iam"): cv.boolean,
-                            vol.Optional("employer_submission"): vol.In(EMPLOYERS), vol.Optional("submission_email"): cv.string}, False),
+                            vol.Optional("employer_submission"): vol.In(EMPLOYERS), vol.Optional("submission_email"): cv.string,
+                            vol.Optional("colleges"): vol.All(_as_list, [vol.In(COLLEGES)])}, False),
     "set_requirements": (set_requirements, {
         vol.Required("body"): vol.In(bodies.BODIES), vol.Required("year"): vol.Coerce(int), vol.Optional("kind", default="uploaded"): vol.In(["uploaded", "override"]),
         vol.Optional("source"): cv.string, vol.Optional("minimums"): {vol.In(["total", "EA", "RP", "MO", "RP_MO"]): vol.Coerce(float)},
@@ -1487,6 +1557,9 @@ SERVICES: dict[str, tuple[Callable, dict, bool | str]] = {
                             vol.Optional("keys"): vol.All(_as_list, [cv.string])}, True),
     "untag_avmo": (untag_avmo, {YEAR: vol.Coerce(int), vol.Optional("mode", default="preview"): vol.In(["preview", "apply"]),
                                 vol.Optional("keys"): vol.All(_as_list, [cv.string])}, True),
+    "tag_college": (tag_college, {vol.Required("college"): vol.In(COLLEGES), YEAR: vol.Coerce(int), vol.Optional("mode", default="preview"): vol.In(["preview", "apply"]),
+                                  vol.Optional("keys"): vol.All(_as_list, [cv.string]), vol.Optional("remove", default=False): cv.boolean}, "college"),
+    "college_cpd": (college_cpd, {vol.Required("college"): vol.In(COLLEGES), YEAR: vol.Coerce(int), vol.Optional("make", default=False): cv.boolean, vol.Optional("name"): cv.string}, "college"),
 }
 
 

@@ -181,6 +181,13 @@ test("the page shows what an edit, a delete and a tag would do", async () => {
   assert.equal((await call("tag_avmo", { mode: "preview" })).changes_nothing, true); // previews aren't held
   assert.equal((await through("tag_avmo", { mode: "apply", year: 2026, keys: ["old"] }, /Made-up asthma update/)).results[0].result, "done");
   assert.equal(rows.get("old").title, "AVMO: Made-up asthma update");
+  await call("set_profile", { colleges: ["legal"] });
+  assert.equal((await through("tag_college", { college: "legal", mode: "apply", year: 2026, keys: ["old"] }, /Mark these as legal and forensic medicine CPD/)).results[0].result, "done");
+  assert.equal(rows.get("old").title, "AVMO: LEGAL: Made-up asthma update");
+  const made = await call("college_cpd", { college: "legal", year: 2026, make: true }); // only reads, so it isn't held
+  assert.deepEqual([made.made, made.entries.length, /LEGAL%20CPD%202026\.pdf$/.test(made.pdf)], [true, 1, true]);
+  assert.match(await (await ask(made.csv)).text(), /"Made-up asthma update"/);
+  assert.equal((await through("tag_college", { college: "legal", mode: "apply", year: 2026, keys: ["old"], remove: true }, /Take the legal and forensic medicine mark off/)).results[0].result, "done");
   assert.equal((await through("delete_activity", { key: "old", title: "AVMO: Made-up asthma update" }, /can&#39;t be undone/)).deleted, true);
   assert.equal(rows.size, 0);
 });
@@ -188,8 +195,8 @@ test("the page shows what an edit, a delete and a tag would do", async () => {
 test("Claude works as before: same tools, same words, no extra step", async () => {
   const { rows, connect } = setup();
   const { rpc, call } = await connect(CLAUDE, "Claude");
-  assert.deepEqual((await rpc("tools/list")).tools.map((t: any) => [t.name, t.description]).filter(([n]: any) => NEEDS_APPROVAL.includes(n) && !n.endsWith("tag_avmo")),
-    TOOLS.filter((t) => NEEDS_APPROVAL.includes(t.name) && !t.avmo).map((t) => [t.name, t.description]));
+  assert.deepEqual((await rpc("tools/list")).tools.map((t: any) => [t.name, t.description]).filter(([n]: any) => NEEDS_APPROVAL.includes(n) && !/^(un)?tag_/.test(n)),
+    TOOLS.filter((t) => NEEDS_APPROVAL.includes(t.name) && !t.avmo && !t.college).map((t) => [t.name, t.description]));
   assert.ok(!(await rpc("tools/list")).tools.some((t: any) => t.name === "finish_approved"));
   assert.equal((await call("quick_log", DRAFT)).saved, true);
   assert.equal(rows.size, 2);

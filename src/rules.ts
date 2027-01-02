@@ -3,9 +3,11 @@
 // functions; judgement calls (type split, PLR fit, wording) are left to Claude,
 // guided by RULES_TEXT. Checked against RACGP CPD guidance on 29 Oct 2026.
 
+import { COLLEGES, COLLEGE_RULES, collegeLikelihood, hasCollege, type College } from "./colleges";
+
 // Bump this (date) whenever rule wording changes: copies already running pick up
 // the new wording from rules.json on main within 6 hours, no redeploy needed.
-export const RULES_VERSION = "2027.01.02a";
+export const RULES_VERSION = "2027.01.03a";
 
 // What's kept about the user: their role, and who they send year-end CPD to. MO =
 // medical officer with no aviation credential. Names are asked only when making
@@ -20,6 +22,7 @@ export interface Profile {
   iam?: boolean; // submits to IAM; unset means yes for any aviation role
   employer_submission?: (typeof EMPLOYERS)[number];
   submission_email?: string; // where the employer set goes, if the user knows it
+  colleges?: College[]; // other colleges they're a member of, whose CPD gets a title flag (colleges.ts)
 }
 export const inAcasm = (p?: { acasm?: string } | null) => !!p?.acasm && p.acasm !== "none";
 export const isAviation = (p?: { role?: string } | null) => !!p && ["AVMO", "SAVMO", "RAVMO"].includes(String(p.role));
@@ -110,11 +113,11 @@ export function acasmMinimums(status?: AcasmStatus | null) {
   return status === "fellow" || status === "registrar" ? { total: 50, EA: 12.5, RP: 5, MO: 5, RP_MO: 25, specialty_share: 0.5 } : { total: 25, EA: 6.25, RP: 2.5, MO: 2.5, RP_MO: 12.5, specialty_share: 0.5 };
 }
 
-export interface RuleTexts { version: string; racgp: string; avmo: string; acasm: string; acasm_reference: typeof ACASM_REFERENCE }
-export const BUILT_IN_RULES: RuleTexts = { version: RULES_VERSION, racgp: RACGP_RULES, avmo: AVMO_RULES, acasm: ACASM_RULES, acasm_reference: ACASM_REFERENCE };
+export interface RuleTexts { version: string; racgp: string; avmo: string; acasm: string; colleges?: string; acasm_reference: typeof ACASM_REFERENCE }
+export const BUILT_IN_RULES: RuleTexts = { version: RULES_VERSION, racgp: RACGP_RULES, avmo: AVMO_RULES, acasm: ACASM_RULES, colleges: COLLEGE_RULES, acasm_reference: ACASM_REFERENCE };
 
 export const rulesFor = (p?: Profile | null, t: RuleTexts = BUILT_IN_RULES) =>
-  [t.racgp, ...(isAviation(p) ? [t.avmo] : []), ...(inAcasm(p) ? [t.acasm] : [])].join("\n\n");
+  [t.racgp, ...(isAviation(p) ? [t.avmo] : []), ...(inAcasm(p) ? [t.acasm] : []), ...(p?.colleges?.length ? [t.colleges ?? COLLEGE_RULES] : [])].join("\n\n");
 
 /** A rules.json published on GitHub is used in place of the built-in text only
  * when it was made for the same major.minor helper version (patch releases are
@@ -125,7 +128,7 @@ export function pickRules(remote: any, helperVersion: string): RuleTexts {
   const ok = remote && typeof remote.racgp === "string" && typeof remote.avmo === "string" && typeof remote.acasm === "string"
     && typeof remote.acasm_reference?.caps === "string" && typeof remote.acasm_reference?.codes === "string" && typeof remote.acasm_reference?.training === "string"
     && typeof remote.version === "string" && mm(remote.helper) === mm(helperVersion) && remote.version > RULES_VERSION;
-  return ok ? { version: remote.version, racgp: remote.racgp, avmo: remote.avmo, acasm: remote.acasm, acasm_reference: remote.acasm_reference } : BUILT_IN_RULES;
+  return ok ? { version: remote.version, racgp: remote.racgp, avmo: remote.avmo, acasm: remote.acasm, colleges: typeof remote.colleges === "string" ? remote.colleges : COLLEGE_RULES, acasm_reference: remote.acasm_reference } : BUILT_IN_RULES;
 }
 
 // ---------- Email scan hints (email_search_hints) ----------
@@ -297,6 +300,11 @@ export function checkDraft(d: Draft, opts: { profile?: Profile | null; existing?
   if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.RP > 0) warnings.push("IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).");
   if (isAviation(opts.profile) && hasAvmoPrefix(title) && hrs.MO > 0 && !/\b(asam|acasm|casa)\b/i.test(`${title} ${notes}`)) warnings.push("IAM: MO needs a genuine audit, QA or data element with evidence; a conference or case discussion is EA.");
   if (isAviation(opts.profile) && hasAvmoPrefix(title) && isVagueTitle(title)) warnings.push("IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic.");
+  for (const c of opts.profile?.colleges ?? []) {
+    if (hasCollege(title, c)) continue;
+    const a = collegeLikelihood(title, c);
+    if (a.level !== "unlikely") warnings.push(`This may be ${COLLEGES[c].covers} (${a.matched.join(", ")}). If so, start the title "${COLLEGES[c].flag}: ".`);
+  }
   for (const e of opts.existing ?? []) {
     if (e.date === d.date && similar(e.title, title)) warnings.push(`Possible duplicate: "${e.title}" on ${e.date}${e.kind ? ` (${e.kind})` : ""}.`);
   }

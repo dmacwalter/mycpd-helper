@@ -43,7 +43,7 @@ def client_for(case):
 @pytest.mark.parametrize("case", CASES, ids=[f"{c['tool']}: {c['name']}" for c in CASES])
 async def test_same_reply_as_cloudflare(hass, case, monkeypatch):
     if case["tool"] == "check_draft":
-        got = check_draft(case["args"], case["role"], case.get("existing"), case["today"], case.get("keep_date", False))
+        got = check_draft(case["args"], case["role"], case.get("existing"), case["today"], case.get("keep_date", False), colleges=case.get("colleges"))
     else:
         e = MockConfigEntry(domain="mycpd", data={"username": "u", "password": "p"}, options=case["profile"], unique_id="u")
         e.add_to_hass(hass)

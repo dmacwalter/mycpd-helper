@@ -12,10 +12,11 @@ import {
   type Profile, type Role, type Draft, type AcasmStatus,
   YEAR_END_GUIDE, EMPLOYERS, AVMO_PATTERNS,
 } from "./rules";
+import { COLLEGES, COLLEGE_IDS, collegeLikelihood, hasCollege, normaliseTitle, setCollege, splitFlags, COLLEGE_RULES, type College } from "./colleges";
 import { shapeActivities } from "./reply";
 import { getProfile, setProfile, getSettings, setSettings, declared, rememberDeclared, getTags, setTags, getPendingKey, setPendingKey, putDownload, newUploadSlot, getUploadSlot, takeUploadFiles, clearUploadSlot, putFillPage } from "./store";
 import { textPdf, wordCount } from "./pdf";
-import { totalsOf, acasmPdf, acasmCsv, type AcasmRow } from "./logbook";
+import { totalsOf, acasmPdf, acasmCsv, collegePdf, collegeCsv, type AcasmRow } from "./logbook";
 import { ACASM_LOG, sortLog } from "./acasm-log";
 import { ACASM_FORMS, formValues } from "./acasm-forms";
 import { acasmFormScript, logFillerScript } from "./form-filler";
@@ -66,7 +67,7 @@ const formProps = {
       pool: { type: "string", enum: ["iam", "serco_ahs"], description: "generic only: whose entries to use" },
 };
 
-export interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; acasm?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
+export interface Tool { name: string; description: string; inputSchema: Json; annotations: Json; avmo?: boolean; acasm?: boolean; college?: boolean; run: (a: any, c: Ctx) => Promise<unknown> }
 
 async function api(c: Ctx) {
   const s = await c.session();
@@ -84,7 +85,7 @@ async function api(c: Ctx) {
 const thisYear = () => Number(todayBrisbane().slice(0, 4));
 
 /** The profile as saved, with the defaults spelled out. */
-const profileOut = (p: Profile) => ({ role: p.role, iam: submitsToIam(p), employer_submission: p.employer_submission ?? "none", acasm: p.acasm ?? "none", ...(p.submission_email ? { submission_email: p.submission_email } : {}) });
+const profileOut = (p: Profile) => ({ role: p.role, iam: submitsToIam(p), employer_submission: p.employer_submission ?? "none", acasm: p.acasm ?? "none", ...(p.colleges?.length ? { colleges: p.colleges } : {}), ...(p.submission_email ? { submission_email: p.submission_email } : {}) });
 
 function draftFrom(a: any): Draft {
   return {
@@ -93,22 +94,20 @@ function draftFrom(a: any): Draft {
     program_levels: a.program_levels ?? [], notes: String(a.notes ?? ""), ...(a.activity_type ? { activity_type: String(a.activity_type).trim() } : {}),
   };
 }
-const normaliseTitle = (t: string) => (hasAvmoPrefix(t) ? withAvmoPrefix(t) : t.trim());
-
 const HOURS_NOTE = "total_hours and hours_by_type count every entry: quote these. groups is how myCPD shares those same hours out between its minimums, so no single group is the total.";
 
 export const TOOLS: Tool[] = [
   // ---------- profile and rules ----------
   {
-    name: "get_profile", description: "The user's role (MO, AVMO, SAVMO or RAVMO), ACAsM standing (none, registrar, associate or fellow) and which year-end sets they send.",
+    name: "get_profile", description: "The user's role (MO, AVMO, SAVMO or RAVMO), ACAsM standing (none, registrar, associate or fellow) and which year-end sets they send, and their other colleges.",
     inputSchema: obj({}), annotations: { ...RO, openWorldHint: false },
     run: async (_a, c) => { const p = await getProfile(c.kv, c.memberId); return p ? { ...profileOut(p), year_end_sets: setsFor(p) } : { note: SETUP }; },
   },
   {
     name: "set_profile",
-    description: "Saves the role, ACAsM standing and/or who gets year-end CPD: iam (default yes for aviation roles), employer_submission (serco_ahs has official forms; bupa and defence not yet) and its submission_email. Anything left out is kept. Ask ACAsM only of RAVMOs (registrar if in training) and SAVMOs (usually fellow). Returns only the rules newly added.",
+    description: "Saves the role, ACAsM standing and/or who gets year-end CPD: iam (default yes for aviation roles), employer_submission (serco_ahs has official forms; bupa and defence not yet) and its submission_email. colleges: the user's other colleges, only if they say they're a member: legal (legal medicine), aesthetic (cosmetic or aesthetic), skin_cancer; the whole list each time, [] for none. Anything left out is kept. Ask ACAsM only of RAVMOs (registrar if in training) and SAVMOs (usually fellow). Returns only the rules newly added.",
     inputSchema: obj({ role: { type: "string", enum: ["MO", "AVMO", "SAVMO", "RAVMO"] }, acasm: { type: "string", enum: [...ACASM_STATUSES] },
-      iam: { type: "boolean" }, employer_submission: { type: "string", enum: [...EMPLOYERS] }, submission_email: { type: "string" } }),
+      iam: { type: "boolean" }, employer_submission: { type: "string", enum: [...EMPLOYERS] }, submission_email: { type: "string" }, colleges: { type: "array", items: { type: "string", enum: [...COLLEGE_IDS] } } }),
     annotations: { ...WRITE, openWorldHint: false, idempotentHint: true },
     run: async (a, c) => {
       const cur = await getProfile(c.kv, c.memberId);
@@ -119,9 +118,15 @@ export const TOOLS: Tool[] = [
       if (a.iam !== undefined) p.iam = !!a.iam;
       if (a.employer_submission !== undefined) p.employer_submission = a.employer_submission;
       if (a.submission_email !== undefined) p.submission_email = String(a.submission_email).trim() || undefined;
+      if (a.colleges !== undefined) {
+        const bad = a.colleges.filter((x: any) => !COLLEGE_IDS.includes(x));
+        if (bad.length) return { saved: false, error: `colleges takes ${COLLEGE_IDS.join(", ")}.` };
+        p.colleges = COLLEGE_IDS.filter((x) => a.colleges.includes(x));
+        if (!p.colleges.length) delete p.colleges;
+      }
       await setProfile(c.kv, c.memberId, p);
       const t = await liveRules(c.kv);
-      const added = [...(isAviation(p) && !isAviation(cur) ? [t.avmo] : []), ...(inAcasm(p) && !inAcasm(cur) ? [t.acasm] : [])];
+      const added = [...(isAviation(p) && !isAviation(cur) ? [t.avmo] : []), ...(inAcasm(p) && !inAcasm(cur) ? [t.acasm] : []), ...(p.colleges?.length && !cur?.colleges?.length ? [t.colleges ?? COLLEGE_RULES] : [])];
       return { saved: profileOut(p), year_end_sets: setsFor(p), ...(added.length ? { rules_added: added.join("\n\n") } : {}), note: "Saved. Follow the rules from get_rules, plus any added here, from now on in this chat; no new chat is needed.", ...(cur ? {} : { first_use: firstUse(isAviation(p)) }) };
     },
   },
@@ -248,7 +253,7 @@ export const TOOLS: Tool[] = [
       if (cur) d.activity_type ??= cur.activity_type;
       const canSaveNew = isNewForm(d.date) && await getPack(c.kv).then(canSaveNewForm, () => false);
       const check = checkDraft(d, { profile: await getProfile(c.kv, c.memberId), existing, canSaveNew, declared: canSaveNew && await declared(c.kv, c.memberId, d.date), keepDate: !!cur && d.date === cur.date });
-      return { ...check, title_as_saved: normaliseTitle(d.title), ...(cur ? { checked_as: "edit", key: cur.key } : {}) };
+      return { ...check, title_as_saved: normaliseTitle(d.title, (await getProfile(c.kv, c.memberId))?.colleges), ...(cur ? { checked_as: "edit", key: cur.key } : {}) };
     },
   },
   {
@@ -263,8 +268,9 @@ export const TOOLS: Tool[] = [
     inputSchema: obj({ ...draftProps, declaration_agreed: declaredProp, upload_id: { type: "string" } }, ["title", "date"]), annotations: WRITE,
     run: async (a, c) => {
       const d = draftFrom(a);
-      d.title = normaliseTitle(d.title);
-      const profile = await getProfile(c.kv, c.memberId), first = checkDraft(d, { profile });
+      const profile = await getProfile(c.kv, c.memberId);
+      d.title = normaliseTitle(d.title, profile?.colleges);
+      const first = checkDraft(d, { profile });
       if (!first.ok) return { saved: false, errors: first.errors }; // before asking myCPD for a year that may not exist
       const m = await api(c), isNew = isNewForm(d.date);
       if (isNew && !m.savesNewForm) return { saved: false, reason: NEW_FORM, link: quickLogLink(d), next: NEW_FORM_NEXT };
@@ -304,14 +310,15 @@ export const TOOLS: Tool[] = [
       const after = { ...before };
       if (a.activity_type) after.activity_type = String(a.activity_type).trim();
       for (const k of ["title", "date", "ea_hours", "rp_hours", "mo_hours", "program_levels", "notes"] as const) if (a[k] !== undefined) (after as any)[k] = a[k];
-      after.title = normaliseTitle(after.title);
+      const profile = await getProfile(c.kv, c.memberId);
+      after.title = normaliseTitle(after.title, profile?.colleges);
       if (a.add_program_levels?.length) after.program_levels = [...new Set([...after.program_levels, ...a.add_program_levels])];
       if (a.append_notes) {
         const extra = String(a.append_notes).trim();
         if (after.notes.includes(extra)) return { saved: false, errors: ["That text is already in the notes."] };
         after.notes = after.notes.trim() ? `${after.notes.trimEnd()}\n\n${extra}` : extra;
       }
-      const check = checkDraft(after, { profile: await getProfile(c.kv, c.memberId), keepDate: after.date === before.date, canSaveNew: true });
+      const check = checkDraft(after, { profile, keepDate: after.date === before.date, canSaveNew: true });
       if (!check.ok) return { saved: false, errors: check.errors };
       if (isNew && a.declaration_agreed !== true) return { saved: false, errors: [DECLARATION_NEEDED], declaration_line: DECLARATION_LINE, declaration: DECLARATION };
       if (isNew && !a.upload_id && !cur.attachments.length && after.notes.trim().length < 3) return { saved: false, errors: [EVIDENCE_NEEDED] };
@@ -725,14 +732,45 @@ export const TOOLS: Tool[] = [
     description: "Adds the AVMO prefix to past entries. preview (default) lists candidates with likelihood and changes nothing; apply takes the keys the user confirmed (Quick Log titles renamed; provider, PDP and self-directed entries tagged locally).",
     inputSchema: obj({ mode: { type: "string", enum: ["preview", "apply"] }, year, keys: { type: "array", items: { type: "string" } } }),
     annotations: WRITE,
-    run: async (a, c) => tagRun(a, c, true),
+    run: async (a, c) => tagRun(a, c, true, await avmoMark(c)),
   },
   {
     name: "untag_avmo", avmo: true,
     description: "Removes the AVMO prefix or tag. preview lists; apply takes confirmed keys.",
     inputSchema: obj({ mode: { type: "string", enum: ["preview", "apply"] }, year, keys: { type: "array", items: { type: "string" } } }),
     annotations: WRITE,
-    run: async (a, c) => tagRun(a, c, false),
+    run: async (a, c) => tagRun(a, c, false, await avmoMark(c)),
+  },
+
+  // ---------- other colleges ----------
+  {
+    name: "tag_college", college: true,
+    description: "Flags past entries for one of the user's other colleges (LEGAL, AESTHETIC or SKIN CANCER at the start of the title). preview (default) lists candidates with likelihood and changes nothing; apply takes the keys the user confirmed. remove takes the flag off instead.",
+    inputSchema: obj({ college: { type: "string", enum: [...COLLEGE_IDS] }, mode: { type: "string", enum: ["preview", "apply"] }, year, keys: { type: "array", items: { type: "string" } }, remove: { type: "boolean" } }, ["college"]),
+    annotations: WRITE,
+    run: async (a, c) => tagRun(a, c, !a.remove, await collegeMark(c, a.college)),
+  },
+  {
+    name: "college_cpd", college: true,
+    description: "CPD flagged for one of the user's other colleges in a year: entries, hours, that college's minimum if it publishes one, and entries that may be missing the flag. make true also gives a PDF and a spreadsheet (links 1 h). Not for RACGP hours: use progress.",
+    inputSchema: obj({ college: { type: "string", enum: [...COLLEGE_IDS] }, year: formYear, make: { type: "boolean" }, name: { type: "string", description: "Printed on the PDF only, never saved" } }, ["college"]), annotations: RO,
+    run: async (a, c) => {
+      const id = a.college as College, info = COLLEGES[id], y = formsYear(a.year), tags = await collegeTags(c, id);
+      const acts = (await (await api(c)).list(y)).filter((x) => x.kind !== "PDP"), flagged = (x: Activity) => hasCollege(x.title ?? "", id) || tags.has(x.key);
+      const pick = acts.filter(flagged).sort((p, q) => p.date.localeCompare(q.date)), totals = sumHours(pick);
+      const out = {
+        year: y, college: id, name: info.bodies, totals,
+        ...(info.minimum ? { minimum: info.minimum, hours_met: totals.total >= info.minimum } : {}), rule: info.rule,
+        entries: pick.map((x) => ({ date: x.date, title: x.title, key: x.key, types: x.types })),
+        maybe_unflagged: acts.filter((x) => !flagged(x)).map((x) => ({ date: x.date, title: x.title, key: x.key, ...collegeLikelihood(x.title ?? "", id) })).filter((x) => x.level !== "unlikely"),
+      };
+      if (!a.make) return out;
+      if (!pick.length) return { ...out, made: false, note: `Nothing is flagged ${info.flag} in ${y}. Use tag_college first.` };
+      const rows = pick.map((x) => ({ date: x.date, title: splitFlags(x.title ?? "").rest, EA: x.types.EA ?? 0, RP: x.types.RP ?? 0, MO: x.types.MO ?? 0 }));
+      const base = `${info.flag} CPD ${y}`, save = async (name: string, type: string, data: ArrayBuffer) => `${c.origin}/files/${await putDownload(c.kv, name, type, data)}/${encodeURIComponent(name)}`;
+      return { ...out, made: true, pdf: await save(`${base}.pdf`, "application/pdf", collegePdf(y, info.covers, String(a.name ?? ""), rows)),
+        csv: await save(`${base}.csv`, "text/csv", new TextEncoder().encode(collegeCsv(rows)).buffer as ArrayBuffer), expires: "in 1 hour" };
+    },
   },
 ];
 
@@ -802,20 +840,27 @@ async function attachFiles(c: Ctx, key: string, f: { files: { name: string; type
   return { attached: true, title: cur.title, files: f.files.map((x) => x.name), attachments_now: after?.attachments.map((x) => fileName(x.attachment_name)), ...(after ? {} : { read_back: NOT_READ_BACK }) };
 }
 
-async function tagRun(a: any, c: Ctx, adding: boolean) {
+/** A mark on entries: the title's flag, or the helper's own note where the title can't change. */
+interface Mark { name: string; already: string; list: string; tags: Set<string>; on: (title: string) => boolean; add: (title: string) => string; remove: (title: string) => string; likelihood: (title: string) => { level: "likely" | "possible" | "unlikely"; matched: string[] }; save: (tags: Set<string>) => Promise<void> }
+const avmoMark = async (c: Ctx): Promise<Mark> => ({ name: "AVMO", already: "already_avmo", list: "avmo_entries", tags: new Set(await getTags(c.kv, c.memberId)), on: hasAvmoPrefix, add: withAvmoPrefix, remove: withoutAvmoPrefix, likelihood: aviationLikelihood, save: (t) => setTags(c.kv, c.memberId, [...t]) });
+const collegeTags = async (c: Ctx, id: College) => new Set((await getSettings(c.kv, c.memberId)).college_tags?.[id] ?? []);
+const collegeMark = async (c: Ctx, id: College): Promise<Mark> => ({ name: COLLEGES[id].flag, already: "already_flagged", list: "flagged_entries", tags: await collegeTags(c, id), on: (t) => hasCollege(t, id), add: (t) => setCollege(t, id, true), remove: (t) => setCollege(t, id, false), likelihood: (t) => collegeLikelihood(t, id),
+  save: async (t) => { const st = await getSettings(c.kv, c.memberId); await setSettings(c.kv, c.memberId, { ...st, college_tags: { ...st.college_tags, [id]: [...t].sort() } }); } });
+
+async function tagRun(a: any, c: Ctx, adding: boolean, mark: Mark) {
   const y = Number(a.year) || thisYear();
   const m = await api(c);
   const acts = await m.list(y);
-  const tags = new Set(await getTags(c.kv, c.memberId));
-  const tagged = (x: Activity) => hasAvmoPrefix(x.title ?? "") || tags.has(x.key);
+  const tags = mark.tags;
+  const tagged = (x: Activity) => mark.on(x.title ?? "") || tags.has(x.key);
   if ((a.mode ?? "preview") === "preview") {
     if (adding) {
-      const items = acts.filter((x) => !tagged(x) && x.kind !== "PDP").map((x) => ({ date: x.date, title: x.title, key: x.key, kind: x.kind, ...aviationLikelihood(x.title ?? ""), how: x.kind === "QUICK_LOG" ? "rename" : "local tag" }));
+      const items = acts.filter((x) => !tagged(x) && x.kind !== "PDP").map((x) => ({ date: x.date, title: x.title, key: x.key, kind: x.kind, ...mark.likelihood(x.title ?? ""), how: x.kind === "QUICK_LOG" ? "rename" : "local tag" }));
       const order = { likely: 0, possible: 1, unlikely: 2 } as const;
       items.sort((p, q) => order[p.level] - order[q.level]);
-      return { year: y, changes_nothing: true, already_avmo: acts.filter(tagged).length, candidates: items };
+      return { year: y, changes_nothing: true, [mark.already]: acts.filter(tagged).length, candidates: items };
     }
-    return { year: y, changes_nothing: true, avmo_entries: acts.filter(tagged).map((x) => ({ date: x.date, title: x.title, key: x.key, kind: x.kind, how: hasAvmoPrefix(x.title ?? "") ? (x.kind === "QUICK_LOG" ? "rename" : "can't rename (title from provider)") : "local tag" })) };
+    return { year: y, changes_nothing: true, [mark.list]: acts.filter(tagged).map((x) => ({ date: x.date, title: x.title, key: x.key, kind: x.kind, how: mark.on(x.title ?? "") ? (x.kind === "QUICK_LOG" ? "rename" : "can't rename (title from provider)") : "local tag" })) };
   }
   const keys: string[] = a.keys ?? [];
   if (!keys.length) return { error: "Give the keys the user confirmed." };
@@ -823,18 +868,18 @@ async function tagRun(a: any, c: Ctx, adding: boolean) {
   for (const key of keys) {
     const x = acts.find((q) => q.key === key);
     if (!x) { results.push({ key, result: "skipped", reason: `not found in ${y}` }); continue; }
-    if (adding && tagged(x)) { results.push({ key, title: x.title, result: "skipped", reason: "already AVMO" }); continue; }
-    if (!adding && !tagged(x)) { results.push({ key, title: x.title, result: "skipped", reason: "not AVMO" }); continue; }
-    if (x.kind !== "QUICK_LOG" || (!adding && tags.has(key) && !hasAvmoPrefix(x.title ?? ""))) {
+    if (adding && tagged(x)) { results.push({ key, title: x.title, result: "skipped", reason: `already ${mark.name}` }); continue; }
+    if (!adding && !tagged(x)) { results.push({ key, title: x.title, result: "skipped", reason: `not ${mark.name}` }); continue; }
+    if (x.kind !== "QUICK_LOG" || (!adding && tags.has(key) && !mark.on(x.title ?? ""))) {
       if (adding) tags.add(key); else tags.delete(key);
-      if (!adding && hasAvmoPrefix(x.title ?? "") && x.kind !== "QUICK_LOG") { results.push({ key, title: x.title, result: "failed", reason: "title comes from the provider and can't be changed" }); continue; }
+      if (!adding && mark.on(x.title ?? "") && x.kind !== "QUICK_LOG") { results.push({ key, title: x.title, result: "failed", reason: "title comes from the provider and can't be changed" }); continue; }
       results.push({ key, title: x.title, result: "done", how: adding ? "tagged locally" : "local tag removed" });
       continue;
     }
     try {
       const cur = await m.get(key);
       if (!cur) throw new Error("couldn't read the entry");
-      const title = adding ? withAvmoPrefix(cur.title) : withoutAvmoPrefix(cur.title);
+      const title = adding ? mark.add(cur.title) : mark.remove(cur.title);
       await m.save({ ...fieldsOf(cur), title }, key, cur.attachments, cur.raw_date);
       const back = await readBack(m, key);
       const intact = !!back && back.title === title && back.notes === cur.notes && back.hours === cur.hours && back.attachments.length === cur.attachments.length && back.program_levels.join() === cur.program_levels.join();
@@ -844,7 +889,7 @@ async function tagRun(a: any, c: Ctx, adding: boolean) {
       results.push({ key, result: "failed", reason: (e as Error).message });
     }
   }
-  await setTags(c.kv, c.memberId, [...tags]);
+  await mark.save(tags);
   return { year: y, results };
 }
 
@@ -857,6 +902,10 @@ export async function toolsFor(_c: Ctx) {
   } } : (t.avmo ? { ...t, description: `${t.description} For aviation medical officers only.`, run: async (a: any, c: Ctx) => {
     if (!isAviation(await getProfile(c.kv, c.memberId))) return { note: "This is for aviation medical officers. The user's profile has no AVMO role. For CPD hours or what's left to do, call progress instead. If they hold an AVMO role, call set_profile first." };
     return t.run(a, c);
+  } } : t.college ? { ...t, description: `${t.description} Only for members of those colleges.`, run: async (a: any, c: Ctx) => {
+    if (!COLLEGE_IDS.includes(a.college)) throw new Error(`college is one of ${COLLEGE_IDS.join(", ")}.`);
+    if (!(await getProfile(c.kv, c.memberId))?.colleges?.includes(a.college)) return { note: `This is for members of a college for ${COLLEGES[a.college as College].covers}, and the profile doesn't list one. For CPD hours or what's left to do, call progress instead. Only if the user says they're a member, call set_profile with colleges first.` };
+    return t.run(a, c);
   } } : t));
 }
 
@@ -864,13 +913,14 @@ export async function toolsFor(_c: Ctx) {
  * so this stays short and the rules themselves come from get_rules. */
 export const INSTRUCTIONS = `CPD helper: logs and manages the user's RACGP myCPD.
 
-Before any CPD work in a chat, call get_rules once and follow what it returns. The RACGP rules, how to draft and log entries, and this user's aviation (AVMO), year-end and ACAsM rules are only there, not here.
+Before any CPD work in a chat, call get_rules once and follow what it returns. The RACGP rules, how to draft and log entries, and this user's aviation (AVMO), year-end, ACAsM and other college rules are only there, not here.
 
 Always: show a draft and wait for a clear yes before saving, changing or deleting anything. Never inflate hours. If sign-in fails, say so and don't retry.`;
 
 /** Given once, when the role is first saved, so apps without Claude's setup prompt get a proper first use. */
 const firstUse = (aviation: boolean) => ["Before the first change, offer to back up their CPD (backup_all, from last year).",
   "Offer to show their progress for the year in a few lines.", ...(aviation ? ["Offer to check for aviation entries without the AVMO prefix (tag_avmo, preview)."] : []),
+  "Mention once, in a line, that if they're also in a legal medicine, cosmetic or aesthetic, or skin cancer college, you can flag that CPD too (set_profile colleges).",
   "Then ask what they'd like to do. Keep it short: one offer at a time, and skip the rest if they asked for something else."].join(" ");
 const SETUP = "No profile yet: before anything else, ask one setup question: are they an MO, or do they hold an aviation medical officer credential (AVMO, SAVMO or RAVMO)? RAVMOs: also ask if they are in ACAsM (Australasian College of Aerospace Medicine) fellowship training (acasm registrar). SAVMOs: ask if they are an ACAsM Fellow (acasm fellow). Then call set_profile, which returns any rules to add. Don't ask for their name or employer now.";
 

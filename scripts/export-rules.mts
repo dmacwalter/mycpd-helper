@@ -2,6 +2,7 @@
 // so both versions give Claude the same rules. CI fails if it's out of date.
 import { writeFileSync } from "node:fs";
 import { RACGP_RULES, AVMO_RULES, ACASM_RULES, ACASM_REFERENCE, RULES_VERSION, YEAR_END_GUIDE, LIKELY, POSSIBLE, EMAIL_HINTS, PLR_WORDS, AI_TELLS, AVMO_PATTERNS } from "../src/rules";
+import { COLLEGES, COLLEGE_RULES } from "../src/colleges";
 import { ACASM_LOG } from "../src/acasm-log";
 import { ACASM_FORMS } from "../src/acasm-forms";
 import type { OwnFile } from "../src/store";
@@ -10,7 +11,7 @@ import { body, LIBRARY } from "../src/fill-page";
 import { formFiller, formFillerModule } from "./form-filler.mts";
 import { bodiesModule } from "./bodies.mts";
 writeFileSync(new URL("../custom_components/mycpd/rules.json", import.meta.url),
-  JSON.stringify({ version: RULES_VERSION, helper: VERSION, racgp: RACGP_RULES, avmo: AVMO_RULES, acasm: ACASM_RULES, acasm_reference: ACASM_REFERENCE, acasm_log: ACASM_LOG, acasm_forms: ACASM_FORMS, year_end_guide: YEAR_END_GUIDE, aviation_likely: LIKELY, aviation_possible: POSSIBLE,
+  JSON.stringify({ version: RULES_VERSION, helper: VERSION, racgp: RACGP_RULES, avmo: AVMO_RULES, acasm: ACASM_RULES, colleges: COLLEGE_RULES, college_data: COLLEGES, acasm_reference: ACASM_REFERENCE, acasm_log: ACASM_LOG, acasm_forms: ACASM_FORMS, year_end_guide: YEAR_END_GUIDE, aviation_likely: LIKELY, aviation_possible: POSSIBLE,
     email_hints: EMAIL_HINTS,
     // Regexes for the Python checks: [source, flags]
     plr_words: Object.fromEntries(Object.entries(PLR_WORDS).map(([k, v]) => [k, v.map((re) => [re.source, re.flags])])),
