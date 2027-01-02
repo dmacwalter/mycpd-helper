@@ -188,7 +188,7 @@ def check_draft(d: dict, role: str | None = None, existing: list | None = None, 
     if len(notes) > NOTES_MAX:
         errors.append(f"Notes are {len(notes)} characters; myCPD allows {NOTES_MAX} ({len(notes) - NOTES_MAX} over).")
     if not keep_date and len(notes.split()) < 10:
-        warnings.append("The notes are short for an audit: they say little about what was done, what was learned or what will change. Ask about that before saving, or leave it short if the user prefers.")
+        warnings.append("The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.")
     levels = d.get("program_levels") or []
     bad = [x for x in levels if x not in PLRS]
     if bad:
