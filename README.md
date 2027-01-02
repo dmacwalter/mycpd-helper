@@ -95,9 +95,12 @@ ALWAYS
 
 </details>
 
-## No Claude? Bring your own AI key
+## Another option: bring your own AI key
 
-You can use the helper from **Joey**, a phone app that runs on your own AI
+Claude's still the easiest way in, and the free plan's enough, so skip this
+unless you're curious.
+
+You can also use the helper from **Joey**, a phone app that runs on your own AI
 account instead of a Claude plan. You pay for what you use, and you pick the
 model. It's someone else's app and costs about $8 ($7.99 on iPhone, $6.99 on
 Android in January 2027).
@@ -114,6 +117,18 @@ Android in January 2027).
 In Joey you connect an [OpenRouter](https://openrouter.ai) account, or your own
 key for a service that works the same way as OpenAI's. Set a spending limit
 there while you're at it.
+
+**What would a year cost?** For about 40 entries plus the year-end bits, my rough
+guess is under US$5 with Claude Haiku, or US$15 to US$70 with Claude Sonnet.
+That's worked out from [January 2027 prices](https://platform.claude.com/docs/en/about-claude/pricing),
+not measured, and OpenRouter may add a fee. Long chats cost more, so start a new
+one each time.
+
+**Got a model running at home?** Joey can also connect to one through something
+like Ollama or LM Studio, and then there's nothing to pay per chat. I haven't
+tried it with the helper. Your computer has to be on and your phone has to be able to
+reach it (don't open it up to the whole internet to do that), and smaller models
+are more likely to get things muddled, so read each change before you tap yes.
 
 **Saving works a wee bit differently.** Claude shows you a draft and waits for
 your yes. Joey doesn't make the AI ask, so your helper does it instead: you get a link,
@@ -308,7 +323,7 @@ tested. Checked 19 December 2026 (Joey: 2 January 2027); plans change often.
 | App | Custom connectors | Plan | In Australia? |
 | --- | --- | --- | --- |
 | **Claude** | Yes, tested | Free (one) or paid | Yes |
-| [Joey](#no-claude-bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
+| [Joey](#another-option-bring-your-own-ai-key) | Yes, its connection tested, not yet on a phone | Paid app, your own AI key | Yes |
 | ChatGPT | Yes, on the web | Paid | Yes |
 | Grok | Yes | Any | No limit stated |
 | Mistral Vibe | Yes | Free or Pro | No limit stated |
@@ -346,7 +361,8 @@ Two things leave that path:
 
 - What you type and attach in the chat is seen by Claude, as with any chat. In
   Joey, it and the CPD it looks up go to the AI service you chose instead:
-  OpenRouter and the company behind the model, unless you set up another. Each
+  OpenRouter and the company behind the model, unless you set up another (or
+  your own computer, if you run a model at home). Each
   has its own privacy rules, so have a look before you start, and keep patients
   out of it.
 - Once a week your helper fetches the wording of its myCPD requests from the

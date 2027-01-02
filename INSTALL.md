@@ -38,7 +38,7 @@ it again with the first Copy button on the "Nearly done" page. Tapping
 Reconnect isn't enough, because it keeps the old address. Then start a new chat.
 
 **Using Joey with your own AI key instead of Claude?** Do steps 1 and 2, then
-follow the Joey steps on the "Nearly done" page. [More about it](README.md#no-claude-bring-your-own-ai-key).
+follow the Joey steps on the "Nearly done" page. [More about it](README.md#another-option-bring-your-own-ai-key).
 
 Prefer to be walked through it? Paste the prompt at the [top of the README](README.md#quickest-start-let-claude-walk-you-through-it)
 into a new Claude chat instead.
