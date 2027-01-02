@@ -201,7 +201,7 @@ class UploadView(HomeAssistantView):
     async def get(self, request: web.Request, token: str) -> web.Response:
         u = self._get(request, token)
         if not u:
-            return web.Response(text=PAGE.format(body="<p>This link has expired or was already used. Ask Claude for a new one.</p>"), content_type="text/html", status=410)
+            return web.Response(text=PAGE.format(body="<p>This link has expired or was already used. Ask in the chat for a new one.</p>"), content_type="text/html", status=410)
         body = (f'<p>For the myCPD entry:</p><p class="t">{html.escape(u.title)}</p><p>File: <b>{html.escape(u.filename)}</b></p>'
                 f'<form method="post" enctype="multipart/form-data"><p><input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.heic,.docx"></p>'
                 '<p><button type="submit">Upload</button></p></form><p>The file goes to your Home Assistant, then to myCPD once Claude attaches it. It is deleted from Home Assistant after that.</p>')
@@ -264,7 +264,7 @@ class FileView(HomeAssistantView):
         lk.cleanup()
         d = lk.downloads.get(token)
         if not d or not d.path.is_file():
-            return web.Response(text="This link has expired. Ask Claude for a new one.", status=410)
+            return web.Response(text="This link has expired. Ask in the chat for a new one.", status=410)
         ext = d.name.rsplit(".", 1)[-1].lower()
         mime = {"zip": "application/zip", "csv": "text/csv", **TYPES}.get(ext, "application/octet-stream")
         return web.FileResponse(d.path, headers={"Content-Type": mime, "Content-Disposition": f'attachment; filename="{_safe(d.name)}"',
@@ -296,7 +296,7 @@ class FillView(HomeAssistantView):
         lk.cleanup()
         g = lk.pages.get(token)
         if not g or (name and name not in g.files):
-            return web.Response(text="This link has expired. Ask Claude for a new one.", status=410)
+            return web.Response(text="This link has expired. Ask in the chat for a new one.", status=410)
         if name:
             return web.Response(body=g.files[name], content_type="application/octet-stream", headers={"Cache-Control": "no-store"})
         pages, nonce = await hass.async_add_executor_job(_pages), secrets.token_urlsafe(16)

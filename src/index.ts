@@ -1,4 +1,4 @@
-// CPD helper: a Claude custom connector you run on your own Cloudflare account.
+// CPD helper: a custom connector for Claude (and Joey) you run on your own Cloudflare account.
 // OAuth 2.1 with a RACGP sign-in page, and an MCP server. This build
 // has the myCPD tools in tools.ts, plus download and evidence upload pages.
 //
@@ -18,13 +18,15 @@ import { fileRoute } from "./files";
 import { fillRoutes } from "./fill-page";
 import { LIMITS } from "./rules";
 import { MCP_PATH, toMcpPath } from "./bare-address";
+import { approveRoute, withApproval } from "./approve";
+import { JOEY_REDIRECT, redirectAllowed, refuseRegistration } from "./redirects";
 
 interface Env {
   OAUTH_KV: KVNamespace;
   OAUTH_PROVIDER: any;
   RACGP_CLIENT_ID?: string; // optional override; normally read from the myCPD website
 }
-interface Props { username: string; password: string; memberId: string; signInId?: string }
+interface Props { username: string; password: string; memberId: string; signInId?: string; joey?: boolean }
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -53,11 +55,14 @@ async function session(p: Props, env: Env): Promise<Session> {
 }
 
 function ctxFor(p: Props, env: Env, origin: string): Ctx {
-  return { kv: env.OAUTH_KV, origin, ua: DEFAULT_UA, memberId: p.memberId, session: () => session(p, env) };
+  return { kv: env.OAUTH_KV, origin, ua: DEFAULT_UA, memberId: p.memberId, session: () => session(p, env), joey: p.joey };
 }
 
+/** The tool list for this connection. Only Joey's adds approval pages; every other app's is as it was. */
+const toolsIn = async (c: Ctx) => (c.joey ? withApproval(await toolsFor(c)) : toolsFor(c));
+
 async function callTool(name: string, args: any, c: Ctx) {
-  const tool = (await toolsFor(c)).find((t) => t.name === name);
+  const tool = (await toolsIn(c)).find((t) => t.name === name);
   if (!tool) throw Object.assign(new Error(`Unknown tool ${name}`), { code: -32602 });
   try {
     const out = await tool.run(args ?? {}, c);
@@ -85,7 +90,7 @@ const mcpHandler = {
             instructions: INSTRUCTIONS,
           });
         case "ping": return ok({});
-        case "tools/list": return ok({ tools: (await toolsFor(c)).map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, annotations })) });
+        case "tools/list": return ok({ tools: (await toolsIn(c)).map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, annotations })) });
         case "tools/call": return ok(await callTool(msg.params?.name, msg.params?.arguments, c));
         default:
           return Response.json({ jsonrpc: "2.0", id: msg.id, error: { code: -32601, message: `Method not found: ${msg.method}` } });
@@ -108,19 +113,25 @@ input{font:inherit;width:100%;padding:.6rem;margin:.25rem 0 1rem;box-sizing:bord
 .note{color:#555;font-size:15px}.err{background:#fde8e8;padding:.75rem;border-radius:6px}</style><body>${body}</body></html>`, { status, headers: h });
 }
 
+const JOEY_IOS = "https://apps.apple.com/au/app/joey-mcp-client/id6759186174", JOEY_ANDROID = "https://play.google.com/store/apps/details?id=com.kaiserapps.joey";
+
 const copyBox = (text: string) => `<p><input readonly value="${esc(text)}" onclick="this.select()">
 <button type="button" onclick="const b=this,i=b.previousElementSibling;i.select();navigator.clipboard.writeText(i.value).then(()=>{b.textContent='Copied'},()=>{b.textContent='Press and hold the address to copy'})">Copy</button></p>`;
 
 function signInPage(d: ConsentDescription, handle: string, error?: string) {
+  const joey = d.redirectUri === JOEY_REDIRECT;
   return `<h1>Connect your CPD helper</h1>
 ${error ? `<p class="err">${esc(error)}</p>` : ""}
-<p><strong>${esc(d.clientName)}</strong> wants to use your RACGP myCPD. Access goes to <strong>${esc(d.redirectHost)}</strong>.</p>
+${joey ? "<p><strong>Joey</strong>, the app on this phone or tablet, wants to use your RACGP myCPD. <strong>Continue only if you just tapped Sign In in Joey.</strong></p>"
+    : `<p><strong>${esc(d.clientName)}</strong> wants to use your RACGP myCPD. Access goes to <strong>${esc(d.redirectHost)}</strong>.</p>`}
 ${d.redirectIsLoopback ? "<p><strong>This sends access to an app on your computer.</strong> Continue only if you just started connecting from it.</p>" : ""}
 <form method="post">
 <input type="hidden" name="handle" value="${esc(handle)}">
 <label>RACGP username<input name="username" autocomplete="username" required></label>
 <label>RACGP password<input name="password" type="password" autocomplete="current-password" required></label>
-<p class="note">Your password is kept only in your own Cloudflare account, encrypted so that only this Claude connection can unlock it, and is only ever sent to RACGP. Your CPD goes straight between Claude, this helper and RACGP.</p>
+<p class="note">Your password is kept only in your own Cloudflare account, encrypted so that only this connection can unlock it, and is only ever sent to RACGP. The AI never sees it.</p>
+<p class="note">${joey ? "Your CPD and what you type in the chat go to the AI service you chose in Joey (OpenRouter and the company behind the model, unless you set up another), so leave out anything that identifies a patient. Joey doesn't ask before it changes things, so this helper does: you approve each change on a page like this one."
+    : "Your CPD goes straight between your AI app, this helper and RACGP."}</p>
 <button name="decision" value="approve">Sign in and connect</button><button name="decision" value="deny" formnovalidate>Cancel</button>
 </form>`;
 }
@@ -131,7 +142,7 @@ function signInProblem(e: unknown) {
   const stale = (e as Error)?.name === "AuthorizationError";
   if (!stale) console.error("sign-in page failed:", (e as Error)?.name);
   return page(`<h1>Couldn't connect</h1><p class="err">${stale ? "This sign-in page has expired, was already used or isn't complete." : "Something went wrong while connecting."}</p>
-<p>Go back to Claude and tap Connect again to get a fresh page.</p>`, stale ? 400 : 500);
+<p>Go back to your AI app and connect again to get a fresh page.</p>`, stale ? 400 : 500);
 }
 
 const pages = {
@@ -140,6 +151,7 @@ const pages = {
     const oauth = env.OAUTH_PROVIDER;
     if (url.pathname === "/authorize" && request.method === "GET") {
       const req = await oauth.parseAuthRequest(request);
+      if (!redirectAllowed(req.redirectUri)) return page("<h1>Couldn't connect</h1><p class=\"err\">This helper doesn't know that app, so it won't send your access there.</p>", 400);
       const details = await oauth.describeConsent(req);
       const consent = await oauth.beginConsent(req);
       return page(signInPage(details, consent.handle), 200, consent.headers);
@@ -167,7 +179,7 @@ const pages = {
         userId: s.memberId,
         metadata: { label: "CPD helper" },
         scope: approved.request.scope,
-        props: { username, password, memberId: s.memberId, signInId: crypto.randomUUID() } satisfies Props,
+        props: { username, password, memberId: s.memberId, signInId: crypto.randomUUID(), ...(approved.request.redirectUri === JOEY_REDIRECT ? { joey: true } : {}) } satisfies Props,
       });
       approved.headers.set("Location", redirectTo);
       return new Response(null, { status: 302, headers: approved.headers });
@@ -176,15 +188,24 @@ const pages = {
     if (file) return file;
     const fill = await fillRoutes(request, env.OAUTH_KV, page);
     if (fill) return fill;
+    const approve = await approveRoute(request, env.OAUTH_KV, page);
+    if (approve) return approve;
     const up = url.pathname.match(/^\/upload\/([\w-]+)$/);
     if (up) return uploadPage(request, env, up[1]);
     if (url.pathname === "/") {
-      return page(`<h1>Nearly done</h1><p>Your CPD helper is running. Copy this address and add it in Claude as a custom connector:</p>
+      return page(`<h1>Nearly done</h1><p>Your CPD helper is running. This is its address:</p>
 ${copyBox(url.origin + MCP_PATH)}
-<p>Then, on claude.ai in a web browser, go to Settings, Capabilities, Allowed websites, and add:</p>
+<h2>Using Claude</h2>
+<p>Add that address in Claude as a custom connector. Then, on claude.ai in a web browser, go to Settings, Capabilities, Allowed websites, and add:</p>
 ${copyBox(url.host)}
 <p class="note">That lets Claude send certificates from the chat straight to your helper, and fetch year-end forms from it. If your plan has nowhere to add a website, skip this: Claude gives you a link instead.</p>
-<p>Last, start a new chat, turn on the CPD connector and tell Claude your role: MO, AVMO, SAVMO or RAVMO.</p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
+<p>Last, start a new chat, turn on the CPD connector and tell Claude your role: MO, AVMO, SAVMO or RAVMO.</p>
+<h2 id="joey">Using Joey, with your own AI key</h2>
+<ol><li>Get Joey for <a href="${JOEY_IOS}">iPhone</a> or <a href="${JOEY_ANDROID}">Android</a> (a paid app, not ours). Open it and connect your AI account.</li>
+<li>In Joey, open <strong>Settings</strong>, <strong>Manage MCP Servers</strong> and tap <strong>+</strong>. Name it <strong>CPD</strong>, paste the address above as the <strong>URL</strong>, leave the rest empty and tap <strong>Save</strong>. If it shows a data sharing notice, have a read and accept it.</li>
+<li>Start a new chat with <strong>CPD</strong> ticked, tap <strong>Sign In</strong> and use your RACGP details.</li>
+<li>Say "I'm an MO, save my role" (or AVMO, SAVMO or RAVMO).</li></ol>
+<p class="note">Joey doesn't ask before it changes things, so your helper does. You get a link to check each change and tap yes.</p><p class="note">Version ${VERSION}. Test build for colleagues.</p>`);
     }
     return new Response("Not found", { status: 404 });
   },
@@ -201,7 +222,7 @@ const defaultHandler = {
 
 async function uploadPage(request: Request, env: Env, id: string) {
   let slot = await getUploadSlot(env.OAUTH_KV, id);
-  if (!slot) return page("<h1>Link expired</h1><p>This upload link has expired or was already used. Ask Claude for a new one.</p>", 404);
+  if (!slot) return page("<h1>Link expired</h1><p>This upload link has expired or was already used. Ask in the chat for a new one.</p>", 404);
   const mb = Math.round(LIMITS.attachmentBytes / 1048576);
   let msg = "";
   if (request.method === "POST") {
@@ -225,7 +246,7 @@ async function uploadPage(request: Request, env: Env, id: string) {
     ? `<form method="post" enctype="multipart/form-data"><input type="file" name="files" multiple required><button>Upload</button></form>
 <p class="note">Up to ${room} more file${room === 1 ? "" : "s"}, ${mb} MB each. PDF, Word or pictures work best.</p>`
     : "";
-  return page(`<h1>Add evidence</h1>${msg}${list}${form}<p>When you're done, go back to Claude and say the files are uploaded.</p>
+  return page(`<h1>Add evidence</h1>${msg}${list}${form}<p>When you're done, go back to the chat and say the files are uploaded.</p>
 <p class="note">Files are kept in your own Cloudflare account for an hour, then deleted.</p>`);
 }
 
@@ -243,6 +264,8 @@ function providerFor(origin: string) {
       tokenEndpoint: "/oauth/token",
       clientRegistrationEndpoint: "/oauth/register",
       clientIdMetadataDocumentEnabled: true,
+      allowPrivateUseRedirectUris: true, // for Joey only: redirects.ts turns every other app's own address away
+      clientRegistrationCallback: refuseRegistration,
       scopesSupported: ["mcp"],
       accessTokenTTL: 3600,
       refreshTokenTTL: 90 * 24 * 3600,

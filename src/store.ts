@@ -131,3 +131,21 @@ export async function takeUploadFiles(kv: KVNamespace, id: string, slot: UploadS
 export async function clearUploadSlot(kv: KVNamespace, id: string, slot: UploadSlot) {
   await Promise.all([kv.delete(`upload:${id}`), ...slot.files.map((f, i) => kv.delete(uploadKey(id, f, i)))]);
 }
+
+// ---------- changes waiting for the user's tap (approve.ts) ----------
+
+/** tool and args: what runs once approved. The rest is what the page shows. */
+export interface Approval { member: string; tool: string; args: unknown; heading: string; button: string; rows: [string, string][] }
+export async function newApproval(kv: KVNamespace, a: Approval): Promise<string> {
+  const id = rand();
+  await kv.put(`approval:${id}`, JSON.stringify(a), { expirationTtl: 3600 });
+  return id;
+}
+export async function getApproval(kv: KVNamespace, id: string): Promise<Approval | null> {
+  return /^[\w-]{20,40}$/.test(id) ? ((await kv.get(`approval:${id}`, "json")) as Approval | null) : null;
+}
+/** The tap has a key of its own, which the page never reads: KV remembers for a
+ * minute that a key was missing, and the chat would then wait for it. */
+export const decide = (kv: KVNamespace, id: string, said: "yes" | "no") => kv.put(`approval_said:${id}`, said, { expirationTtl: 3600 });
+export const decision = (kv: KVNamespace, id: string) => kv.get(`approval_said:${id}`) as Promise<"yes" | "no" | null>;
+export const dropApproval = (kv: KVNamespace, id: string) => Promise.all([kv.delete(`approval:${id}`), kv.delete(`approval_said:${id}`)]);
