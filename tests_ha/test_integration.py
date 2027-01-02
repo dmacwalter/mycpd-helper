@@ -120,7 +120,8 @@ async def test_config_flow(hass: HomeAssistant):
 
 
 async def test_read_and_rules(hass, entry):
-    assert "AVMO" in (await call(hass, "get_rules"))["rules"]
+    got = await call(hass, "get_rules")
+    assert "AVMO" in got["rules"] and got["today"].endswith("day, Brisbane)")
     p = await call(hass, "progress")
     assert p["state"] == "1 outstanding" and p["pdp_status"] == "In progress"
     assert p["outstanding"] == ["Total"] and p["optional"] == ["Advanced Life Support 2"]

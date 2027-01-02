@@ -1921,8 +1921,37 @@
     "ok": true,
     "errors": [],
     "warnings": [],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 1,
     "notes_length": 60,
+    "notes_limit": 1000
+   }
+  },
+  {
+   "name": "a guessed date and hardly any notes",
+   "tool": "check_draft",
+   "today": "2026-12-22",
+   "role": "MO",
+   "args": {
+    "title": "Made-up podcast on gout",
+    "date": "2026-12-12",
+    "ea_hours": 0.5,
+    "rp_hours": 0,
+    "mo_hours": 0,
+    "program_levels": [],
+    "notes": "Listened to a podcast on gout."
+   },
+   "expect": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
+    ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 10 days before today. If the user said today, or gave no date, use 2026-12-22.",
+    "total_hours": 0.5,
+    "notes_length": 30,
     "notes_limit": 1000
    }
   },
@@ -1947,7 +1976,10 @@
      "The date must be a real date, YYYY-MM-DD.",
      "No hours given."
     ],
-    "warnings": [],
+    "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
+    ],
+    "today": "2026-12-22",
     "total_hours": 0,
     "notes_length": 0,
     "notes_limit": 1000
@@ -1973,7 +2005,10 @@
      "The date is in the future.",
      "EA hours must be in 0.5 h steps."
     ],
-    "warnings": [],
+    "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
+    ],
+    "today": "2026-12-22",
     "total_hours": 0.3,
     "notes_length": 0,
     "notes_limit": 1000
@@ -1998,7 +2033,11 @@
     "errors": [
      "2025 is closed for logging (the previous year can be logged until 28 February)."
     ],
-    "warnings": [],
+    "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
+    ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 600 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 1,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2021,7 +2060,11 @@
    "expect": {
     "ok": true,
     "errors": [],
-    "warnings": [],
+    "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
+    ],
+    "today": "2026-02-28",
+    "date_note": "The draft is dated 303 days before today. If the user said today, or gave no date, use 2026-02-28.",
     "total_hours": 1,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2046,6 +2089,7 @@
     "ok": true,
     "errors": [],
     "warnings": [],
+    "today": "2026-12-22",
     "total_hours": 1,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2069,8 +2113,11 @@
     "ok": true,
     "errors": [],
     "warnings": [
-     "25 h is a lot for one entry: check it isn't several activities."
+     "25 h is a lot for one entry: check it isn't several activities.",
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
     ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 25,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2094,8 +2141,11 @@
     "ok": true,
     "errors": [],
     "warnings": [
-     "24.5 h is a lot for one entry: check it isn't several activities."
+     "24.5 h is a lot for one entry: check it isn't several activities.",
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
     ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 24.5,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2122,6 +2172,7 @@
     "ok": true,
     "errors": [],
     "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.",
      "MO is claimed but the notes don't say how patient or work data was used.",
      "RP is claimed but the notes don't say what feedback or review of own practice happened.",
      "CSP is ticked but the notes don't say how the activity engaged it.",
@@ -2129,6 +2180,8 @@
      "The notes may read as AI-written (em dash, crucial, pivotal). Reword in the user's own words.",
      "RACGP and accredited-provider activities usually arrive in myCPD by themselves. Check it isn't already there."
     ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 2,
     "notes_length": 31,
     "notes_limit": 1000
@@ -2156,7 +2209,11 @@
      "Notes are 1049 characters; myCPD allows 1000 (49 over).",
      "Unknown program level XX (use CSP, HI or EP)."
     ],
-    "warnings": [],
+    "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer."
+    ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 1,
     "notes_length": 1049,
     "notes_limit": 1000,
@@ -2195,9 +2252,12 @@
     "ok": true,
     "errors": [],
     "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.",
      "Write the prefix exactly as \"AVMO: \" (it will be saved as \"AVMO: Hypoxia  lecture\").",
      "Possible duplicate: \"Hypoxia lecture\" on 2026-12-01 (QUICK_LOG)."
     ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 1,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2221,8 +2281,11 @@
     "ok": true,
     "errors": [],
     "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.",
      "This may be aviation-related (aircrew). If so, start the title \"AVMO: \"."
     ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 1,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2246,9 +2309,12 @@
     "ok": true,
     "errors": [],
     "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.",
      "IAM: RP needs a written reflection attached as evidence (250 words is a guide; a short specific one is fine, a few words isn't).",
      "IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic."
     ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 2,
     "notes_length": 32,
     "notes_limit": 1000
@@ -2272,8 +2338,11 @@
     "ok": true,
     "errors": [],
     "warnings": [
+     "The notes are short for an audit: they say little about what was done, what was learned or what will change. Suggest a fuller version for the user to change, or leave it short if they prefer.",
      "IAM: the log must identify the activity, and this title is vague. Say what it was, who ran it and the topic."
     ],
+    "today": "2026-12-22",
+    "date_note": "The draft is dated 21 days before today. If the user said today, or gave no date, use 2026-12-22.",
     "total_hours": 1,
     "notes_length": 0,
     "notes_limit": 1000
@@ -2943,6 +3012,7 @@
      "The date must be a real date, YYYY-MM-DD."
     ],
     "warnings": [],
+    "today": "2026-12-23",
     "total_hours": 1,
     "notes_length": 60,
     "notes_limit": 1000
